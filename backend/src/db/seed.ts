@@ -2,7 +2,7 @@ import { notInArray, sql } from "drizzle-orm";
 import { db, pool } from "./index.js";
 import { guessCountries, questions } from "./schema.js";
 import { seedGuessCountries } from "./seedGuessCountries.js";
-import { seedQuestions } from "./seedQuestions.js";
+import { seedQuestions } from "./seedQuestions/index.js";
 
 // Ob ponovnem zagonu obstoječa vprašanja posodobi in odstrani tista, ki jih ni več v seznamu
 try {
