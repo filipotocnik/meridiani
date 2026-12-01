@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const basins: NewQuestion[] = [
+export const basins: SeedQuestion[] = [
   { id: 9001, category: "basins", prompt: "Poišči Črnomorsko povodje", hint: "", fact: "Vanj se stekajo Donava, Dneper in Dnester; v Sloveniji vanj spadajo Sava, Drava in Mura.", answer: null, lng: 28.0, lat: 47.0, country: null },
   { id: 9002, category: "basins", prompt: "Poišči Jadransko povodje", hint: "", fact: "V Sloveniji vanj spada Soča, v Italiji Pad; je del Sredozemskega povodja.", answer: null, lng: 12.0, lat: 45.5, country: null },
   { id: 9003, category: "basins", prompt: "Poišči Baltsko povodje", hint: "", fact: "Vanj se stekajo Visla, Odra, Neman in Daugava.", answer: null, lng: 20.0, lat: 53.0, country: null },

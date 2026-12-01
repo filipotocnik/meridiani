@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const lakes: NewQuestion[] = [
+export const lakes: SeedQuestion[] = [
   { id: 7001, category: "lakes", prompt: "Poišči Ladoško jezero", hint: "", fact: "Največje jezero v Evropi; leži v Rusiji.", answer: null, lng: 31.5, lat: 60.8, country: null },
   { id: 7002, category: "lakes", prompt: "Poišči Onešsko jezero", hint: "", fact: "Drugo največje jezero v Evropi; leži v Rusiji.", answer: null, lng: 35.5, lat: 61.7, country: null },
   { id: 7003, category: "lakes", prompt: "Poišči Vänern", hint: "", fact: "Največje jezero v Evropski uniji; leži na Švedskem.", answer: null, lng: 13.3, lat: 58.9, country: null },

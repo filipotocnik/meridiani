@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const islands: NewQuestion[] = [
+export const islands: SeedQuestion[] = [
   { id: 6001, category: "islands", prompt: "Poišči Veliko Britanijo", hint: "", fact: "Največji otok v Evropi.", answer: null, lng: -2.0, lat: 54.0, country: null },
   { id: 6002, category: "islands", prompt: "Poišči Irsko", hint: "", fact: "Razdeljena je na Republiko Irsko in Severno Irsko, ki je del Združenega kraljestva.", answer: null, lng: -8.0, lat: 53.2, country: null },
   { id: 6003, category: "islands", prompt: "Poišči Islandijo", hint: "", fact: "Drugi največji otok v Evropi; leži na stiku evrazijske in severnoameriške plošče.", answer: null, lng: -18.7, lat: 64.96, country: null },

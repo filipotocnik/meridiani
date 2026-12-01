@@ -46,10 +46,21 @@ export const questionCategory = pgEnum("question_category", [
   "guess_country",
 ]);
 
+// Celina, ki ji vprašanje pripada; seed jo nastavi iz mape v src/db/seedQuestions
+export const questionRegion = pgEnum("question_region", [
+  "europe",
+  "asia",
+  "africa",
+  "north_america",
+  "south_america",
+  "oceania",
+]);
+
 export const questions = pgTable("questions", {
   // Brez samodejnega štetja, ker seed določi stalne številke vprašanj
   id: integer("id").primaryKey(),
   category: questionCategory("category").notNull(),
+  region: questionRegion("region").notNull(),
   prompt: text("prompt").notNull(),
   hint: text("hint").notNull(),
   fact: text("fact").notNull(),
@@ -103,6 +114,7 @@ export const countryGuessRounds = pgTable(
 
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
+export type QuestionRegion = (typeof questionRegion.enumValues)[number];
 export type Question = typeof questions.$inferSelect;
 export type NewQuestion = typeof questions.$inferInsert;
 export type NewGuessCountry = typeof guessCountries.$inferInsert;

@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const countries: NewQuestion[] = [
+export const countries: SeedQuestion[] = [
   { id: 2001, category: "countries", prompt: "Poišči Slovenijo", hint: "", fact: "Več kot polovica ozemlja je prekrita z gozdom.", answer: null, lng: 14.82, lat: 46.12, country: "Slovenia" },
   { id: 2002, category: "countries", prompt: "Poišči Francijo", hint: "", fact: "Eifflov stolp so zgradili za svetovno razstavo leta 1889.", answer: null, lng: 2.21, lat: 46.23, country: "France" },
   { id: 2003, category: "countries", prompt: "Poišči Španijo", hint: "", fact: "Najvišji vrh Španije, Teide (3715 m), je na Kanarskih otokih.", answer: null, lng: -3.7, lat: 40.2, country: "Spain" },

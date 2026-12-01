@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const guessCountry: NewQuestion[] = [
+export const guessCountry: SeedQuestion[] = [
   { id: 10001, category: "guess_country", prompt: "Katera država ima glavno mesto Atene?", hint: "", fact: "", answer: "Grčija", lng: 21.82, lat: 39.07, country: "Greece" },
   { id: 10002, category: "guess_country", prompt: "Katera država ima glavno mesto Oslo?", hint: "", fact: "", answer: "Norveška", lng: 8.47, lat: 60.47, country: "Norway" },
   { id: 10003, category: "guess_country", prompt: "Katera država ima glavno mesto Lizbona?", hint: "", fact: "", answer: "Portugalska", lng: -8.22, lat: 39.4, country: "Portugal" },

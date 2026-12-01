@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const rivers: NewQuestion[] = [
+export const rivers: SeedQuestion[] = [
   { id: 8001, category: "rivers", prompt: "Poišči Donavo", hint: "", fact: "Teče skozi deset držav in štiri prestolnice (Dunaj, Bratislavo, Budimpešto in Beograd); izliva se v Črno morje.", answer: null, lng: 19.0, lat: 46.0, country: null },
   { id: 8002, category: "rivers", prompt: "Poišči Volgo", hint: "", fact: "Najdaljša reka v Evropi (okoli 3500 km); izliva se v Kaspijsko jezero.", answer: null, lng: 50.1, lat: 53.2, country: null },
   { id: 8003, category: "rivers", prompt: "Poišči Ren", hint: "", fact: "Izvira v Švicarskih Alpah in se izliva v Severno morje; je ena najbolj prometnih plovnih poti v Evropi.", answer: null, lng: 7.6, lat: 50.4, country: null },

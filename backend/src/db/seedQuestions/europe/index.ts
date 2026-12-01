@@ -1,4 +1,4 @@
-import type { NewQuestion } from "../../schema.js";
+import { withRegion } from "../types.js";
 import { basins } from "./basins.js";
 import { capitals } from "./capitals.js";
 import { cities } from "./cities.js";
@@ -10,8 +10,8 @@ import { landforms } from "./landforms.js";
 import { rivers } from "./rivers.js";
 import { seas } from "./seas.js";
 
-// Vsa vprašanja za Evropo, po kategorijah
-export const europe: NewQuestion[] = [
+// Vsa vprašanja za Evropo, po kategorijah; withRegion jim nastavi celino
+export const europe = withRegion("europe", [
   ...capitals,
   ...countries,
   ...cities,
@@ -22,4 +22,4 @@ export const europe: NewQuestion[] = [
   ...rivers,
   ...basins,
   ...guessCountry,
-];
+]);
