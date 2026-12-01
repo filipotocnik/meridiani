@@ -153,9 +153,67 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `lng`, `lat` | double precision | Pravilni odgovor, API ga razkrije šele po oddaji |
 | `country` | text | Ime v `src/data/europe.geo.json`, ko je odgovor država |
 
-Vprašanja so v `src/db/seedQuestions.ts`. Igra zaenkrat uporablja samo kategoriji `capitals` (način `cities`) in `countries`. Ostale kategorije so `cities`, `landforms`, `seas`, `islands`, `lakes`, `rivers`, `basins` in `guess_country`. Pri rekah, gorstvih, morjih in povodjih so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
+Igra zaenkrat uporablja samo kategoriji `capitals` (način `cities`) in `countries`. Ostale kategorije so `cities`, `landforms`, `seas`, `islands`, `lakes`, `rivers`, `basins` in `guess_country`. Pri rekah, gorstvih, morjih in povodjih so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
 
 Pri mestih je odgovor pravilen do 30 km od mesta in delno pravilen do 150 km. Pri državah je pravilen klik znotraj meja ali do 30 km od točke, delno pravilen pa do 50 km od meje.
+
+### Datoteke z vprašanji
+
+Vprašanja so razdeljena po celinah (mapa) in kategorijah (datoteka):
+
+```
+src/db/seedQuestions/
+  index.ts          združi vse celine v seznam seedQuestions
+  europe/
+    index.ts        združi vse kategorije Evrope
+    capitals.ts
+    countries.ts
+    ...
+```
+
+Novo vprašanje dodaš v datoteko svoje celine in kategorije, nato poženeš `npm run db:seed`.
+
+Nova celina:
+
+1. Ustvari mapo, npr. `src/db/seedQuestions/asia/`, in v njej po eno datoteko na kategorijo po vzoru `europe/`.
+2. V mapi dodaj `index.ts`, ki kategorije združi v en seznam, npr. `asia`.
+3. Seznam dodaj v `src/db/seedQuestions/index.ts`: `[...europe, ...asia]`.
+
+### ID-ji vprašanj
+
+ID določi avtor vprašanja po pravilu:
+
+```
+id = celina × 100000 + kategorija × 1000 + zaporedna številka (1–999)
+```
+
+| Celina | Številka |
+| --- | --- |
+| `europe` | 0 |
+| `asia` | 1 |
+| `africa` | 2 |
+| `north_america` | 3 |
+| `south_america` | 4 |
+| `oceania` | 5 |
+
+| Kategorija | Številka |
+| --- | --- |
+| `capitals` | 1 |
+| `countries` | 2 |
+| `cities` | 3 |
+| `landforms` | 4 |
+| `seas` | 5 |
+| `islands` | 6 |
+| `lakes` | 7 |
+| `rivers` | 8 |
+| `basins` | 9 |
+| `guess_country` | 10 |
+
+Primeri: Alpe (Evropa, relief) imajo ID `4001`, Himalaja (Azija, relief) bi imela `104001`, Nil (Afrika, reke) pa `208001`.
+
+- Vsaka kombinacija celine in kategorije ima svoj razpon, zato dva avtorja ne moreta izbrati istega ID-ja.
+- ID celino samo nakazuje. Koda naj je ne razbira iz ID-ja.
+- Obstoječih ID-jev ne spreminjaj. Seed izbriše vprašanja, katerih ID-ja ni več v seznamu, in jih vstavi kot nova.
 
 ## Igra Ugotovi državo
 
