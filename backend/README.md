@@ -48,7 +48,7 @@ API je na voljo na `http://localhost:8080/api`.
 | `POST /api/auth/register` | Ustvari račun in vrne žeton ter uporabnika |
 | `POST /api/auth/login` | Preveri e-pošto in geslo ter vrne žeton in uporabnika |
 | `GET /api/auth/me` | Vrne prijavljenega uporabnika, potreben je žeton |
-| `GET /api/questions?type=cities\|countries` | Vrne 10 naključnih vprašanj brez pravilnega odgovora |
+| `GET /api/questions?type=cities\|countries&region=europe` | Vrne 10 naključnih vprašanj izbrane celine brez pravilnega odgovora. `region` je neobvezen, privzeto `europe`, dovoljene vrednosti so v enumu `question_region` |
 | `POST /api/questions/check` | Preveri odgovor ter vrne pravilni odgovor in točke |
 | `GET /api/leaderboard?gameModeId=1` | Za zdaj vrne prazen seznam, ker rezultatov še ne shranjujemo |
 | `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 naključnimi državami |
@@ -146,6 +146,7 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | --- | --- | --- |
 | `id` | integer | Stalna številka, ki jo določi seed |
 | `category` | enum | Razdelek iz dokumenta z vprašanji, glej spodaj |
+| `region` | enum | Celina (`question_region`), nastavi jo `index.ts` mape celine z `withRegion` |
 | `prompt` | text | Besedilo vprašanja |
 | `hint` | text | Namig, lahko je prazen |
 | `fact` | text | Zanimivost, prikazana po odgovoru, pri `guess_country` je prazna |
@@ -173,11 +174,15 @@ src/db/seedQuestions/
 
 Novo vprašanje dodaš v datoteko svoje celine in kategorije, nato poženeš `npm run db:seed`.
 
+Vprašanja v kategorijskih datotekah imajo tip `SeedQuestion` in nimajo polja `region`. Celino vsem vprašanjem v mapi doda `withRegion` iz `src/db/seedQuestions/types.ts`, zato je zapisana samo na enem mestu.
+
 Nova celina:
 
 1. Ustvari mapo, npr. `src/db/seedQuestions/asia/`, in v njej po eno datoteko na kategorijo po vzoru `europe/`.
-2. V mapi dodaj `index.ts`, ki kategorije združi v en seznam, npr. `asia`.
+2. V mapi dodaj `index.ts`, ki kategorije združi: `export const asia = withRegion("asia", [...capitals, ...countries])`.
 3. Seznam dodaj v `src/db/seedQuestions/index.ts`: `[...europe, ...asia]`.
+
+Celine `europe`, `asia`, `africa`, `north_america`, `south_america` in `oceania` že obstajajo v enumu `question_region`. Za novo vrednost (npr. `antarctica`) jo dodaj v `src/db/schema.ts` in ustvari migracijo, glej [Sprememba sheme](#sprememba-sheme).
 
 ### ID-ji vprašanj
 
@@ -186,6 +191,8 @@ ID določi avtor vprašanja po pravilu:
 ```
 id = celina × 100000 + kategorija × 1000 + zaporedna številka (1–999)
 ```
+
+Celine so vrednosti enuma `question_region`. Nova vrednost dobi naslednjo prosto številko.
 
 | Celina | Številka |
 | --- | --- |
@@ -212,7 +219,7 @@ id = celina × 100000 + kategorija × 1000 + zaporedna številka (1–999)
 Primeri: Alpe (Evropa, relief) imajo ID `4001`, Himalaja (Azija, relief) bi imela `104001`, Nil (Afrika, reke) pa `208001`.
 
 - Vsaka kombinacija celine in kategorije ima svoj razpon, zato dva avtorja ne moreta izbrati istega ID-ja.
-- ID celino samo nakazuje. Koda naj je ne razbira iz ID-ja.
+- ID celino samo nakazuje. Koda naj jo bere iz stolpca `region`, ne iz ID-ja.
 - Obstoječih ID-jev ne spreminjaj. Seed izbriše vprašanja, katerih ID-ja ni več v seznamu, in jih vstavi kot nova.
 
 ## Igra Ugotovi državo

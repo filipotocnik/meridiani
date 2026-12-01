@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const capitals: NewQuestion[] = [
+export const capitals: SeedQuestion[] = [
   { id: 1001, category: "capitals", prompt: "Poišči Ljubljano", hint: "", fact: "Glavno mesto Slovenije; leta 2016 je bila Zelena prestolnica Evrope.", answer: null, lng: 14.5058, lat: 46.0569, country: null },
   { id: 1002, category: "capitals", prompt: "Poišči Pariz", hint: "", fact: "Glavno mesto Francije; skozi mesto teče Sena.", answer: null, lng: 2.3522, lat: 48.8566, country: null },
   { id: 1003, category: "capitals", prompt: "Poišči Madrid", hint: "", fact: "Glavno mesto Španije; je ena najvišje ležečih prestolnic v Evropi (okoli 650 m).", answer: null, lng: -3.7038, lat: 40.4168, country: null },

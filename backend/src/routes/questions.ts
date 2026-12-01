@@ -1,7 +1,7 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
-import { questions } from "../db/schema.js";
+import { questionRegion, questions, type QuestionRegion } from "../db/schema.js";
 import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -15,7 +15,13 @@ const gameModeCategories = {
 const isGameMode = (value: unknown): value is keyof typeof gameModeCategories =>
   typeof value === "string" && Object.hasOwn(gameModeCategories, value);
 
-const isLngLat = (value: unknown): value is LngLat => {
+// Brez parametra region igra uporablja Evropo, da obstoječi frontend deluje nespremenjen
+const DEFAULT_REGION: QuestionRegion = "europe";
+
+const isRegion = (value: unknown): value is QuestionRegion =>
+  typeof value === "string" && (questionRegion.enumValues as readonly string[]).includes(value);
+
+const isLngLat =(value: unknown): value is LngLat => {
   const { lng, lat } = (value ?? {}) as Record<string, unknown>;
   return (
     typeof lng === "number" &&
@@ -28,9 +34,13 @@ const isLngLat = (value: unknown): value is LngLat => {
 export const questionsRouter = Router();
 
 questionsRouter.get("/", async (req, res) => {
-  const { type } = req.query;
+  const { type, region = DEFAULT_REGION } = req.query;
   if (!isGameMode(type)) {
     res.status(400).json({ error: `Parameter type mora biti eden od: ${Object.keys(gameModeCategories).join(", ")}` });
+    return;
+  }
+  if (!isRegion(region)) {
+    res.status(400).json({ error: `Parameter region mora biti eden od: ${questionRegion.enumValues.join(", ")}` });
     return;
   }
 
@@ -43,7 +53,7 @@ questionsRouter.get("/", async (req, res) => {
       fact: questions.fact,
     })
     .from(questions)
-    .where(eq(questions.category, gameModeCategories[type]))
+    .where(and(eq(questions.category, gameModeCategories[type]), eq(questions.region, region)))
     .orderBy(sql`random()`)
     .limit(QUESTIONS_PER_GAME);
 

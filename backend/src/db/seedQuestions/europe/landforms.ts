@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const landforms: NewQuestion[] = [
+export const landforms: SeedQuestion[] = [
   { id: 4001, category: "landforms", prompt: "Poišči Alpe", hint: "", fact: "Najvišji vrh je Mont Blanc (okoli 4800 m); Alpe segajo v osem držav.", answer: null, lng: 10.0, lat: 46.5, country: null },
   { id: 4002, category: "landforms", prompt: "Poišči Julijske Alpe", hint: "", fact: "V njih stoji Triglav (2864 m), najvišji vrh Slovenije.", answer: null, lng: 13.84, lat: 46.38, country: null },
   { id: 4003, category: "landforms", prompt: "Poišči Pireneje", hint: "", fact: "Naravna meja med Francijo in Španijo; najvišji vrh je Aneto (3404 m).", answer: null, lng: 0.7, lat: 42.65, country: null },

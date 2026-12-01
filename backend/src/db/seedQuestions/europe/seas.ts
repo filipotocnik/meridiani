@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const seas: NewQuestion[] = [
+export const seas: SeedQuestion[] = [
   { id: 5001, category: "seas", prompt: "Poišči Sredozemsko morje", hint: "", fact: "Povezuje Evropo, Azijo in Afriko; z Atlantikom ga povezuje Gibraltarska ožina.", answer: null, lng: 15.0, lat: 36.0, country: null },
   { id: 5002, category: "seas", prompt: "Poišči Jadransko morje", hint: "", fact: "Je najsevernejši zaliv Sredozemskega morja; tudi Slovenija ima del obale ob njem.", answer: null, lng: 15.5, lat: 43.0, country: null },
   { id: 5003, category: "seas", prompt: "Poišči Jonsko morje", hint: "", fact: "Leži med južno Italijo in Grčijo; tu je najgloblja točka Sredozemskega morja.", answer: null, lng: 18.5, lat: 38.0, country: null },

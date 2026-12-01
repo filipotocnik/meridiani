@@ -1,6 +1,6 @@
-import type { NewQuestion } from "../../schema.js";
+import type { SeedQuestion } from "../types.js";
 
-export const cities: NewQuestion[] = [
+export const cities: SeedQuestion[] = [
   { id: 3001, category: "cities", prompt: "Poišči Istanbul", hint: "", fact: "Leži na dveh celinah, v Evropi in Aziji, ob Bosporski ožini.", answer: null, lng: 28.9784, lat: 41.0082, country: null },
   { id: 3002, category: "cities", prompt: "Poišči Sankt Peterburg", hint: "", fact: "Ustanovil ga je Peter Veliki leta 1703; je drugo največje rusko mesto.", answer: null, lng: 30.3351, lat: 59.9343, country: null },
   { id: 3003, category: "cities", prompt: "Poišči Milano", hint: "", fact: "Gospodarsko središče severne Italije; slovi po katedrali Duomo.", answer: null, lng: 9.19, lat: 45.4642, country: null },
