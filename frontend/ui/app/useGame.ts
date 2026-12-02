@@ -10,7 +10,7 @@ export const GAME_MODES = [
     id: 1,
     kind: "map",
     ...gameText.modes.capitalCities,
-    type: QuestionType.CITIES,
+    type: QuestionType.CAPITALS,
     display: { country: true },
   },
   {
@@ -24,6 +24,34 @@ export const GAME_MODES = [
     id: 3,
     kind: "countryGuess",
     ...gameText.modes.guessCountry,
+    display: {},
+  },
+  {
+    id: 4,
+    kind: "map",
+    ...gameText.modes.landforms,
+    type: QuestionType.LANDFORMS,
+    display: {},
+  },
+  {
+    id: 5,
+    kind: "map",
+    ...gameText.modes.seas,
+    type: QuestionType.SEAS,
+    display: {},
+  },
+  {
+    id: 6,
+    kind: "map",
+    ...gameText.modes.lakes,
+    type: QuestionType.LAKES,
+    display: {},
+  },
+  {
+    id: 7,
+    kind: "map",
+    ...gameText.modes.rivers,
+    type: QuestionType.RIVERS,
     display: {},
   },
 ] satisfies ({

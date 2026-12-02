@@ -48,7 +48,7 @@ API je na voljo na `http://localhost:8080/api`.
 | `POST /api/auth/register` | Ustvari račun in vrne žeton ter uporabnika |
 | `POST /api/auth/login` | Preveri e-pošto in geslo ter vrne žeton in uporabnika |
 | `GET /api/auth/me` | Vrne prijavljenega uporabnika, potreben je žeton |
-| `GET /api/questions?type=cities\|countries&region=europe` | Vrne 10 naključnih vprašanj izbrane celine brez pravilnega odgovora. `region` je neobvezen, privzeto `europe`, dovoljene vrednosti so v enumu `question_region` |
+| `GET /api/questions?type=capitals\|countries\|landforms\|seas\|lakes\|rivers&region=europe` | Vrne 10 naključnih vprašanj izbrane kategorije in celine brez pravilnega odgovora. `type` je ime kategorije. `region` je neobvezen, privzeto `europe`, dovoljene vrednosti so v enumu `question_region` |
 | `POST /api/questions/check` | Preveri odgovor ter vrne pravilni odgovor in točke |
 | `GET /api/leaderboard?gameModeId=1` | Za zdaj vrne prazen seznam, ker rezultatov še ne shranjujemo |
 | `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 naključnimi državami |
@@ -154,7 +154,9 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `lng`, `lat` | double precision | Pravilni odgovor, API ga razkrije šele po oddaji |
 | `country` | text | Ime v `src/data/europe.geo.json`, ko je odgovor država |
 
-Igra zaenkrat uporablja samo kategoriji `capitals` (način `cities`) in `countries`. Ostale kategorije so `cities`, `landforms`, `seas`, `islands`, `lakes`, `rivers`, `basins` in `guess_country`. Pri rekah, gorstvih, morjih in povodjih so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
+Igrane kategorije so `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. Seznam je v `PLAYABLE_CATEGORIES` v `src/routes/questions.ts`. Pri reliefu, morjih in rekah so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
+
+Neaktivne kategorije so `cities`, `islands`, `basins` in `guess_country`. Njihova vprašanja ostanejo v bazi, vendar se ne igrajo. Za nove celine jih ne dodajaj.
 
 Pri mestih je odgovor pravilen do 30 km od mesta in delno pravilen do 150 km. Pri državah je pravilen klik znotraj meja ali do 30 km od točke, delno pravilen pa do 50 km od meje.
 
@@ -207,14 +209,14 @@ Celine so vrednosti enuma `question_region`. Nova vrednost dobi naslednjo prosto
 | --- | --- |
 | `capitals` | 1 |
 | `countries` | 2 |
-| `cities` | 3 |
+| `cities` | 3 (neaktivna) |
 | `landforms` | 4 |
 | `seas` | 5 |
-| `islands` | 6 |
+| `islands` | 6 (neaktivna) |
 | `lakes` | 7 |
 | `rivers` | 8 |
-| `basins` | 9 |
-| `guess_country` | 10 |
+| `basins` | 9 (neaktivna) |
+| `guess_country` | 10 (neaktivna) |
 
 Primeri: Alpe (Evropa, relief) imajo ID `4001`, Himalaja (Azija, relief) bi imela `104001`, Nil (Afrika, reke) pa `208001`.
 

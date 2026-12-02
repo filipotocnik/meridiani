@@ -21,6 +21,26 @@ export const gameText = {
       description: 'Na zemljevidu je označena država. Čim hitreje vpiši njeno ime.',
       icon: '⏱️',
     },
+    landforms: {
+      name: 'Relief',
+      description: 'Poišči gorstva, nižine, polotoke in vulkane Evrope.',
+      icon: '⛰️',
+    },
+    seas: {
+      name: 'Morja',
+      description: 'Poišči morja, zalive in ožine okoli Evrope.',
+      icon: '🌊',
+    },
+    lakes: {
+      name: 'Jezera',
+      description: 'Poišči največja in najbolj znana evropska jezera.',
+      icon: '💧',
+    },
+    rivers: {
+      name: 'Reke',
+      description: 'Poišči velike evropske reke.',
+      icon: '🏞️',
+    },
     startAction: 'Začni igrati',
     loadingAction: 'Nalaganje vprašanj…',
     actionArrow: '→',
