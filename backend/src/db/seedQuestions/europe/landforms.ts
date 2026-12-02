@@ -17,7 +17,7 @@ export const landforms: SeedQuestion[] = [
   { id: 4014, category: "landforms", prompt: "Poišči Škotsko višavje", hint: "", fact: "Tu stoji Ben Nevis (1345 m), najvišji vrh Združenega kraljestva.", answer: null, lng: -4.5, lat: 57.0, country: null },
   { id: 4015, category: "landforms", prompt: "Poišči Francosko sredogorje (Massif Central)", hint: "", fact: "Višavje v osrednji Franciji z ugaslimi vulkani.", answer: null, lng: 3.0, lat: 45.2, country: null },
   { id: 4016, category: "landforms", prompt: "Poišči Črni gozd", hint: "", fact: "Tu izvira Donava.", answer: null, lng: 8.2, lat: 48.2, country: null },
-  { id: 4017, category: "landforms", prompt: "Poišči Mesto (Meseta)", hint: "", fact: "Visoka planota v osrednji Španiji, večinoma na višini 600–1000 m.", answer: null, lng: -3.5, lat: 40.0, country: null },
+  { id: 4017, category: "landforms", prompt: "Poišči Meseto", hint: "", fact: "Visoka planota v osrednji Španiji, večinoma na višini 600–1000 m.", answer: null, lng: -3.5, lat: 40.0, country: null },
   { id: 4018, category: "landforms", prompt: "Poišči Panonsko nižino", hint: "", fact: "Obdajajo jo Alpe, Karpati in Dinarsko gorstvo; skozi njo teče Donava.", answer: null, lng: 19.5, lat: 46.8, country: null },
   { id: 4019, category: "landforms", prompt: "Poišči Padsko nižino", hint: "", fact: "Najpomembnejše italijansko kmetijsko in industrijsko območje; skozi njo teče Pad.", answer: null, lng: 10.5, lat: 45.0, country: null },
   { id: 4020, category: "landforms", prompt: "Poišči Vzhodnoevropsko nižino", hint: "", fact: "Ena največjih nižin na svetu; obsega velik del Rusije, Belorusije in Ukrajine.", answer: null, lng: 35.0, lat: 54.0, country: null },
@@ -29,7 +29,7 @@ export const landforms: SeedQuestion[] = [
   { id: 4026, category: "landforms", prompt: "Poišči Balkanski polotok", hint: "", fact: "Obdajajo ga Jadransko, Jonsko, Egejsko in Črno morje.", answer: null, lng: 22.0, lat: 42.0, country: null },
   { id: 4027, category: "landforms", prompt: "Poišči Istrski polotok", hint: "", fact: "Največji polotok v Jadranskem morju; delijo si ga Slovenija, Hrvaška in Italija.", answer: null, lng: 13.9, lat: 45.2, country: null },
   { id: 4028, category: "landforms", prompt: "Poišči Jutlandijo", hint: "", fact: "Na polotoku leži celinski del Danske in severni del Nemčije.", answer: null, lng: 9.2, lat: 56.0, country: null },
-  { id: 4029, category: "landforms", prompt: "Poišči Peloponez", hint: "", fact: "Od grške celine ga ločuje Korintski preplav.", answer: null, lng: 22.2, lat: 37.5, country: null },
+  { id: 4029, category: "landforms", prompt: "Poišči Peloponez", hint: "", fact: "Od grške celine ga ločuje Korintski prekop.", answer: null, lng: 22.2, lat: 37.5, country: null },
   { id: 4030, category: "landforms", prompt: "Poišči Etno", hint: "", fact: "Najvišji aktivni vulkan v Evropi (okoli 3300 m); leži na Siciliji.", answer: null, lng: 14.995, lat: 37.751, country: null },
   { id: 4031, category: "landforms", prompt: "Poišči Vezuv", hint: "", fact: "Leta 79 je uničil rimski mesti Pompeje in Herkulanej.", answer: null, lng: 14.4289, lat: 40.8214, country: null },
 ];

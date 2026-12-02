@@ -2,7 +2,7 @@ import type { SeedQuestion } from "../types.js";
 
 export const lakes: SeedQuestion[] = [
   { id: 7001, category: "lakes", prompt: "Poišči Ladoško jezero", hint: "", fact: "Največje jezero v Evropi; leži v Rusiji.", answer: null, lng: 31.5, lat: 60.8, country: null },
-  { id: 7002, category: "lakes", prompt: "Poišči Onešsko jezero", hint: "", fact: "Drugo največje jezero v Evropi; leži v Rusiji.", answer: null, lng: 35.5, lat: 61.7, country: null },
+  { id: 7002, category: "lakes", prompt: "Poišči Oneško jezero", hint: "", fact: "Drugo največje jezero v Evropi; leži v Rusiji.", answer: null, lng: 35.5, lat: 61.7, country: null },
   { id: 7003, category: "lakes", prompt: "Poišči Vänern", hint: "", fact: "Največje jezero v Evropski uniji; leži na Švedskem.", answer: null, lng: 13.3, lat: 58.9, country: null },
   { id: 7004, category: "lakes", prompt: "Poišči Balaton", hint: "", fact: "Največje jezero v srednji Evropi; leži na Madžarskem.", answer: null, lng: 17.75, lat: 46.85, country: null },
   { id: 7005, category: "lakes", prompt: "Poišči Bodensko jezero", hint: "", fact: "Obdajajo ga Nemčija, Avstrija in Švica; skozi jezero teče Ren.", answer: null, lng: 9.4, lat: 47.6, country: null },
