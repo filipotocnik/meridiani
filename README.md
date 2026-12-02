@@ -21,7 +21,7 @@ Prvi zagon traja nekaj minut, ker se gradita sliki. Ukaz se konča, ko sta baza 
 | Storitev | Naslov |
 | --- | --- |
 | Aplikacija | [http://localhost:3000](http://localhost:3000) |
-| API | [http://localhost:8080/api](http://localhost:8080/api/questions?type=cities) |
+| API | [http://localhost:8080/api](http://localhost:8080/api/questions?type=capitals) |
 | Baza | `localhost:5434` |
 
 Po `git pull` isti ukaz zaženi znova, da se sliki posodobita.

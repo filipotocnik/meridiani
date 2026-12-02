@@ -6,14 +6,14 @@ import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
 
-// Način igre na frontendu in kategorija vprašanj, ki jo uporablja
-const gameModeCategories = {
-  cities: "capitals",
-  countries: "countries",
-} as const;
+// Kategorije, ki se igrajo; parameter type je kar ime kategorije.
+// cities, islands, basins in guess_country ostanejo v bazi, a se ne igrajo.
+const PLAYABLE_CATEGORIES = ["capitals", "countries", "landforms", "seas", "lakes", "rivers"] as const;
 
-const isGameMode = (value: unknown): value is keyof typeof gameModeCategories =>
-  typeof value === "string" && Object.hasOwn(gameModeCategories, value);
+type PlayableCategory = (typeof PLAYABLE_CATEGORIES)[number];
+
+const isPlayableCategory = (value: unknown): value is PlayableCategory =>
+  typeof value === "string" && (PLAYABLE_CATEGORIES as readonly string[]).includes(value);
 
 // Brez parametra region igra uporablja Evropo, da obstoječi frontend deluje nespremenjen
 const DEFAULT_REGION: QuestionRegion = "europe";
@@ -35,8 +35,8 @@ export const questionsRouter = Router();
 
 questionsRouter.get("/", async (req, res) => {
   const { type, region = DEFAULT_REGION } = req.query;
-  if (!isGameMode(type)) {
-    res.status(400).json({ error: `Parameter type mora biti eden od: ${Object.keys(gameModeCategories).join(", ")}` });
+  if (!isPlayableCategory(type)) {
+    res.status(400).json({ error: `Parameter type mora biti eden od: ${PLAYABLE_CATEGORIES.join(", ")}` });
     return;
   }
   if (!isRegion(region)) {
@@ -53,7 +53,7 @@ questionsRouter.get("/", async (req, res) => {
       fact: questions.fact,
     })
     .from(questions)
-    .where(and(eq(questions.category, gameModeCategories[type]), eq(questions.region, region)))
+    .where(and(eq(questions.category, type), eq(questions.region, region)))
     .orderBy(sql`random()`)
     .limit(QUESTIONS_PER_GAME);
 

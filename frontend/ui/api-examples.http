@@ -1,8 +1,8 @@
 @baseUrl = http://localhost:8080/api
 @accessToken = replace-with-access-token
 
-### Get city questions
-GET {{baseUrl}}/questions?type=cities
+### Get capital questions
+GET {{baseUrl}}/questions?type=capitals
 Accept: application/json
 # Authorization: Bearer {{accessToken}}
 

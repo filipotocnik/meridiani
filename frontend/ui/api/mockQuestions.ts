@@ -20,7 +20,7 @@ type MockQuestion = Question & {
 const MOCK_QUESTIONS: readonly MockQuestion[] = [
   {
     id: 101,
-    type: QuestionType.CITIES,
+    type: QuestionType.CAPITALS,
     prompt: "Katero mesto je glavno mesto Francije?",
     hint: "Išči na severu Francije, v bližini reke Sene.",
     fact: "V Parizu se nahajata Eifflov stolp in muzej Louvre.",
@@ -30,7 +30,7 @@ const MOCK_QUESTIONS: readonly MockQuestion[] = [
   },
   {
     id: 102,
-    type: QuestionType.CITIES,
+    type: QuestionType.CAPITALS,
     prompt: "Katero mesto je glavno mesto Madžarske?",
     hint: "Išči ob reki Donavi v osrednji Evropi.",
     fact: "Budim in Pešta sta se leta 1873 združila v eno mesto.",
@@ -40,7 +40,7 @@ const MOCK_QUESTIONS: readonly MockQuestion[] = [
   },
   {
     id: 103,
-    type: QuestionType.CITIES,
+    type: QuestionType.CAPITALS,
     prompt: "Katero mesto je glavno mesto Slovenije?",
     hint: "Išči med Alpami in Jadranskim morjem.",
     fact: "Ljubljanski zmaj je eden najbolj prepoznavnih simbolov mesta.",
