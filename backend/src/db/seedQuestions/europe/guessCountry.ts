@@ -10,7 +10,7 @@ export const guessCountry: SeedQuestion[] = [
   { id: 10007, category: "guess_country", prompt: "Ugotovi državo: »V mojem glavnem mestu stoji znani Eifflov stolp.«", hint: "", fact: "", answer: "Francija", lng: 2.21, lat: 46.23, country: "France" },
   { id: 10008, category: "guess_country", prompt: "Ugotovi državo: »Ležim na stiku dveh litosferskih plošč in imam gejzirje.«", hint: "", fact: "", answer: "Islandija", lng: -18.7, lat: 64.96, country: "Iceland" },
   { id: 10009, category: "guess_country", prompt: "Ugotovi državo: »Nimam izhoda na morje in imam štiri uradne jezike.«", hint: "", fact: "", answer: "Švica", lng: 8.23, lat: 46.8, country: "Switzerland" },
-  { id: 10010, category: "guess_country", prompt: "Ugotovi državo: »Večina mojega ozemlja leži pod morsko gladino in imam veliko nasipov.«", hint: "", fact: "", answer: "Nizozemska", lng: 5.29, lat: 52.13, country: "Netherlands" },
+  { id: 10010, category: "guess_country", prompt: "Ugotovi državo: »Velik del mojega ozemlja leži pod morsko gladino in imam veliko nasipov.«", hint: "", fact: "", answer: "Nizozemska", lng: 5.29, lat: 52.13, country: "Netherlands" },
   { id: 10011, category: "guess_country", prompt: "Ugotovi državo: »Imenujejo me dežela tisočerih jezer.«", hint: "", fact: "", answer: "Finska", lng: 26.0, lat: 63.5, country: "Finland" },
   { id: 10012, category: "guess_country", prompt: "Ugotovi državo: »Sem najmanjša država na svetu in v celoti ležim znotraj mesta.«", hint: "", fact: "", answer: "Vatikan", lng: 12.453, lat: 41.903, country: "Vatican" },
 ];
