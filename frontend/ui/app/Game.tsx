@@ -630,16 +630,20 @@ function Game() {
         </FloatingPanel>
       )}
       {gameState === 'started' && (
-        <FloatingPanel position="top-left" priority="high" className={styles.gameControls}>
-          <span className={styles.activeMode}>{game.activeMode?.name}</span>
-          {isCountryGuess && !game.isPractice && (
-            <span className={styles.stopwatch} role="timer" aria-label={gameText.countryGuess.timeLabel}>
-              {formatTime(game.elapsedMs)}
-            </span>
-          )}
-          <GameButton type="pause" label={gameText.controls.pause} hover onClick={() => void pause()} />
-          <GameButton type="stop" label={gameText.controls.stop} hover onClick={stop} />
-        </FloatingPanel>
+        <>
+          <FloatingPanel position="top-left" priority="high">
+            <span className={styles.activeMode}>{game.activeMode?.name}</span>
+          </FloatingPanel>
+          <FloatingPanel position="top-center" priority="high" className={styles.gameControls}>
+            <GameButton type="pause" label={gameText.controls.pause} hover onClick={() => void pause()} />
+            {isCountryGuess && !game.isPractice && (
+              <span className={styles.stopwatch} role="timer" aria-label={gameText.countryGuess.timeLabel}>
+                {formatTime(game.elapsedMs)}
+              </span>
+            )}
+            <GameButton type="stop" label={gameText.controls.stop} hover onClick={stop} />
+          </FloatingPanel>
+        </>
       )}
       {game.activeMode && (
         <>

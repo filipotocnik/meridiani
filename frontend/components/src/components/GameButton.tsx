@@ -23,7 +23,7 @@ const GameButton = ({ type, onClick, disabled = false, label, hover = false }: G
       )}
       {type === 'pause' && (
         <svg viewBox="0 0 24 24">
-          <path d="M7 5h4v14H7zM15 5h4v14h-4z" fill="currentColor" />
+          <path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor" />
         </svg>
       )}
       {type === 'stop' && (

@@ -1,7 +1,8 @@
 import type { HTMLAttributes, ReactNode } from 'react';
 import styles from './FloatingPanel.module.css';
 
-export type FloatingPanelPosition = 'top-left' | 'top-right' | 'bottom-center' | 'bottom-right'| 'left-center';
+export type FloatingPanelPosition =
+  'top-left' | 'top-center' | 'top-right' | 'bottom-center' | 'bottom-right' | 'left-center';
 
 export type FloatingPanelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'> & {
   children: ReactNode;
@@ -13,6 +14,7 @@ export type FloatingPanelProps = Omit<HTMLAttributes<HTMLDivElement>, 'children'
 
 const positionStyles: Record<FloatingPanelPosition, string> = {
   'top-left': styles.topLeft,
+  'top-center': styles.topCenter,
   'top-right': styles.topRight,
   'bottom-center': styles.bottomCenter,
   'bottom-right': styles.bottomRight,
@@ -21,6 +23,7 @@ const positionStyles: Record<FloatingPanelPosition, string> = {
 
 const mobilePositionStyles: Record<FloatingPanelPosition, string> = {
   'top-left': styles.mobileTopLeft,
+  'top-center': styles.mobileTopCenter,
   'top-right': styles.mobileTopRight,
   'bottom-center': styles.mobileBottomCenter,
   'bottom-right': styles.mobileBottomRight,

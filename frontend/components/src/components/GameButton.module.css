@@ -44,6 +44,14 @@
   background: var(--color-text);
 }
 
+.pause {
+  background: var(--color-text-strong);
+}
+
+.pause:hover {
+  background: var(--color-text);
+}
+
 .stop:hover {
   background: #96313a;
 }
