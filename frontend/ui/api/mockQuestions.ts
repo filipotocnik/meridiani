@@ -194,3 +194,6 @@ export const getMockLeaderboard = async (
 
   return leaderboard.map((entry) => ({ ...entry }));
 };
+
+// Testni način rezultatov ne shranjuje
+export const saveMockGameResult = async (): Promise<void> => {};

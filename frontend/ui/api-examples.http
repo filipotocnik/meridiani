@@ -52,6 +52,24 @@ Accept: application/json
 #   { "name": "Globetrotter", "score": 40, "rank": 3 }
 # ]
 
+### Save a game result
+POST {{baseUrl}}/results
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "gameModeId": 1,
+  "points": 7340,
+  "correctAnswers": 7,
+  "totalQuestions": 10
+}
+
+# Expected response (201; without a token 401, invalid data 400):
+# {
+#   "id": "25886cc4-7178-4c8f-a542-f0e4f160a417"
+# }
+
 ### Create a country guess game
 POST {{baseUrl}}/country-guess/games
 Content-Type: application/json

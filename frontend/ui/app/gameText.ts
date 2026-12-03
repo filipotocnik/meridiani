@@ -118,6 +118,7 @@ export const gameText = {
     loadQuestions: (error: string) => `Vprašanj ni bilo mogoče naložiti. ${error}`,
     checkAnswer: (error: string) => `Odgovora ni bilo mogoče preveriti. ${error}`,
     updateGame: (error: string) => `Igre ni bilo mogoče posodobiti. ${error}`,
+    saveResult: (error: string) => `Rezultata ni bilo mogoče shraniti. ${error}`,
   },
   feedback: {
     correct: 'Pravilno!',

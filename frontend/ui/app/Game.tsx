@@ -38,7 +38,7 @@ import {
   skipCountry,
 } from '@/service/countryGuessService';
 import { getMapGeoData } from '@/service/geoService';
-import { checkQuestionAnswer, getLeaderboard, getQuestionsForType } from '@/service/questionsService';
+import { checkQuestionAnswer, getLeaderboard, getQuestionsForType, saveGameResult } from '@/service/questionsService';
 import { formatCoordinates, formatPlaceName, formatTime, gameText } from './gameText';
 import { GAME_MODES, type GameMode, type GamePhase, type QuestionResult, useGame } from './useGame';
 import { useAuth } from './useAuth';
@@ -100,6 +100,8 @@ function Game() {
     number | null
   >(GAME_MODES[0].id);
   const leaderboardRequestId = useRef(0);
+  // Poveča se po shranjenem rezultatu, da se lestvica naloži znova
+  const [leaderboardVersion, setLeaderboardVersion] = useState(0);
   const [mapError, setMapError] = useState<string | null>(null);
   const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
   const gameState = game.phase;
@@ -327,6 +329,29 @@ function Game() {
     if (!isAnswerSubmitted || checkingAnswer.current) return;
     if (game.questionIndex === game.questions.length - 1) {
       dispatch({ type: 'phase', phase: 'completed' });
+      // Shrani se samo do konca odigrana igra na zemljevidu prijavljenega igralca
+      const mode = game.activeMode;
+      if (auth.user && mode?.kind === 'map') {
+        const requestId = answerRequestId.current;
+        void saveGameResult({
+          gameModeId: mode.id,
+          points: game.points,
+          correctAnswers: game.correctAnswers,
+          totalQuestions: game.questions.length,
+        })
+          .then(() => {
+            setLeaderboardModeId(mode.id);
+            setLoadingLeaderboardModeId(mode.id);
+            setLeaderboardError(null);
+            setLeaderboardVersion((version) => version + 1);
+          })
+          .catch((error: unknown) => {
+            // Po novi igri napaka stare igre ni več pomembna
+            if (requestId === answerRequestId.current) {
+              dispatch({ type: 'error', message: gameText.errors.saveResult(errorMessage(error)) });
+            }
+          });
+      }
       return;
     }
     clearMap();
@@ -488,7 +513,7 @@ function Game() {
         leaderboardRequestId.current += 1;
       }
     };
-  }, [leaderboardModeId]);
+  }, [leaderboardModeId, leaderboardVersion]);
 
   const selectLeaderboardMode = (tabId: string) => {
     const modeId = Number(tabId);
