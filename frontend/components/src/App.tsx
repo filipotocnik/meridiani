@@ -23,7 +23,7 @@ import Overlay from './components/Overlay';
 import PlayerScore from './components/PlayerScore';
 import QuestionPanel, { type QuestionFeedback } from './components/QuestionPanel';
 import ResultSummary, { type ResultSummaryContent } from './components/ResultSummary';
-import europeGeoJson from '../../ui/api/europe.geo.json';
+import worldGeoJson from '../../ui/api/world.geo.json';
 import styles from './App.module.css';
 import {setWorkerUrl} from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -398,7 +398,7 @@ const App = () => {
               <div className={styles.mapFrame}>
                 <EuropeMap
                   ref={mapRef}
-                  geojson={europeGeoJson as FeatureCollection<Geometry, GeoJsonProperties>}
+                  geojson={worldGeoJson as FeatureCollection<Geometry, GeoJsonProperties>}
                   display={mapDisplay}
                   style={{ width: '100%', height: '100%' }}
                   onClick={handleMapClick}

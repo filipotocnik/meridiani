@@ -21,6 +21,14 @@ const INITIAL_VIEW = {
 };
 const NOTHING_FILTER: FilterSpecification = ['==', ['get', 'country'], ''];
 
+const DEFAULT_REGION = 'europe';
+// Države izbrane regije; MapLibre seznam v lastnostih lahko shrani kot niz, zato ga primerjamo kot JSON
+const regionFilter = (region: string): FilterSpecification => [
+  'in',
+  `"${region}"`,
+  ['to-string', ['get', 'regions']],
+];
+
 const COUNTRY_FILL_COLOR: ExpressionSpecification = [
   'match',
   ['get', 'country'],
@@ -141,6 +149,8 @@ export type EuropeMapDisplay = {
 type MapProps = {
   display?: EuropeMapDisplay;
   geojson: FeatureCollection<Geometry, GeoJsonProperties>;
+  // Obarvane so samo države te regije (properties.regions), ostale imajo le obris. Privzeto europe.
+  region?: string;
 
   onLoaded?: () => void;
   onClick?: (data: EuropeMapClickEvent) => void;
@@ -248,7 +258,7 @@ const containsPoint = (
 
 const createMap = (
   container: HTMLDivElement,
-  { display, geojson }: MapProps,
+  { display, geojson, region = DEFAULT_REGION }: MapProps,
 ): MapGL => {
   const map = new MapGL({
     container,
@@ -301,6 +311,7 @@ const createMap = (
       id: 'data-layer',
       type: 'fill',
       source: 'data',
+      filter: regionFilter(region),
       paint: {
         'fill-color': COUNTRY_FILL_COLOR,
         'fill-opacity': 0.38,
@@ -346,7 +357,7 @@ const createMap = (
 };
 
 const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
-  const { display, geojson, onClick, onLoaded, ...rest } = props;
+  const { display, geojson, region = DEFAULT_REGION, onClick, onLoaded, ...rest } = props;
 
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<MapGL>(null);
@@ -371,9 +382,17 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
     geojsonRef.current = geojson;
   }, [onClick, onLoaded, geojson]);
 
+  // Ob prvem nalaganju filter nastavi createMap, tu pa ob menjavi regije na že naloženem zemljevidu
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (map?.getLayer('data-layer')) {
+      map.setFilter('data-layer', regionFilter(region));
+    }
+  }, [region]);
+
   useEffect(() => {
     if (mapContainer.current && !mapInstance.current) {
-      const instance = createMap(mapContainer.current, { display, geojson });
+      const instance = createMap(mapContainer.current, { display, geojson, region });
 
       instance.on('idle', () => handlersRef.current.onLoaded?.());
       instance.on('click', (event) => {

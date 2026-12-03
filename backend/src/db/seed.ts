@@ -1,8 +1,24 @@
 import { notInArray, sql } from "drizzle-orm";
+import { hasCountryShape } from "../countryShapes.js";
 import { db, pool } from "./index.js";
 import { guessCountries, questions } from "./schema.js";
 import { seedGuessCountries } from "./seedGuessCountries.js";
 import { seedQuestions } from "./seedQuestions/index.js";
+
+// Države brez obrisa bi se pokazale šele kot napaka ob oddaji odgovora, zato seed takrat ne piše v bazo
+const missingShapes = [
+  ...seedQuestions.flatMap(({ id, country }) =>
+    country && !hasCountryShape(country) ? [`vprašanje ${id}: ${country}`] : [],
+  ),
+  ...seedGuessCountries.flatMap(({ id, mapCountries }) =>
+    mapCountries.filter((country) => !hasCountryShape(country)).map((country) => `država za ugibanje ${id}: ${country}`),
+  ),
+];
+if (missingShapes.length) {
+  console.error(`Seed ni uspel, teh imen ni v src/data/world.geo.json:\n  ${missingShapes.join("\n  ")}`);
+  await pool.end();
+  process.exit(1);
+}
 
 // Ob ponovnem zagonu obstoječa vprašanja posodobi in odstrani tista, ki jih ni več v seznamu
 try {

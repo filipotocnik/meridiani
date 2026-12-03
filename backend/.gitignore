@@ -16,3 +16,6 @@ dist/
 CLAUDE*.md
 AGENTS.md
 .cursor/
+
+# Prenesen vir obrisov držav (npm run geo:build)
+.geo-cache/
