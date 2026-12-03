@@ -88,10 +88,12 @@ export interface CountryGuessFeedback {
   // Strežnik ime razkrije šele, ko je država uganjena ali preskočena
   correctAnswer: string | null;
   finished: boolean;
+  pointsEarned: number;
 }
 
 export interface CountryGuessResult {
   hits: number;
+  points: number;
   totalQuestions: number;
   elapsedMs: number;
   rounds: {
@@ -99,6 +101,7 @@ export interface CountryGuessResult {
     correctAnswer: string;
     submittedAnswer: string | null;
     isCorrect: boolean;
+    points: number;
   }[];
 }
 

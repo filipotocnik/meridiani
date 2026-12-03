@@ -1,10 +1,13 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { Router } from "express";
+import { readUserId } from "../auth.js";
 import { db } from "../db/index.js";
-import { countryGuessGames, countryGuessRounds, guessCountries } from "../db/schema.js";
-import { isAcceptedCountryName } from "../countryGuess.js";
+import { countryGuessGames, countryGuessRounds, gameResults, guessCountries } from "../db/schema.js";
+import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
+// Id načina Ugotovi državo v GAME_MODES na frontendu
+const COUNTRY_GUESS_MODE_ID = 3;
 const MAX_ANSWER_LENGTH = 100;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -48,6 +51,7 @@ const pendingRounds = (tx: Transaction, gameId: string) =>
     .orderBy(asc(countryGuessRounds.position));
 
 type PendingRound = Awaited<ReturnType<typeof pendingRounds>>[number];
+type Game = Awaited<ReturnType<typeof lockGame>>;
 
 // Igralec lahko odgovarja samo na trenutno državo, zato se vrstni red igre ne more pokvariti
 const requireCurrentRound = (pending: PendingRound[], questionId: unknown) => {
@@ -60,28 +64,61 @@ const requireCurrentRound = (pending: PendingRound[], questionId: unknown) => {
 
 const endRound = async (
   tx: Transaction,
-  gameId: string,
+  game: Game,
   pending: PendingRound[],
   status: "correct" | "skipped",
   lastAnswer?: string,
 ) => {
   const [round, ...remaining] = pending;
+  const now = new Date();
+  // Igra med odgovorom ni ustavljena, zato so vse pavze že v pausedMs
+  const elapsedMs = now.getTime() - game.startedAt.getTime() - game.pausedMs;
+  const [previous] = await tx
+    .select({ elapsedMs: countryGuessRounds.elapsedMs })
+    .from(countryGuessRounds)
+    .where(and(eq(countryGuessRounds.gameId, game.id), eq(countryGuessRounds.position, round.position - 1)));
+  const roundMs = elapsedMs - (previous?.elapsedMs ?? 0);
+  const points = status === "correct" && !game.isPractice ? pointsForGuessTime(roundMs) : 0;
+
   await tx
     .update(countryGuessRounds)
-    .set({ status, ...(lastAnswer === undefined ? {} : { lastAnswer }) })
-    .where(and(eq(countryGuessRounds.gameId, gameId), eq(countryGuessRounds.position, round.position)));
+    .set({ status, elapsedMs, points, ...(lastAnswer === undefined ? {} : { lastAnswer }) })
+    .where(and(eq(countryGuessRounds.gameId, game.id), eq(countryGuessRounds.position, round.position)));
 
   const finished = remaining.length === 0;
   if (finished) {
-    await tx.update(countryGuessGames).set({ finishedAt: new Date() }).where(eq(countryGuessGames.id, gameId));
+    await tx.update(countryGuessGames).set({ finishedAt: now }).where(eq(countryGuessGames.id, game.id));
+
+    // Na lestvico gre samo do konca odigrana igra prijavljenega igralca, ki ni vadba
+    if (game.userId && !game.isPractice) {
+      const rounds = await tx
+        .select({ status: countryGuessRounds.status, points: countryGuessRounds.points })
+        .from(countryGuessRounds)
+        .where(eq(countryGuessRounds.gameId, game.id));
+      await tx.insert(gameResults).values({
+        userId: game.userId,
+        gameModeId: COUNTRY_GUESS_MODE_ID,
+        points: rounds.reduce((sum, { points }) => sum + points, 0),
+        correctAnswers: rounds.filter(({ status }) => status === "correct").length,
+        totalQuestions: rounds.length,
+      });
+    }
   }
-  return { isCorrect: status === "correct", correctAnswer: round.name, finished };
+  return { isCorrect: status === "correct", correctAnswer: round.name, finished, pointsEarned: points };
 };
 
 export const countryGuessRouter = Router();
 
 // Generira novo igro z naključnimi državami. Imena za odgovor ne pošlje, mapCountries pa frontend rabi za označevanje.
-countryGuessRouter.post("/games", async (_req, res) => {
+countryGuessRouter.post("/games", async (req, res) => {
+  const { isPractice = false } = (req.body ?? {}) as Record<string, unknown>;
+  if (typeof isPractice !== "boolean") {
+    res.status(400).json({ error: "Parameter isPractice mora biti true ali false" });
+    return;
+  }
+  // Brez veljavnega žetona igra gost
+  const userId = readUserId(req.headers.authorization);
+
   const result = await db.transaction(async (tx) => {
     const countries = await tx
       .select({ id: guessCountries.id, mapCountries: guessCountries.mapCountries })
@@ -92,7 +129,10 @@ countryGuessRouter.post("/games", async (_req, res) => {
       throw httpError(503, "V bazi ni držav. Poženi npm run db:seed.");
     }
 
-    const [game] = await tx.insert(countryGuessGames).values({}).returning({ id: countryGuessGames.id });
+    const [game] = await tx
+      .insert(countryGuessGames)
+      .values({ userId, isPractice })
+      .returning({ id: countryGuessGames.id });
     await tx.insert(countryGuessRounds).values(
       countries.map(({ id }, position) => ({ gameId: game.id, position, countryId: id })),
     );
@@ -126,12 +166,12 @@ countryGuessRouter.post("/games/:gameId/guess", async (req, res) => {
   }
 
   const result = await db.transaction(async (tx) => {
-    await lockRunningGame(tx, gameId);
+    const game = await lockRunningGame(tx, gameId);
     const pending = await pendingRounds(tx, gameId);
     const round = requireCurrentRound(pending, questionId);
 
     if (isAcceptedCountryName(answer, [round.name, ...round.aliases])) {
-      return endRound(tx, gameId, pending, "correct", answer);
+      return endRound(tx, game, pending, "correct", answer);
     }
 
     await tx
@@ -139,7 +179,7 @@ countryGuessRouter.post("/games/:gameId/guess", async (req, res) => {
       .set({ lastAnswer: answer })
       .where(and(eq(countryGuessRounds.gameId, gameId), eq(countryGuessRounds.position, round.position)));
     // Pravilnega imena ne razkrije, sicer bi ga igralec dobil z vsakim napačnim odgovorom
-    return { isCorrect: false, correctAnswer: null, finished: false };
+    return { isCorrect: false, correctAnswer: null, finished: false, pointsEarned: 0 };
   });
 
   res.json(result);
@@ -154,10 +194,10 @@ countryGuessRouter.post("/games/:gameId/skip", async (req, res) => {
   }
 
   const result = await db.transaction(async (tx) => {
-    await lockRunningGame(tx, gameId);
+    const game = await lockRunningGame(tx, gameId);
     const pending = await pendingRounds(tx, gameId);
     requireCurrentRound(pending, questionId);
-    return endRound(tx, gameId, pending, "skipped");
+    return endRound(tx, game, pending, "skipped");
   });
 
   res.json(result);
@@ -221,6 +261,7 @@ countryGuessRouter.post("/games/:gameId/finish", async (req, res) => {
         correctAnswer: guessCountries.name,
         submittedAnswer: countryGuessRounds.lastAnswer,
         status: countryGuessRounds.status,
+        points: countryGuessRounds.points,
       })
       .from(countryGuessRounds)
       .innerJoin(guessCountries, eq(countryGuessRounds.countryId, guessCountries.id))
@@ -229,6 +270,7 @@ countryGuessRouter.post("/games/:gameId/finish", async (req, res) => {
 
     return {
       hits: rounds.filter(({ status }) => status === "correct").length,
+      points: rounds.reduce((sum, { points }) => sum + points, 0),
       totalQuestions,
       elapsedMs: game.finishedAt!.getTime() - game.startedAt.getTime() - game.pausedMs,
       rounds: rounds.map(({ status, ...round }) => ({ ...round, isCorrect: status === "correct" })),

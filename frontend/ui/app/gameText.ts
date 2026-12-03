@@ -98,15 +98,12 @@ export const gameText = {
     previousSkipped: (country: string) => `Prejšnji odgovor: ${country}`,
     skippedAnswer: 'Brez odgovora',
     submittedAnswer: (answer: string) => `Tvoj odgovor: ${answer}`,
-    hitsLabel: 'Zadetki',
     timeLabel: 'Čas',
     results: {
-      pointsLabel: (totalQuestions: number) => `od ${totalQuestions} zadetkov`,
       resultMessage: (correctAnswers: number, totalQuestions: number, percentage: number) =>
         percentage === 100
           ? 'Odlično — prepoznal si vse države.'
           : `Prepoznal si ${correctAnswers} od ${totalQuestions} držav.`,
-      pointsUnit: 'od 1',
     },
   },
   errors: {

@@ -109,6 +109,7 @@ export type GameAction =
   | {
       type: "countryGuessFinished";
       hits: number;
+      points: number;
       elapsedMs: number;
       questionResults: QuestionResult[];
     }
@@ -172,7 +173,7 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
       return {
         ...state,
         phase: "completed",
-        points: action.hits,
+        points: action.points,
         correctAnswers: action.hits,
         elapsedMs: action.elapsedMs,
         questionResults: action.questionResults,

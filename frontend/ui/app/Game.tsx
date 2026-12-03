@@ -63,14 +63,15 @@ const COUNTRY_GUESS_SUMMARY_CONTENT: ResultSummaryContent = {
   ...RESULT_SUMMARY_CONTENT,
   ...gameText.countryGuess.results,
 };
-// Lestvice so po točkah, igra Ugotovi državo pa za zdaj rezultatov še ne shranjuje
-const LEADERBOARD_TABS = GAME_MODES.filter((mode) => mode.kind === 'map').map(({ id, name }) => ({
+const LEADERBOARD_TABS = GAME_MODES.map(({ id, name }) => ({
   id: String(id),
   label: name,
 }));
 
 const maxPointsPerQuestion = 1000;
 const pointsPerCountryHit = 1;
+// Najhitrejši pogodek v Ugotovi državo, točke računa strežnik
+const maxPointsPerCountryGuess = 100;
 const STOPWATCH_INTERVAL_MS = 100;
 const DEFAULT_DISPLAY: EuropeMapDisplay = { country: true };
 
@@ -364,6 +365,7 @@ function Game() {
     dispatch({
       type: 'countryGuessFinished',
       hits: result.hits,
+      points: result.points,
       elapsedMs: result.elapsedMs,
       questionResults: result.rounds.map((round) => ({
         prompt: gameText.countryGuess.prompt,
@@ -372,7 +374,7 @@ function Game() {
           : gameText.countryGuess.skippedAnswer,
         correctAnswer: round.correctAnswer,
         isCorrect: round.isCorrect,
-        pointsEarned: round.isCorrect ? pointsPerCountryHit : 0,
+        pointsEarned: round.points,
         quality: round.isCorrect ? 'good' : 'bad',
       })),
     });
@@ -405,12 +407,20 @@ function Game() {
           submittedAnswer: answer ?? '',
           correctAnswer: result.correctAnswer ?? '',
           isCorrect: result.isCorrect,
-          pointsEarned: result.isCorrect ? pointsPerCountryHit : 0,
+          pointsEarned: result.pointsEarned,
           quality: result.isCorrect ? 'good' : 'bad',
         },
       });
       if (result.finished) {
         await showCountryGuessResult(gameId, requestId);
+        // Strežnik je rezultat prijavljenega igralca že shranil, zato samo osvežimo lestvico
+        if (auth.user && game.activeMode) {
+          const modeId = game.activeMode.id;
+          setLeaderboardModeId(modeId);
+          setLoadingLeaderboardModeId(modeId);
+          setLeaderboardError(null);
+          setLeaderboardVersion((version) => version + 1);
+        }
       } else {
         dispatch({ type: 'nextQuestion' });
       }
@@ -564,7 +574,9 @@ function Game() {
               points={game.points}
               correctAnswers={game.correctAnswers}
               totalQuestions={game.questions.length}
-              maxPointsPerQuestion={isCountryGuess || isCountriesMode ? pointsPerCountryHit : maxPointsPerQuestion}
+              maxPointsPerQuestion={
+                isCountryGuess ? maxPointsPerCountryGuess : isCountriesMode ? pointsPerCountryHit : maxPointsPerQuestion
+              }
               questionResults={game.questionResults}
               onReplay={newGame}
               content={isCountryGuess ? COUNTRY_GUESS_SUMMARY_CONTENT : RESULT_SUMMARY_CONTENT}
@@ -619,14 +631,14 @@ function Game() {
       {game.activeMode && (
         <>
           {!isQuizComplete && (
-            <PlayerScore
-              name={currentPlayer}
-              points={game.points}
-              pointsLabel={isCountryGuess ? gameText.countryGuess.hitsLabel : gameText.playerPointsLabel}
-            />
+            <PlayerScore name={currentPlayer} points={game.points} pointsLabel={gameText.playerPointsLabel} />
           )}
           {isAnswerSubmitted && !isCountryGuess && (
             <PointsAward points={game.questionResults[game.questionIndex].pointsEarned} />
+          )}
+          {/* Ugotovi državo takoj preide na naslednjo državo, zato kaže točke zadnje odigrane */}
+          {isCountryGuessRunning && lastResult && (
+            <PointsAward key={game.questionResults.length} points={lastResult.pointsEarned} />
           )}
           {isCountryGuessRunning && currentQuestion && (
             <FloatingPanel position="left-center" mobilePosition="bottom-center">
