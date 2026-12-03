@@ -14,6 +14,7 @@
     "db:studio": "drizzle-kit studio",
     "db:check": "tsx src/db/check.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "geo:build": "node scripts/build-geo.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
+    "mapshaper": "^0.8.17",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
