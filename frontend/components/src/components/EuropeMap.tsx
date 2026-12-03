@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useImperativeHandle } from 'react';
+import React, { useEffect, useMemo, useRef, useImperativeHandle } from 'react';
 import {
   Map as MapGL,
   NavigationControl,
@@ -110,6 +110,59 @@ const COUNTRY_COLORS: Record<string, string> = {
 
 const getCountryColor = (country: unknown) =>
   typeof country === 'string' ? COUNTRY_COLORS[country] ?? '#daa208' : '#daa208';
+
+// Vatikan je tudi pri največji povečavi manjši od piksla, zato ga za prikaz zamenja krog
+const VATICAN_CENTER: Position = [12.4534, 41.9033];
+const VATICAN_RADIUS_KM = 0.5;
+
+const signedRingArea = (ring: Position[]) =>
+  ring.reduce((sum, [lng, lat], index) => {
+    const [nextLng, nextLat] = ring[(index + 1) % ring.length];
+    return sum + lng * nextLat - nextLng * lat;
+  }, 0) / 2;
+
+const vaticanRing = (): Position[] => {
+  const [lng, lat] = VATICAN_CENTER;
+  const latRadius = VATICAN_RADIUS_KM / 111.32;
+  const lngRadius = latRadius / Math.cos((lat * Math.PI) / 180);
+  const ring = Array.from({ length: 32 }, (_, index): Position => {
+    const angle = (index / 32) * 2 * Math.PI;
+    return [lng + lngRadius * Math.cos(angle), lat + latRadius * Math.sin(angle)];
+  });
+  return [...ring, ring[0]];
+};
+
+const isNearVatican = (ring: Position[]) =>
+  ring.every(([lng, lat]) => Math.abs(lng - VATICAN_CENTER[0]) < 0.01 && Math.abs(lat - VATICAN_CENTER[1]) < 0.01);
+
+// Krog nadomesti Vatikan in luknjo zanj v Italiji, da se državi ne prekrivata
+const withVisibleVatican = (
+  geojson: FeatureCollection<Geometry, GeoJsonProperties>,
+): FeatureCollection<Geometry, GeoJsonProperties> => {
+  const ring = vaticanRing();
+
+  return {
+    ...geojson,
+    features: geojson.features.map((feature) => {
+      const country = feature.properties?.country;
+      if (country === 'Vatican') {
+        return { ...feature, geometry: { type: 'Polygon', coordinates: [ring] } };
+      }
+      if (country !== 'Italy' || feature.geometry.type !== 'MultiPolygon') {
+        return feature;
+      }
+
+      // Luknja mora ohraniti smer obrisa, sicer jo MapLibre nariše kot nov poligon
+      const coordinates = feature.geometry.coordinates.map((polygon) =>
+        polygon.map((hole, index) => {
+          if (index === 0 || !isNearVatican(hole)) return hole;
+          return Math.sign(signedRingArea(hole)) === Math.sign(signedRingArea(ring)) ? ring : [...ring].reverse();
+        }),
+      );
+      return { ...feature, geometry: { ...feature.geometry, coordinates } };
+    }),
+  };
+};
 
 const ANSWER_LINE_SOURCE = 'answer-connector-source';
 const ANSWER_LINE_LAYER = 'answer-connector-layer';
@@ -358,13 +411,15 @@ const createMap = (
 
 const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
   const { display, geojson, region = DEFAULT_REGION, onClick, onLoaded, ...rest } = props;
+  // Isti podatki za risanje in za iskanje države pod točko, da se po odgovoru osvetli Vatikan
+  const displayGeojson = useMemo(() => withVisibleVatican(geojson), [geojson]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<MapGL>(null);
   const markers = useRef<Marker[]>([]);
   const popups = useRef<Popup[]>([]);
   const handlersRef = useRef({ onClick, onLoaded });
-  const geojsonRef = useRef(geojson);
+  const geojsonRef = useRef(displayGeojson);
   const answerColorRef = useRef('#daa208');
 
   const getAnswerColor = (lngLat: LngLat) => {
@@ -379,8 +434,8 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
   useEffect(() => {
     handlersRef.current.onClick = onClick;
     handlersRef.current.onLoaded = onLoaded;
-    geojsonRef.current = geojson;
-  }, [onClick, onLoaded, geojson]);
+    geojsonRef.current = displayGeojson;
+  }, [onClick, onLoaded, displayGeojson]);
 
   // Ob prvem nalaganju filter nastavi createMap, tu pa ob menjavi regije na že naloženem zemljevidu
   useEffect(() => {
@@ -392,7 +447,7 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
 
   useEffect(() => {
     if (mapContainer.current && !mapInstance.current) {
-      const instance = createMap(mapContainer.current, { display, geojson, region });
+      const instance = createMap(mapContainer.current, { display, geojson: displayGeojson, region });
 
       instance.on('idle', () => handlersRef.current.onLoaded?.());
       instance.on('click', (event) => {

@@ -38,15 +38,20 @@ const resultForDistance = (distanceKm: number) => ({
 export const scoreAnswer = (answer: LngLat, correctAnswer: LngLat) =>
   resultForDistance(distanceInKilometers(answer, correctAnswer));
 
+// Dovoljena razdalja do meje v km za države, manjše od piksla na zemljevidu
+const SMALL_COUNTRY_TOLERANCE_KM: Record<string, number> = { Vatican: 1 };
+
 export const scoreCountryAnswer = (answer: LngLat, _correctAnswer: LngLat, country: string) => {
   if (isInsideCountry(answer, country)) {
     return { distanceKm: 0, correctness: "yes" as const, points: 1 };
   }
 
+  const distanceKm = nearestCountryBoundaryDistance(answer, country);
+  const toleranceKm = SMALL_COUNTRY_TOLERANCE_KM[country];
+  if (toleranceKm !== undefined && distanceKm <= toleranceKm) {
+    return { distanceKm: 0, correctness: "yes" as const, points: 1 };
+  }
+
   // Klik zunaj države je vedno napačen, ne glede na razdaljo do meje
-  return {
-    distanceKm: nearestCountryBoundaryDistance(answer, country),
-    correctness: "no" as const,
-    points: 0,
-  };
+  return { distanceKm, correctness: "no" as const, points: 0 };
 };
