@@ -28,6 +28,7 @@ import type {
   ResultSummaryContent,
 } from '@meridiani/components';
 import { getBundledMapGeoData } from '@/api/apiGeoService';
+import { QuestionType } from '@/api/types';
 import {
   checkCountryGuess,
   createCountryGuessGame,
@@ -118,6 +119,7 @@ function Game() {
   const isPaused = game.phase === 'paused';
   const isModalOpen = game.phase === 'selecting' || isPaused;
   const isCountryGuess = game.activeMode?.kind === 'countryGuess';
+  const isCountriesMode = game.activeMode?.kind === 'map' && game.activeMode.type === QuestionType.COUNTRIES;
   const isCountryGuessRunning = isCountryGuess && game.phase === 'started';
   const highlightedCountries =
     (isCountryGuessRunning || (isCountryGuess && isPaused)) && currentQuestion && 'mapCountries' in currentQuestion
@@ -535,7 +537,7 @@ function Game() {
               points={game.points}
               correctAnswers={game.correctAnswers}
               totalQuestions={game.questions.length}
-              maxPointsPerQuestion={isCountryGuess ? pointsPerCountryHit : maxPointsPerQuestion}
+              maxPointsPerQuestion={isCountryGuess || isCountriesMode ? pointsPerCountryHit : maxPointsPerQuestion}
               questionResults={game.questionResults}
               onReplay={newGame}
               content={isCountryGuess ? COUNTRY_GUESS_SUMMARY_CONTENT : RESULT_SUMMARY_CONTENT}

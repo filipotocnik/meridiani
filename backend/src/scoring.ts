@@ -40,8 +40,13 @@ export const scoreAnswer = (answer: LngLat, correctAnswer: LngLat) =>
 
 export const scoreCountryAnswer = (answer: LngLat, _correctAnswer: LngLat, country: string) => {
   if (isInsideCountry(answer, country)) {
-    return { distanceKm: 0, correctness: "yes" as const, points: MAX_POINTS };
+    return { distanceKm: 0, correctness: "yes" as const, points: 1 };
   }
 
-  return resultForDistance(nearestCountryBoundaryDistance(answer, country));
+  // Klik zunaj države je vedno napačen, ne glede na razdaljo do meje
+  return {
+    distanceKm: nearestCountryBoundaryDistance(answer, country),
+    correctness: "no" as const,
+    points: 0,
+  };
 };
