@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   doublePrecision,
   index,
   integer,
@@ -86,6 +87,10 @@ export const guessCountries = pgTable("guess_countries", {
 
 export const countryGuessGames = pgTable("country_guess_games", {
   id: uuid("id").primaryKey().defaultRandom(),
+  // Prazen, ko igra gost
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+  // Igra v vadbi se ne shrani na lestvico
+  isPractice: boolean("is_practice").notNull().default(false),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   // Nastavljen, dokler je igra začasno ustavljena
   pausedAt: timestamp("paused_at", { withTimezone: true }),
@@ -109,6 +114,9 @@ export const countryGuessRounds = pgTable(
     status: countryGuessRoundStatus("status").notNull().default("pending"),
     // Pravilen ali zadnji napačen odgovor igralca
     lastAnswer: text("last_answer"),
+    // Čas igre brez pavz ob koncu runde, prazen, dokler je runda pending
+    elapsedMs: integer("elapsed_ms"),
+    points: integer("points").notNull().default(0),
   },
   (t) => [primaryKey({ columns: [t.gameId, t.position] })],
 );

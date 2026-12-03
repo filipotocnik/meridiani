@@ -24,14 +24,16 @@ const isFeedback = (value: unknown): value is CountryGuessFeedback =>
   isRecord(value) &&
   typeof value.isCorrect === 'boolean' &&
   (typeof value.correctAnswer === 'string' || value.correctAnswer === null) &&
-  typeof value.finished === 'boolean';
+  typeof value.finished === 'boolean' &&
+  typeof value.pointsEarned === 'number';
 
 const isRoundResult = (value: unknown): value is CountryGuessResult['rounds'][number] =>
   isRecord(value) &&
   typeof value.questionId === 'number' &&
   typeof value.correctAnswer === 'string' &&
   (typeof value.submittedAnswer === 'string' || value.submittedAnswer === null) &&
-  typeof value.isCorrect === 'boolean';
+  typeof value.isCorrect === 'boolean' &&
+  typeof value.points === 'number';
 
 const gamePath = (gameId: string) => `/country-guess/games/${encodeURIComponent(gameId)}`;
 
@@ -42,8 +44,8 @@ const postJson = (path: string, body?: unknown) =>
     body: JSON.stringify(body ?? {}),
   });
 
-export const createCountryGuessGame = async (): Promise<CountryGuessGame> => {
-  const data = await postJson('/country-guess/games');
+export const createCountryGuessGame = async (isPractice: boolean): Promise<CountryGuessGame> => {
+  const data = await postJson('/country-guess/games', { isPractice });
 
   if (
     !isRecord(data) ||
@@ -95,6 +97,7 @@ export const finishCountryGuessGame = async (gameId: string): Promise<CountryGue
   if (
     !isRecord(data) ||
     typeof data.hits !== 'number' ||
+    typeof data.points !== 'number' ||
     typeof data.totalQuestions !== 'number' ||
     typeof data.elapsedMs !== 'number' ||
     !Array.isArray(data.rounds) ||
@@ -105,6 +108,7 @@ export const finishCountryGuessGame = async (gameId: string): Promise<CountryGue
 
   return {
     hits: data.hits,
+    points: data.points,
     totalQuestions: data.totalQuestions,
     elapsedMs: data.elapsedMs,
     rounds: data.rounds,

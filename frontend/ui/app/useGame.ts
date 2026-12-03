@@ -90,6 +90,8 @@ export type GameData = {
   error: string | null;
   elapsedMs: number;
   countryGuessGameId: string | null;
+  // Vadba v Ugotovi državo, brez časa in točk
+  isPractice: boolean;
 };
 
 export type GameAction =
@@ -97,7 +99,13 @@ export type GameAction =
   | { type: "phase"; phase: GamePhase }
   | { type: "error"; message: string | null }
   | { type: "loading"; modeId: number | null }
-  | { type: "modeLoaded"; mode: GameMode; questions: GameData["questions"]; countryGuessGameId?: string }
+  | {
+      type: "modeLoaded";
+      mode: GameMode;
+      questions: GameData["questions"];
+      countryGuessGameId?: string;
+      isPractice?: boolean;
+    }
   | { type: "selectAnswer"; coordinates: LngLat; answer: string }
   | {
       type: "submitAnswer";
@@ -109,6 +117,7 @@ export type GameAction =
   | {
       type: "countryGuessFinished";
       hits: number;
+      points: number;
       elapsedMs: number;
       questionResults: QuestionResult[];
     }
@@ -129,6 +138,7 @@ export const initialGameData = (phase: GamePhase = "ready"): GameData => ({
   error: null,
   elapsedMs: 0,
   countryGuessGameId: null,
+  isPractice: false,
 });
 
 export const gameReducer = (state: GameData, action: GameAction): GameData => {
@@ -148,6 +158,7 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
         activeMode: action.mode,
         questions: action.questions,
         countryGuessGameId: action.countryGuessGameId ?? null,
+        isPractice: action.isPractice ?? false,
       };
     case "selectAnswer":
       return {
@@ -172,7 +183,7 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
       return {
         ...state,
         phase: "completed",
-        points: action.hits,
+        points: action.points,
         correctAnswers: action.hits,
         elapsedMs: action.elapsedMs,
         questionResults: action.questionResults,

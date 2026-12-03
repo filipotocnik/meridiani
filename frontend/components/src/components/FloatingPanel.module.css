@@ -14,6 +14,7 @@
 }
 
 .topLeft,
+.topCenter,
 .topRight {
   top: var(--panel-gutter);
 }
@@ -24,6 +25,11 @@
 
 .topRight {
   right: var(--panel-gutter);
+}
+
+.topCenter {
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .bottomCenter {
@@ -78,6 +84,12 @@
   .mobileTopRight {
     right: var(--panel-gutter);
     left: auto;
+  }
+
+  .mobileTopCenter {
+    right: auto;
+    left: 50%;
+    transform: translateX(-50%);
   }
 
   .mobileBottomCenter {

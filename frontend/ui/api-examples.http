@@ -71,11 +71,15 @@ Authorization: Bearer {{accessToken}}
 # }
 
 ### Create a country guess game
+# Without a token the game is played as a guest and is not saved to the leaderboard
 POST {{baseUrl}}/country-guess/games
 Content-Type: application/json
 Accept: application/json
+Authorization: Bearer {{accessToken}}
 
-{}
+{
+  "isPractice": false
+}
 
 # Expected response:
 # {
@@ -103,10 +107,12 @@ Accept: application/json
 }
 
 # Expected response (a wrong guess returns isCorrect false and correctAnswer null):
+# pointsEarned is 100 up to 10 s, 75 up to 20 s, 50 up to 40 s and 25 after that; 0 in practice
 # {
 #   "isCorrect": true,
 #   "correctAnswer": "Slovenija",
-#   "finished": false
+#   "finished": false,
+#   "pointsEarned": 100
 # }
 
 ### Skip the current country
@@ -122,7 +128,8 @@ Accept: application/json
 # {
 #   "isCorrect": false,
 #   "correctAnswer": "Slovenija",
-#   "finished": false
+#   "finished": false,
+#   "pointsEarned": 0
 # }
 
 ### Pause and resume the game clock
@@ -136,8 +143,10 @@ POST {{baseUrl}}/country-guess/games/{{gameId}}/finish
 Accept: application/json
 
 # Expected response:
+# The last round of a logged-in, non-practice game also saves the result for gameModeId 3
 # {
 #   "hits": 1,
+#   "points": 100,
 #   "totalQuestions": 10,
 #   "elapsedMs": 16419,
 #   "rounds": [
@@ -145,6 +154,7 @@ Accept: application/json
 #       "questionId": 36,
 #       "correctAnswer": "Slovenija",
 #       "submittedAnswer": "slovenija",
+#       "points": 100,
 #       "isCorrect": true
 #     }
 #   ]

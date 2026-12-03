@@ -7,6 +7,8 @@ import type {
 } from "./types";
 
 const QUESTIONS_PER_GAME = 10;
+// Testni način ne meri časa odgovora, zato pogodek zunaj vadbe prinese največ točk
+const MOCK_HIT_POINTS = 100;
 
 type MockCountry = {
   id: number;
@@ -92,6 +94,7 @@ const shuffled = <T,>(items: readonly T[]): T[] => {
 
 type MockGame = {
   countries: MockCountry[];
+  isPractice: boolean;
   rounds: CountryGuessResult["rounds"];
   lastAnswer: string | null;
   startedAt: number;
@@ -112,18 +115,20 @@ const findGame = (gameId: string): MockGame => {
 };
 
 const endRound = (game: MockGame, country: MockCountry, isCorrect: boolean): CountryGuessFeedback => {
+  const pointsEarned = isCorrect && !game.isPractice ? MOCK_HIT_POINTS : 0;
   game.rounds.push({
     questionId: country.id,
     correctAnswer: country.name,
     submittedAnswer: game.lastAnswer,
     isCorrect,
+    points: pointsEarned,
   });
   game.lastAnswer = null;
   const finished = game.rounds.length === game.countries.length;
   if (finished) {
     game.finishedAt = Date.now();
   }
-  return { isCorrect, correctAnswer: country.name, finished };
+  return { isCorrect, correctAnswer: country.name, finished, pointsEarned };
 };
 
 const currentCountry = (game: MockGame, questionId: number): MockCountry => {
@@ -134,11 +139,12 @@ const currentCountry = (game: MockGame, questionId: number): MockCountry => {
   return country;
 };
 
-export const createMockCountryGuessGame = async (): Promise<CountryGuessGame> => {
+export const createMockCountryGuessGame = async (isPractice: boolean): Promise<CountryGuessGame> => {
   const id = String(++lastMockGameId);
   const countries = shuffled(MOCK_COUNTRIES).slice(0, QUESTIONS_PER_GAME);
   mockGames.set(id, {
     countries,
+    isPractice,
     rounds: [],
     lastAnswer: null,
     startedAt: Date.now(),
@@ -169,7 +175,7 @@ export const checkMockCountryGuess = async ({
   const accepted = [country.name, ...(country.aliases ?? [])].map(normalizeAnswer);
   return accepted.includes(normalizeAnswer(answer))
     ? endRound(game, country, true)
-    : { isCorrect: false, correctAnswer: null, finished: false };
+    : { isCorrect: false, correctAnswer: null, finished: false, pointsEarned: 0 };
 };
 
 export const skipMockCountry = async ({ gameId, questionId }: CountryGuessRound): Promise<CountryGuessFeedback> => {
@@ -196,6 +202,7 @@ export const finishMockCountryGuessGame = async (gameId: string): Promise<Countr
   game.finishedAt ??= Date.now();
   return {
     hits: game.rounds.filter(({ isCorrect }) => isCorrect).length,
+    points: game.rounds.reduce((sum, { points }) => sum + points, 0),
     totalQuestions: game.countries.length,
     elapsedMs: game.finishedAt - game.startedAt - game.pausedMs,
     rounds: game.rounds,

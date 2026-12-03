@@ -36,6 +36,8 @@ export type ResultSummaryProps = {
   onReplay: () => void;
   content: ResultSummaryContent;
   stat?: { label: ReactNode; value: ReactNode };
+  // Brez točk ostanejo samo pravilni in napačni odgovori
+  showPoints?: boolean;
 };
 
 const ResultSummary = ({
@@ -47,6 +49,7 @@ const ResultSummary = ({
   onReplay,
   content,
   stat,
+  showPoints = true,
 }: ResultSummaryProps) => {
   const percentage = totalQuestions === 0 ? 0 : Math.round((correctAnswers / totalQuestions) * 100);
   const maximumPoints = totalQuestions * maxPointsPerQuestion;
@@ -55,8 +58,12 @@ const ResultSummary = ({
     <section className={styles.summary}>
       <header className={styles.header}>
         <p className={styles.eyebrow}>{content.heading}</p>
-        <h1 className={styles.points}>{points}</h1>
-        <p className={styles.pointsLabel}>{content.pointsLabel(maximumPoints)}</p>
+        {showPoints && (
+          <>
+            <h1 className={styles.points}>{points}</h1>
+            <p className={styles.pointsLabel}>{content.pointsLabel(maximumPoints)}</p>
+          </>
+        )}
 
         {stat && (
           <p className={styles.stat}>
@@ -176,17 +183,21 @@ const ResultSummary = ({
                   </>
                 )}
 
-                <div className={styles.cardScore}>
-                  <strong>{earnedPoints}</strong>
-                  <span>{content.pointsUnit}</span>
-                </div>
+                {showPoints && (
+                  <>
+                    <div className={styles.cardScore}>
+                      <strong>{earnedPoints}</strong>
+                      <span>{content.pointsUnit}</span>
+                    </div>
 
-                <div className={styles.cardProgress}>
-                  <span
-                    className={progressClass}
-                    style={{ width: `${progressPercentage}%` }}
-                  />
-                </div>
+                    <div className={styles.cardProgress}>
+                      <span
+                        className={progressClass}
+                        style={{ width: `${progressPercentage}%` }}
+                      />
+                    </div>
+                  </>
+                )}
               </article>
             );
           })}

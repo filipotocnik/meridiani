@@ -98,15 +98,25 @@ export const gameText = {
     previousSkipped: (country: string) => `Prejšnji odgovor: ${country}`,
     skippedAnswer: 'Brez odgovora',
     submittedAnswer: (answer: string) => `Tvoj odgovor: ${answer}`,
-    hitsLabel: 'Zadetki',
     timeLabel: 'Čas',
+    correctAnswersLabel: 'Pravilni odgovori',
+    chooseTypeTitle: 'Vadba ali tekmovanje?',
+    chooseTypeDescription: 'Izberi, ali želiš vaditi ali tekmovati za mesto na lestvici.',
+    practice: {
+      name: 'Vadba',
+      description: 'Igra brez merjenja časa in točk. Rezultat se ne shrani.',
+      icon: '🎯',
+    },
+    competition: {
+      name: 'Tekmovanje',
+      description: 'Igra s časom in točkami. Rezultat gre na lestvico.',
+      icon: '🏆',
+    },
     results: {
-      pointsLabel: (totalQuestions: number) => `od ${totalQuestions} zadetkov`,
       resultMessage: (correctAnswers: number, totalQuestions: number, percentage: number) =>
         percentage === 100
           ? 'Odlično — prepoznal si vse države.'
           : `Prepoznal si ${correctAnswers} od ${totalQuestions} držav.`,
-      pointsUnit: 'od 1',
     },
   },
   errors: {

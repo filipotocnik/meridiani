@@ -125,6 +125,7 @@ button.account:focus-visible,
 
 .activeMode,
 .stopwatch {
+  display: block;
   padding: 0.7rem 1rem;
   border: var(--border-glass);
   border-radius: 999px;
@@ -136,7 +137,18 @@ button.account:focus-visible,
 }
 
 .stopwatch {
+  padding: 0.75rem 1.5rem;
+  font-size: 1.6rem;
+  font-weight: 800;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+
+/* Na ozkem zaslonu zgoraj na sredini ni prostora med imenom igre in točkami */
+@media (max-width: 760px) {
+  .gameControls {
+    margin-top: 6.5rem;
+  }
 }
 
 .pauseActions {
@@ -240,11 +252,6 @@ button.account:focus-visible,
     font-size: 0.75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  /* Ob štoparici je premalo prostora še za ime načina, gumbi bi prekrili rezultat */
-  .activeMode:has(+ .stopwatch) {
-    display: none;
   }
 
   .projectFooter {
