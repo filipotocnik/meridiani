@@ -6,6 +6,7 @@ import type {
   Question,
   QuestionAnswerFeedback,
   QuestionType,
+  SaveGameResult,
 } from './types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -90,4 +91,12 @@ export const getLeaderboard = async (
   }
 
   return data;
+};
+
+export const saveGameResult = async (result: SaveGameResult): Promise<void> => {
+  await requestJson('/results', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(result),
+  });
 };

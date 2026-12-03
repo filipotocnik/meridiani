@@ -51,6 +51,13 @@ export interface CheckQuestionAnswer {
   answer: LngLat;
 }
 
+export interface SaveGameResult {
+  gameModeId: number;
+  points: number;
+  correctAnswers: number;
+  totalQuestions: number;
+}
+
 export interface QuestionAnswerFeedback {
   correctAnswer: LngLat;
   correctness: 'yes' | 'no' | 'partially';
