@@ -11,7 +11,7 @@ const QUESTIONS_PER_GAME = 10;
 type MockCountry = {
   id: number;
   name: string;
-  // Imena držav v europe.geo.json. Ciper je tam razdeljen na tri dele.
+  // Imena držav v world.geo.json. Ciper je tam razdeljen na več delov.
   mapCountries: string[];
   aliases?: string[];
 };

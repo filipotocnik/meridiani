@@ -1,6 +1,6 @@
 
 import type { Geometry, Position } from "geojson";
-import europeGeoData from "./europe.geo.json";
+import worldGeoData from "./world.geo.json";
 import type { LngLat } from "./types";
 
 type Ring = Position[];
@@ -11,7 +11,7 @@ const countryPolygons = (country: string): Polygon[] => {
 
   const polygons: Polygon[] = [];
 
-  for (const feature of europeGeoData.features) {
+  for (const feature of worldGeoData.features) {
     const featureCountry = feature.properties?.country;
 
     if (
@@ -31,7 +31,7 @@ const countryPolygons = (country: string): Polygon[] => {
   }
 
   if (polygons.length === 0) {
-    throw new Error(`Country "${country}" not found in europe.geo.json`);
+    throw new Error(`Country "${country}" not found in world.geo.json`);
   }
 
   return polygons;

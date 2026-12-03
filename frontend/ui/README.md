@@ -16,7 +16,7 @@ npm run dev --workspace @meridiani/ui
 ```
 
 Set `NEXT_PUBLIC_API_URL` in `frontend/ui/.env.local` to the API base URL when it
-is not available at `/api`. The app uses the bundled Europe map if the map-data
+is not available at `/api`. The app uses the bundled world map if the map-data
 service is unavailable; API errors for gameplay and leaderboard data are shown
 in the app.
 
@@ -46,7 +46,7 @@ addAuthorization(runtimeConfig.accessToken);
 
 To use built-in sample questions, answer checking, and leaderboard instead of
 the live gameplay API, set `NEXT_PUBLIC_USE_MOCK_QUESTIONS=true` in
-`frontend/ui/.env.local`. To use the bundled Europe map instead of the map API,
+`frontend/ui/.env.local`. To use the bundled world map instead of the map API,
 set `NEXT_PUBLIC_USE_MOCK_GEO=true`. Restart the development server after
 changing either variable. Unset a variable or set it to `false` to use its live
 API service.

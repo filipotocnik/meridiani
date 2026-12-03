@@ -3,6 +3,7 @@ import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
 import { authRouter } from "./routes/auth.js";
 import { countryGuessRouter } from "./routes/countryGuess.js";
+import { geojsonRouter } from "./routes/geojson.js";
 import { leaderboardRouter } from "./routes/leaderboard.js";
 import { questionsRouter } from "./routes/questions.js";
 
@@ -17,6 +18,7 @@ app.use("/api/auth", authRouter);
 app.use("/api/questions", questionsRouter);
 app.use("/api/leaderboard", leaderboardRouter);
 app.use("/api/country-guess", countryGuessRouter);
+app.use("/api/geojson", geojsonRouter);
 
 const handleError: ErrorRequestHandler = (error, _req, res, _next) => {
   // Napake odjemalca, npr. neveljaven JSON, imajo status že nastavljen

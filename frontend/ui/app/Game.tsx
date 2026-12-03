@@ -505,6 +505,8 @@ function Game() {
           key={mapDataVersion}
           ref={mapRef}
           geojson={geojson}
+          // Dokler igra nima izbire regije, je obarvana samo Evropa
+          region="europe"
           display={display}
           style={{ width: '100vw', height: '100vh' }}
           onClick={selectMapLocation}

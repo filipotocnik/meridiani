@@ -144,7 +144,10 @@ Accept: application/json
 #     {
 #       "type": "Feature",
 #       "properties": {
-#         "country": "Example country"
+#         "country": "Slovenia",
+#         "ISO3166-1-Alpha-3": "SVN",
+#         "ISO3166-1-Alpha-2": "SI",
+#         "regions": ["europe"]
 #       },
 #       "geometry": {
 #         "type": "Polygon",

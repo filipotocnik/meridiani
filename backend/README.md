@@ -56,8 +56,31 @@ API je na voljo na `http://localhost:8080/api`.
 | `POST /api/country-guess/games/:id/skip` | Preskoči trenutno državo in razkrije njeno ime |
 | `POST /api/country-guess/games/:id/pause`, `/resume` | Ustavi in nadaljuje merjenje časa |
 | `POST /api/country-guess/games/:id/finish` | Konča igro, tudi predčasno, in vrne zadetke, čas in odigrane države |
+| `GET /api/geojson` | Vrne poenostavljene obrise vseh držav za prikaz na zemljevidu (GeoJSON, stisnjen z gzip, v predpomnilniku brskalnika en dan) |
 
 Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z naslova v `CORS_ORIGIN`, privzeto `http://localhost:3000`.
+
+## Obrisi držav
+
+Obrise vseh držav sveta pripravi skript `scripts/build-geo.mjs` iz [datasets/geo-countries](https://github.com/datasets/geo-countries) (Natural Earth, 10m Admin-0 Countries):
+
+```bash
+npm run geo:build
+```
+
+Skript prenese vir v `.geo-cache/` (ni v repozitoriju), preveri, da je to pričakovana datoteka, in ustvari:
+
+| Datoteka | Namen |
+|---|---|
+| `src/data/world.geo.json` | Vse točke vira, za točkovanje v `src/countryShapes.ts` |
+| `src/data/world.display.geo.json` | Poenostavljeni obrisi za prikaz, vrne jih `GET /api/geojson` |
+| `../frontend/ui/api/world.geo.json` | Kopija poenostavljenih obrisov za rezervni prikaz in mock način v frontendu |
+
+Ustvarjenih datotek ne urejaj ročno, ob naslednjem zagonu skripta se prepišejo. Vsaka država ima lastnosti `country` (angleško ime, s katerim se nanjo sklicujejo vprašanja), ISO kodi (`-99`, kjer je ni, npr. Kosovo) in `regions`.
+
+- **Regije** so v `scripts/regions.json`, imena so enaka kot v enumu `question_region`. Država je lahko v več regijah (npr. Rusija v `europe` in `asia`); država brez regije (npr. Antarktika) se na zemljevidu nikoli ne obarva. Frontend obarva samo države izbrane regije. Po spremembi poženi `npm run geo:build`.
+- **Države iz več obrisov**: Ciper je en odgovor, v podatkih pa je razdeljen na več delov. Delitev je v `COUNTRY_PARTS` v `src/countryShapes.ts`.
+- **Preverjanje imen**: `npm run db:seed` se ustavi, če ime v `country` ali `mapCountries` nima obrisa v `world.geo.json`.
 
 ## Prijava in registracija
 
@@ -152,7 +175,7 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `fact` | text | Zanimivost, prikazana po odgovoru, pri `guess_country` je prazna |
 | `answer` | text | Besedilni odgovor, samo pri `guess_country` |
 | `lng`, `lat` | double precision | Pravilni odgovor, API ga razkrije šele po oddaji |
-| `country` | text | Ime v `src/data/europe.geo.json`, ko je odgovor država |
+| `country` | text | Ime (`properties.country`) v `src/data/world.geo.json`, ko je odgovor država |
 
 Igrane kategorije so `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. Seznam je v `PLAYABLE_CATEGORIES` v `src/routes/questions.ts`. Pri reliefu, morjih in rekah so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
 

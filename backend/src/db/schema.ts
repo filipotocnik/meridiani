@@ -69,7 +69,7 @@ export const questions = pgTable("questions", {
   // Pravilni odgovor, ki ga API razkrije šele po oddanem odgovoru
   lng: doublePrecision("lng").notNull(),
   lat: doublePrecision("lat").notNull(),
-  // Ime v europe.geo.json, nastavljeno samo, ko je odgovor država
+  // Ime (properties.country) v src/data/world.geo.json, nastavljeno samo, ko je odgovor država
   country: text("country"),
 });
 
@@ -77,7 +77,7 @@ export const guessCountries = pgTable("guess_countries", {
   // Brez samodejnega štetja, ker seed določi stalne številke držav
   id: integer("id").primaryKey(),
   name: text("name").notNull(),
-  // Imena v europe.geo.json, nekatere države so tam razdeljene na več delov
+  // Imena v src/data/world.geo.json, nekatere države so tam razdeljene na več delov
   mapCountries: text("map_countries").array().notNull(),
   // Druga sprejeta imena poleg name
   aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),

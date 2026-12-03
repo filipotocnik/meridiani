@@ -17,14 +17,16 @@ npm install map-component react react-dom maplibre-gl
 Import the components you need and include the library stylesheet once in your app:
 
 ```tsx
-import europeGeoJson from './europe.geo.json';
+import worldGeoJson from './world.geo.json';
 import type { FeatureCollection } from 'geojson';
 import { EuropeMap, type EuropeMapProps } from 'map-component';
 import 'map-component/style.css';
 
 const mapProps: EuropeMapProps = {
   display: { country: true, city: true },
-  geojson: europeGeoJson as FeatureCollection,
+  geojson: worldGeoJson as FeatureCollection,
+  // Only countries whose `properties.regions` include this region are filled; defaults to 'europe'
+  region: 'europe',
   style: { width: '100%', height: '500px' },
   onClick: ({ country, city }) => console.log({ country, city }),
 };
