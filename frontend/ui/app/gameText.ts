@@ -99,6 +99,19 @@ export const gameText = {
     skippedAnswer: 'Brez odgovora',
     submittedAnswer: (answer: string) => `Tvoj odgovor: ${answer}`,
     timeLabel: 'Čas',
+    correctAnswersLabel: 'Pravilni odgovori',
+    chooseTypeTitle: 'Vadba ali tekmovanje?',
+    chooseTypeDescription: 'Izberi, ali želiš vaditi ali tekmovati za mesto na lestvici.',
+    practice: {
+      name: 'Vadba',
+      description: 'Igra brez merjenja časa in točk. Rezultat se ne shrani.',
+      icon: '🎯',
+    },
+    competition: {
+      name: 'Tekmovanje',
+      description: 'Igra s časom in točkami. Rezultat gre na lestvico.',
+      icon: '🏆',
+    },
     results: {
       resultMessage: (correctAnswers: number, totalQuestions: number, percentage: number) =>
         percentage === 100

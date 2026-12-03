@@ -44,8 +44,8 @@ const postJson = (path: string, body?: unknown) =>
     body: JSON.stringify(body ?? {}),
   });
 
-export const createCountryGuessGame = async (): Promise<CountryGuessGame> => {
-  const data = await postJson('/country-guess/games');
+export const createCountryGuessGame = async (isPractice: boolean): Promise<CountryGuessGame> => {
+  const data = await postJson('/country-guess/games', { isPractice });
 
   if (
     !isRecord(data) ||

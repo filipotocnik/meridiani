@@ -7,7 +7,7 @@ import type {
 } from "./types";
 
 const QUESTIONS_PER_GAME = 10;
-// Testni način ne meri časa odgovora, zato pogodek vedno prinese največ točk
+// Testni način ne meri časa odgovora, zato pogodek zunaj vadbe prinese največ točk
 const MOCK_HIT_POINTS = 100;
 
 type MockCountry = {
@@ -94,6 +94,7 @@ const shuffled = <T,>(items: readonly T[]): T[] => {
 
 type MockGame = {
   countries: MockCountry[];
+  isPractice: boolean;
   rounds: CountryGuessResult["rounds"];
   lastAnswer: string | null;
   startedAt: number;
@@ -114,7 +115,7 @@ const findGame = (gameId: string): MockGame => {
 };
 
 const endRound = (game: MockGame, country: MockCountry, isCorrect: boolean): CountryGuessFeedback => {
-  const pointsEarned = isCorrect ? MOCK_HIT_POINTS : 0;
+  const pointsEarned = isCorrect && !game.isPractice ? MOCK_HIT_POINTS : 0;
   game.rounds.push({
     questionId: country.id,
     correctAnswer: country.name,
@@ -138,11 +139,12 @@ const currentCountry = (game: MockGame, questionId: number): MockCountry => {
   return country;
 };
 
-export const createMockCountryGuessGame = async (): Promise<CountryGuessGame> => {
+export const createMockCountryGuessGame = async (isPractice: boolean): Promise<CountryGuessGame> => {
   const id = String(++lastMockGameId);
   const countries = shuffled(MOCK_COUNTRIES).slice(0, QUESTIONS_PER_GAME);
   mockGames.set(id, {
     countries,
+    isPractice,
     rounds: [],
     lastAnswer: null,
     startedAt: Date.now(),
