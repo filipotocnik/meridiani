@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   doublePrecision,
+  index,
   integer,
   pgEnum,
   pgTable,
@@ -112,9 +113,29 @@ export const countryGuessRounds = pgTable(
   (t) => [primaryKey({ columns: [t.gameId, t.position] })],
 );
 
+// Rezultat končane igre prijavljenega igralca, iz katerega nastane lestvica
+export const gameResults = pgTable(
+  "game_results",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    // Id načina iz GAME_MODES na frontendu
+    gameModeId: integer("game_mode_id").notNull(),
+    points: integer("points").notNull(),
+    correctAnswers: integer("correct_answers").notNull(),
+    totalQuestions: integer("total_questions").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("game_results_mode_created_idx").on(t.gameModeId, t.createdAt)],
+);
+
 export type User = typeof users.$inferSelect;
 export type NewUser = typeof users.$inferInsert;
 export type QuestionRegion = (typeof questionRegion.enumValues)[number];
 export type Question = typeof questions.$inferSelect;
 export type NewQuestion = typeof questions.$inferInsert;
 export type NewGuessCountry = typeof guessCountries.$inferInsert;
+export type GameResult = typeof gameResults.$inferSelect;
+export type NewGameResult = typeof gameResults.$inferInsert;
