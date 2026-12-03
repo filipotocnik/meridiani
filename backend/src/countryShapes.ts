@@ -14,24 +14,37 @@ interface GeoData {
   }[];
 }
 
+// Ustvari ga npm run geo:build iz scripts/build-geo.mjs
 const geoData: GeoData = JSON.parse(
-  readFileSync(new URL("./data/europe.geo.json", import.meta.url), "utf8"),
+  readFileSync(new URL("./data/world.geo.json", import.meta.url), "utf8"),
 );
 
 const shapes = new Map<string, Polygon[]>();
 for (const { properties, geometry } of geoData.features) {
-  // Severni Ciper in tamponsko območje sta v podatkih ločena, otok pa je en odgovor
-  const country = properties.country.includes("Cyprus") ? "Cyprus" : properties.country;
-  const polygons = geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates;
-  shapes.set(country, [...(shapes.get(country) ?? []), ...polygons]);
+  shapes.set(properties.country, geometry.type === "Polygon" ? [geometry.coordinates] : geometry.coordinates);
 }
 
+// Odgovori, ki so v podatkih razdeljeni na več obrisov. Ciper je en odgovor za ves otok,
+// v podatkih pa so ločeni Severni Ciper, tamponsko območje in britanski vojaški bazi.
+const COUNTRY_PARTS: Record<string, string[]> = {
+  Cyprus: [
+    "Cyprus",
+    "Northern Cyprus",
+    "Cyprus No Mans Area",
+    "Akrotiri Sovereign Base Area",
+    "Dhekelia Sovereign Base Area",
+  ],
+};
+
+const countryParts = (country: string) => COUNTRY_PARTS[country] ?? [country];
+
+export const hasCountryShape = (country: string) => countryParts(country).every((part) => shapes.has(part));
+
 const countryPolygons = (country: string) => {
-  const polygons = shapes.get(country);
-  if (!polygons) {
-    throw new Error(`Država ${country} nima obrisa v europe.geo.json`);
+  if (!hasCountryShape(country)) {
+    throw new Error(`Država ${country} nima obrisa v world.geo.json`);
   }
-  return polygons;
+  return countryParts(country).flatMap((part) => shapes.get(part)!);
 };
 
 const isInsideRing = ({ lng, lat }: LngLat, ring: Ring) => {
