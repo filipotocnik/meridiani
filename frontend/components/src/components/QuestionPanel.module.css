@@ -3,12 +3,12 @@
 
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: space-between;
   gap: 1rem;
   width: 100%;
   padding: 1rem 1.25rem;
   box-shadow: 0 0.75rem 2rem rgb(20 37 74 / 18%);
-  text-align: center;
+  text-align: left;
 }
 
 .correct {
@@ -29,6 +29,32 @@
 .content {
   min-width: 0;
   flex: 1;
+}
+
+.actions {
+  display: flex;
+  flex: none;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* Sekundaren gumb za preskok, uporablja ga tudi CountryGuessPanel */
+.skipButton {
+  composes: focusRing from '../shared.module.css';
+
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.skipButton:hover {
+  text-decoration: underline;
 }
 
 .eyebrow {

@@ -86,7 +86,9 @@ const CountryGuessPanel = ({
           }}
         />
         <GameButton type="submit" disabled={!trimmedAnswer} onClick={submit} label={submitLabel} />
-        <GameButton type="next" onClick={onSkip} label={skipLabel} />
+        <button className={questionStyles.skipButton} type="button" onClick={onSkip}>
+          {skipLabel}
+        </button>
       </form>
     </section>
   );

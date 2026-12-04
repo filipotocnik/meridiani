@@ -338,8 +338,37 @@ function Game() {
     }
   };
 
+  const skipQuestion = () => {
+    if (game.phase !== 'started' || !currentQuestion || isAnswerSubmitted || checkingAnswer.current) {
+      return;
+    }
+    if (selectedMarker.current) {
+      mapRef.current?.remove(selectedMarker.current);
+      selectedMarker.current = null;
+    }
+    dispatch({
+      type: 'submitAnswer',
+      feedback: 'incorrect',
+      result: {
+        prompt: currentQuestion.prompt,
+        submittedAnswer: gameText.question.skippedAnswer,
+        correctAnswer: '',
+        isCorrect: false,
+        pointsEarned: 0,
+        quality: 'bad',
+        skipped: true,
+      },
+    });
+    // Preskok ne doda točk ne pravilnih odgovorov, zato so game.points in game.correctAnswers že pravi
+    goToNextQuestion();
+  };
+
   const nextQuestion = () => {
     if (!isAnswerSubmitted || checkingAnswer.current) return;
+    goToNextQuestion();
+  };
+
+  const goToNextQuestion = () => {
     if (game.questionIndex === game.questions.length - 1) {
       dispatch({ type: 'phase', phase: 'completed' });
       // Shrani se samo do konca odigrana igra na zemljevidu prijavljenega igralca
@@ -388,6 +417,8 @@ function Game() {
         isCorrect: round.isCorrect,
         pointsEarned: round.points,
         quality: round.isCorrect ? 'good' : 'bad',
+        // Runda brez pravilnega odgovora se konča samo z Naprej
+        skipped: !round.isCorrect,
       })),
     });
   };
@@ -693,6 +724,8 @@ function Game() {
                 onSubmit={submitAnswer}
                 feedback={feedback}
                 onNext={nextQuestion}
+                onSkip={skipQuestion}
+                skipLabel={gameText.question.skipLabel}
                 questionLabel={gameText.question.label(game.questionIndex + 1, game.questions.length)}
               />
             </FloatingPanel>

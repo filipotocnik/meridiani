@@ -10,6 +10,8 @@ export type QuestionResult = {
   pointsEarned?: number;
   quality: 'good' | 'medium' | 'bad';
   distanceKm?: number;
+  // Igralec ni odgovoril, kartica je siva namesto rdeče
+  skipped?: boolean;
 };
 
 export type ResultSummaryContent = {
@@ -19,6 +21,8 @@ export type ResultSummaryContent = {
   correctLabel: ReactNode;
   partiallyCorrectLabel: ReactNode;
   incorrectLabel: ReactNode;
+  // Potreben samo, ko je kakšno vprašanje preskočeno
+  skippedLabel?: ReactNode;
   reviewLabel: ReactNode;
   answersHeading: ReactNode;
   questionLabel: (questionNumber: number) => ReactNode;
@@ -83,11 +87,13 @@ const ResultSummary = ({
             <span
               key={index}
               className={
-                result.quality === 'good'
-                  ? styles.goodSegment
-                  : result.quality === 'medium'
-                    ? styles.mediumSegment
-                    : styles.badSegment
+                result.skipped
+                  ? styles.skippedSegment
+                  : result.quality === 'good'
+                    ? styles.goodSegment
+                    : result.quality === 'medium'
+                      ? styles.mediumSegment
+                      : styles.badSegment
               }
             />
           ))}
@@ -100,6 +106,9 @@ const ResultSummary = ({
             <span><i className={styles.mediumDot} /> {content.partiallyCorrectLabel}</span>
           )}
           <span><i className={styles.badDot} /> {content.incorrectLabel}</span>
+          {questionResults.some((result) => result.skipped) && (
+            <span><i className={styles.skippedDot} /> {content.skippedLabel}</span>
+          )}
         </div>
       </div>
 
@@ -108,22 +117,25 @@ const ResultSummary = ({
 
         <div className={styles.answers}>
           {questionResults.map((result, index) => {
-            const qualityClass =
-              result.quality === 'good'
+            const qualityClass = result.skipped
+              ? styles.questionSkipped
+              : result.quality === 'good'
                 ? styles.questionGood
                 : result.quality === 'medium'
                   ? styles.questionMedium
                   : styles.questionBad;
 
-            const statusClass =
-              result.quality === 'good'
+            const statusClass = result.skipped
+              ? styles.skippedLabel
+              : result.quality === 'good'
                 ? styles.goodLabel
                 : result.quality === 'medium'
                   ? styles.mediumLabel
                   : styles.badLabel;
 
-            const statusLabel =
-              result.quality === 'good'
+            const statusLabel = result.skipped
+              ? content.skippedLabel
+              : result.quality === 'good'
                 ? content.correctLabel
                 : result.quality === 'medium'
                   ? content.partiallyCorrectLabel
@@ -175,7 +187,7 @@ const ResultSummary = ({
                 ) : (
                   <>
                     <p className={styles.submittedAnswer}>{result.submittedAnswer}</p>
-                    {!result.isCorrect && (
+                    {!result.isCorrect && result.correctAnswer !== '' && (
                       <p className={styles.correctAnswer}>
                         {content.correctAnswerLabel(result.correctAnswer)}
                       </p>

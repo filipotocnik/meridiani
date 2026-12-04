@@ -73,6 +73,7 @@ export type QuestionResult = {
   pointsEarned: number;
   quality: 'good' | 'medium' | 'bad';
   distanceKm?: number;
+  skipped?: boolean;
 };
 
 export type GameData = {

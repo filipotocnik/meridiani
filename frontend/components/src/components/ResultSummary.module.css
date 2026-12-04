@@ -98,6 +98,11 @@
   background: #d64b4b;
 }
 
+.skippedSegment,
+.skippedDot {
+  background: var(--color-muted);
+}
+
 .emptySegment {
   background: #d7d9de;
 }
@@ -170,6 +175,10 @@
   border-bottom: 3px solid #d64b4b;
 }
 
+.questionSkipped {
+  border-bottom: 3px solid var(--color-muted);
+}
+
 .cardHeader {
   display: flex;
   align-items: center;
@@ -180,6 +189,7 @@
 .questionNumber {
   padding: 0.3rem 0.5rem;
   border-radius: 0.4rem;
+  border: 1px solid #d5dae0;
   background: #edf0f2;
   color: #414953;
   font-size: 0.67rem;
@@ -187,7 +197,8 @@
 }
 .goodLabel,
 .mediumLabel,
-.badLabel {
+.badLabel,
+.skippedLabel {
   font-size: 0.68rem;
   font-weight: 850;
   letter-spacing: 0.04em;
@@ -204,6 +215,10 @@
 
 .badLabel {
   color: #c13d3d;
+}
+
+.skippedLabel {
+  color: var(--color-muted);
 }
 
 .prompt {
@@ -272,6 +287,11 @@
 
 .questionBad .cardScore strong {
   color: #c13d3d;
+}
+
+.questionSkipped .cardScore strong,
+.questionSkipped .submittedAnswer {
+  color: var(--color-muted);
 }
 
 .cardProgress {
