@@ -71,6 +71,7 @@ export const gameText = {
     correctLabel: 'Pravilno',
     partiallyCorrectLabel: 'Deloma',
     incorrectLabel: 'Napačno',
+    skippedLabel: 'Preskočeno',
     reviewLabel: 'Pregled',
     answersHeading: 'Tvoji odgovori',
     questionLabel: (questionNumber: number) => `Vprašanje ${questionNumber}`,
@@ -86,6 +87,8 @@ export const gameText = {
     checkingAnswerLabel: 'Preverjanje odgovora…',
     submitLabel: 'Oddaj odgovor',
     nextLabel: 'Naslednje vprašanje',
+    skipLabel: 'Preskoči',
+    skippedAnswer: 'Brez odgovora',
   },
   countryGuess: {
     label: (questionNumber: number, totalQuestions: number) => `Država ${questionNumber} od ${totalQuestions}`,

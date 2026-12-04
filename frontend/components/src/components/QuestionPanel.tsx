@@ -18,6 +18,9 @@ export type QuestionPanelProps = {
   questionLabel?: ReactNode;
   submitLabel?: ReactNode;
   nextLabel?: ReactNode;
+  // Brez onSkip ni gumba za preskok
+  onSkip?: () => void;
+  skipLabel?: ReactNode;
 };
 
 type QuestionContentProps = Pick<QuestionPanelProps, 'question' | 'questionLabel'> & {
@@ -42,6 +45,8 @@ const QuestionPanel = ({
   questionLabel,
   submitLabel,
   nextLabel,
+  onSkip,
+  skipLabel,
 }: QuestionPanelProps) => {
   const isAnswerSubmitted = feedback !== undefined;
 
@@ -77,12 +82,19 @@ const QuestionPanel = ({
       {isAnswerSubmitted ? (
         onNext && <GameButton type="next" onClick={onNext} label={nextLabel} />
       ) : (
-        <GameButton
-          type="submit"
-          disabled={!selectedAnswer || !question}
-          onClick={() => question && selectedAnswer && onSubmit(selectedAnswer)}
-          label={submitLabel}
-        />
+        <div className={styles.actions}>
+          {onSkip && (
+            <button className={styles.skipButton} type="button" onClick={onSkip}>
+              {skipLabel}
+            </button>
+          )}
+          <GameButton
+            type="submit"
+            disabled={!selectedAnswer || !question}
+            onClick={() => question && selectedAnswer && onSubmit(selectedAnswer)}
+            label={submitLabel}
+          />
+        </div>
       )}
     </section>
   );
