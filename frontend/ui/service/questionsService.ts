@@ -1,3 +1,4 @@
+import type { MapRegion } from '@meridiani/components';
 import {
   checkQuestionAnswer as checkApiQuestionAnswer,
   getLeaderboard as getApiLeaderboard,
@@ -19,9 +20,9 @@ import type {
   SaveGameResult,
 } from "../api/types";
 
-console.log('mock', process.env.NEXT_PUBLIC_USE_MOCK_QUESTIONS);
+export const usingMockQuestions = process.env.NEXT_PUBLIC_USE_MOCK_QUESTIONS === "true";
 
-const service = process.env.NEXT_PUBLIC_USE_MOCK_QUESTIONS === "true"
+const service = usingMockQuestions
   ? {
       checkQuestionAnswer: checkMockQuestionAnswer,
       getLeaderboard: getMockLeaderboard,
@@ -44,6 +45,7 @@ export const getLeaderboard = (gameModeId: number): Promise<LeaderboardEntry[]> 
 
 export const getQuestionsForType = (
   type: QuestionType,
-): Promise<Question[]> => service.getQuestionsForType(type);
+  region: MapRegion,
+): Promise<Question[]> => service.getQuestionsForType(type, region);
 
 export const saveGameResult = (result: SaveGameResult): Promise<void> => service.saveGameResult(result);

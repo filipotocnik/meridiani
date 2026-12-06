@@ -1,4 +1,4 @@
-import { isInsideCountry, nearestCountryBoundaryDistance } from "./countryShapes.js";
+import { countryParts, isInsideCountry, nearestCountryBoundaryDistance } from "./countryShapes.js";
 
 export interface LngLat {
   lng: number;
@@ -41,14 +41,15 @@ export const scoreAnswer = (answer: LngLat, correctAnswer: LngLat) =>
 // Dovoljena razdalja do meje v km za države, manjše od piksla na zemljevidu
 const SMALL_COUNTRY_TOLERANCE_KM: Record<string, number> = { Vatican: 1 };
 
-export const scoreCountryAnswer = (answer: LngLat, _correctAnswer: LngLat, country: string) => {
-  if (isInsideCountry(answer, country)) {
+export const scoreCountryAnswer = (answer: LngLat, _correctAnswer: LngLat, country: string, selectedCountry?: string) => {
+  const hit = selectedCountry === undefined ? isInsideCountry(answer, country) : countryParts(country).includes(selectedCountry);
+  if (hit) {
     return { distanceKm: 0, correctness: "yes" as const, points: 1 };
   }
 
   const distanceKm = nearestCountryBoundaryDistance(answer, country);
   const toleranceKm = SMALL_COUNTRY_TOLERANCE_KM[country];
-  if (toleranceKm !== undefined && distanceKm <= toleranceKm) {
+  if (selectedCountry === undefined && toleranceKm !== undefined && distanceKm <= toleranceKm) {
     return { distanceKm: 0, correctness: "yes" as const, points: 1 };
   }
 

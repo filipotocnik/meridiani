@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
 import { questionRegion, questions, type QuestionRegion } from "../db/schema.js";
+import { countryParts } from "../countryShapes.js";
 import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -61,8 +62,9 @@ questionsRouter.get("/", async (req, res) => {
 });
 
 questionsRouter.post("/check", async (req, res) => {
-  const { questionId, answer } = (req.body ?? {}) as Record<string, unknown>;
-  if (!Number.isInteger(questionId) || !isLngLat(answer)) {
+  const { questionId, answer, selectedCountry } = (req.body ?? {}) as Record<string, unknown>;
+  if (!Number.isInteger(questionId) || !isLngLat(answer) ||
+      (selectedCountry !== undefined && typeof selectedCountry !== "string")) {
     res.status(400).json({ error: "Telo zahteve mora vsebovati questionId in answer z lng in lat" });
     return;
   }
@@ -79,8 +81,8 @@ questionsRouter.post("/check", async (req, res) => {
 
   const { country, ...correctAnswer } = question;
   const score = country
-    ? scoreCountryAnswer(answer, correctAnswer, country)
+    ? scoreCountryAnswer(answer, correctAnswer, country, selectedCountry)
     : scoreAnswer(answer, correctAnswer);
 
-  res.json({ correctAnswer, ...score });
+  res.json({ correctAnswer, answerCountries: country ? countryParts(country) : null, ...score });
 });

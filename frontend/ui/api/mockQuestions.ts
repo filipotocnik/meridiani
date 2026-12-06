@@ -1,3 +1,4 @@
+import type { MapRegion } from '@meridiani/components';
 import { QuestionType } from "./types";
 import type {
   CheckQuestionAnswer,
@@ -51,7 +52,7 @@ const MOCK_QUESTIONS: readonly MockQuestion[] = [
   {
     id: 201,
     type: QuestionType.COUNTRIES,
-    prompt: "Izberi točko znotraj Portugalske.",
+    prompt: "Poišči Portugalsko.",
     hint: "Poišči državo na zahodnem robu Iberskega polotoka.",
     fact: "Portugalska je najzahodnejša država celinske Evrope.",
     locationName: "Portugalska",
@@ -61,7 +62,7 @@ const MOCK_QUESTIONS: readonly MockQuestion[] = [
   {
     id: 202,
     type: QuestionType.COUNTRIES,
-    prompt: "Izberi točko znotraj Francije.",
+    prompt: "Poišči Francijo.",
     hint: "Poišči državo zahodno od Nemčije in severno od Španije.",
     fact: "Celinsko Francijo zaradi njene oblike pogosto imenujejo šesterokotnik.",
     locationName: "Francija",
@@ -71,7 +72,7 @@ const MOCK_QUESTIONS: readonly MockQuestion[] = [
   {
     id: 203,
     type: QuestionType.COUNTRIES,
-    prompt: "Izberi točko znotraj Hrvaške.",
+    prompt: "Poišči Hrvaško.",
     hint: "Poišči državo ob Jadranskem morju, vzhodno od Italije.",
     fact: "Hrvaška ima ob jadranski obali več kot tisoč otokov.",
     locationName: "Hrvaška",
@@ -108,8 +109,10 @@ const distanceInKilometers = (first: LngLat, second: LngLat) => {
 
 export const getMockQuestionsForType = async (
   type: QuestionType,
-): Promise<Question[]> =>
-  MOCK_QUESTIONS.filter((question) => question.type === type).map(
+  region: MapRegion,
+): Promise<Question[]> => {
+  if (region !== 'europe') return [];
+  return MOCK_QUESTIONS.filter((question) => question.type === type).map(
     ({ id, prompt, hint, fact, locationName }) => ({
       id,
       prompt,
@@ -118,6 +121,7 @@ export const getMockQuestionsForType = async (
       locationName,
     }),
   );
+};
 
 const MAX_POINTS = 1000;
 
@@ -138,6 +142,7 @@ const correctnessForDistance = (
 export const checkMockQuestionAnswer = async ({
   questionId,
   answer,
+  selectedCountry,
 }: CheckQuestionAnswer): Promise<QuestionAnswerFeedback> => {
   const question = MOCK_QUESTIONS.find(({ id }) => id === questionId);
 
@@ -146,12 +151,13 @@ export const checkMockQuestionAnswer = async ({
   }
 
   if (question.type === QuestionType.COUNTRIES && question.country) {
-    if (isInsideCountry(answer, question.country)) {
+    if (selectedCountry === undefined ? isInsideCountry(answer, question.country) : selectedCountry === question.country) {
       return {
         correctAnswer: question.correctAnswer,
+        answerCountries: [question.country],
         distanceKm: 0,
         correctness: "yes",
-        points: MAX_POINTS,
+        points: 1,
       };
     }
 
@@ -162,9 +168,10 @@ export const checkMockQuestionAnswer = async ({
 
     return {
       correctAnswer: question.correctAnswer,
+      answerCountries: [question.country],
       distanceKm,
-      correctness: correctnessForDistance(distanceKm),
-      points: pointsForDistance(distanceKm),
+      correctness: "no",
+      points: 0,
     };
   }
 
@@ -175,6 +182,7 @@ export const checkMockQuestionAnswer = async ({
 
   return {
     correctAnswer: question.correctAnswer,
+    answerCountries: null,
     distanceKm,
     correctness: correctnessForDistance(distanceKm),
     points: pointsForDistance(distanceKm),

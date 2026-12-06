@@ -36,7 +36,7 @@ const COUNTRY_PARTS: Record<string, string[]> = {
   ],
 };
 
-const countryParts = (country: string) => COUNTRY_PARTS[country] ?? [country];
+export const countryParts = (country: string) => COUNTRY_PARTS[country] ?? [country];
 
 export const hasCountryShape = (country: string) => countryParts(country).every((part) => shapes.has(part));
 

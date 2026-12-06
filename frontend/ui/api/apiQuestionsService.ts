@@ -1,3 +1,4 @@
+import type { MapRegion } from '@meridiani/components';
 import { requestJson } from './api';
 import type {
   CheckQuestionAnswer,
@@ -18,6 +19,9 @@ const isLngLat = (value: unknown): value is LngLat =>
   Number.isFinite(value.lng) &&
   typeof value.lat === 'number' &&
   Number.isFinite(value.lat);
+
+const isAnswerCountries = (value: unknown): value is string[] | null =>
+  value === null || (Array.isArray(value) && value.length > 0 && value.every((name) => typeof name === 'string'));
 
 const isCorrectness = (value: unknown): value is QuestionAnswerFeedback['correctness'] =>
   value === 'yes' || value === 'no' || value === 'partially';
@@ -52,6 +56,7 @@ export const checkQuestionAnswer = async (
   if (
     !isRecord(data) ||
     !isLngLat(data.correctAnswer) ||
+    !isAnswerCountries(data.answerCountries) ||
     !isCorrectness(data.correctness) ||
     typeof data.points !== 'number' ||
     !Number.isFinite(data.points) ||
@@ -63,14 +68,15 @@ export const checkQuestionAnswer = async (
 
   return {
     correctAnswer: data.correctAnswer,
+    answerCountries: data.answerCountries,
     correctness: data.correctness,
     points: data.points,
     distanceKm: data.distanceKm,
   };
 };
 
-export const getQuestionsForType = async (type: QuestionType): Promise<Question[]> => {
-  const query = new URLSearchParams({ type });
+export const getQuestionsForType = async (type: QuestionType, region: MapRegion): Promise<Question[]> => {
+  const query = new URLSearchParams({ type, region });
   const data = await requestJson(`/questions?${query}`);
 
   if (!Array.isArray(data) || !data.every(isQuestion)) {

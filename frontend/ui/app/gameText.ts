@@ -1,10 +1,20 @@
+import type { MapRegion } from '@meridiani/components';
 import type { LngLat } from '@/api/types';
 
 export const gameText = {
   metadata: {
-    title: 'Meridiani | Razišči Evropo',
-    description: 'Razišči Evropo z interaktivnimi kvizi na zemljevidu.',
+    title: 'Meridiani | Razišči svet',
+    description: 'Razišči svet z interaktivnimi kvizi na zemljevidu.',
   },
+  regions: {
+    europe: 'Evropa',
+    africa: 'Afrika',
+    asia: 'Azija',
+    north_america: 'Severna Amerika',
+    south_america: 'Južna Amerika',
+    oceania: 'Oceanija',
+    antarctica: 'Antarktika',
+  } satisfies Record<MapRegion, string>,
   modes: {
     capitalCities: {
       name: 'Glavna mesta',
@@ -84,6 +94,7 @@ export const gameText = {
   question: {
     label: (questionNumber: number, totalQuestions: number) => `Vprašanje ${questionNumber} od ${totalQuestions}`,
     selectedAnswerLabel: 'Izbrano:',
+    correctAreaLabel: 'Pravilno:',
     checkingAnswerLabel: 'Preverjanje odgovora…',
     submitLabel: 'Oddaj odgovor',
     nextLabel: 'Naslednje vprašanje',
@@ -141,12 +152,12 @@ export const gameText = {
   instructions: {
     backLabel: 'Nazaj',
     eyebrow: 'KAKO IGRATI',
-    title: 'Razišči Evropo, vprašanje za vprašanjem.',
+    title: 'Razišči svet, vprašanje za vprašanjem.',
     description: 'Izberi izziv, poišči odgovor na zemljevidu in ga oddaj za točke.',
     steps: [
       {
         title: 'Izberi izziv.',
-        description: 'Za začetek izberi način igre.',
+        description: 'Najprej izberi regijo, nato način igre.',
       },
       {
         title: 'Poišči odgovor.',
@@ -163,11 +174,13 @@ export const gameText = {
     stop: 'Končaj igro',
     back: 'Nazaj',
     pausedEyebrow: 'IGRA JE ZAČASNO USTAVLJENA',
-    readyEyebrow: 'SI PRIPRAVLJEN NA RAZISKOVANJE?',
+    chooseRegionTitle: 'Izberi regijo',
+    chooseRegionDescription: 'Kje želiš vaditi?',
     pausedTitle: 'Igra je začasno ustavljena',
     chooseModeTitle: 'Izberi način igre',
     pausedDescription: 'Nadaljuj trenutno igro ali začni novo.',
-    chooseModeDescription: 'Izberi izziv in začni raziskovati Evropo.',
+    chooseModeDescription: 'Izberi izziv za svoj krog.',
+    noModes: 'Za to regijo še ni načinov igre.',
     resume: 'Nadaljuj igro',
     newGame: 'Začni novo igro',
   },

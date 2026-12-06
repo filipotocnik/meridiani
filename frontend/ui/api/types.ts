@@ -49,6 +49,7 @@ export interface Question {
 export interface CheckQuestionAnswer {
   questionId: number;
   answer: LngLat;
+  selectedCountry?: string;
 }
 
 export interface SaveGameResult {
@@ -60,6 +61,7 @@ export interface SaveGameResult {
 
 export interface QuestionAnswerFeedback {
   correctAnswer: LngLat;
+  answerCountries: string[] | null;
   correctness: 'yes' | 'no' | 'partially';
   points: number;
   distanceKm: number;
