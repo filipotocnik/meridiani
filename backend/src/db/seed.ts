@@ -71,7 +71,7 @@ try {
   console.log(`Seed uspešen, vprašanj v bazi: ${count}, držav za ugibanje: ${countryCount}`);
 } catch (error) {
   console.error("Seed ni uspel:", error instanceof Error ? error.message : error);
-  console.error("Ali baza teče (docker compose up -d db) in ali so migracije izvedene (npm run db:migrate)?");
+  console.error("Ali baza teče (docker compose up -d db) in je shema usklajena (npm run db:push)?");
   process.exitCode = 1;
 } finally {
   await pool.end();

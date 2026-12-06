@@ -1,6 +1,6 @@
 # Backend
 
-Zaledje igre Meridiani v Node.js in TypeScriptu. Podatki so v bazi PostgreSQL, do katere dostopamo z [Drizzle ORM](https://orm.drizzle.team). Vsebuje bazo s tabelama uporabnikov in vprašanj ter API na vratih 8080.
+Zaledje igre Meridiani v Node.js in TypeScriptu. Podatki so v bazi PostgreSQL 17 z razširitvijo PostGIS (slika `postgis/postgis:17-3.5`), do katere dostopamo z [Drizzle ORM](https://orm.drizzle.team). Vsebuje bazo s tabelama uporabnikov in vprašanj ter API na vratih 8080.
 
 ## Zagon baze
 
@@ -19,23 +19,18 @@ Nato v mapi `backend`:
 ```bash
 npm install
 cp .env.example .env
-npm run db:migrate
+npm run db:push
 npm run db:seed
 npm run db:check
 ```
 
 V ukazni vrstici Windows (cmd) namesto `cp` uporabi `copy .env.example .env`.
 
-Če je vse v redu, `db:check` izpiše:
-
-```text
-Povezava deluje: PostgreSQL 17.9
-Tabela users obstaja, uporabnikov: 0
-```
+Če je vse v redu, `db:check` izpiše različici PostgreSQL in PostGIS ter število uporabnikov v tabeli `users`.
 
 ## Zagon API-ja
 
-Ko baza teče in so migracije ter seed izvedeni, v mapi `backend` zaženi:
+Ko baza teče in sta `db:push` ter `db:seed` končana, v mapi `backend` zaženi:
 
 ```bash
 npm run dev
@@ -136,21 +131,16 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm run dev` | Zažene API in ga ob spremembi kode znova naloži |
 | `npm start` | Zažene API brez samodejnega nalaganja |
 | `npm run db:seed` | V bazo vnese vprašanja in obstoječa posodobi, zato ga lahko poženeš večkrat |
-| `npm run db:migrate` | Izvede migracije, ki v bazi še niso izvedene |
-| `npm run db:generate -- --name=opis` | Iz sprememb v `src/db/schema.ts` ustvari novo migracijo v mapi `drizzle` |
+| `npm run db:push` | Omogoči PostGIS in uskladi bazo s shemo iz `src/db/schema.ts` |
 | `npm run db:studio` | Odpre Drizzle Studio, pregledovalnik baze v brskalniku |
-| `npm run db:check` | Preveri povezavo z bazo in tabelo `users` |
+| `npm run db:check` | Preveri povezavo z bazo, različico PostGIS in tabelo `users` |
 | `npm run typecheck` | Preveri tipe v TypeScriptu |
 
 ## Sprememba sheme
 
 1. Uredi `src/db/schema.ts`.
-2. Ustvari migracijo, npr. `npm run db:generate -- --name=dodaj-vloge`.
-3. Preglej nastali SQL v mapi `drizzle`.
-4. Izvedi jo z `npm run db:migrate`.
-5. Spremembo sheme in nove datoteke v `drizzle` commitaj skupaj, da imajo vsi enako bazo.
-
-Že izvedenih migracij ne spreminjaj, vedno dodaj novo.
+2. Zaženi `npm run db:push`. Shema se uskladi neposredno, brez migracijskih datotek.
+3. Če si spremenil tudi začetne podatke, zaženi `npm run db:seed`.
 
 ## Tabela `users`
 
@@ -207,7 +197,7 @@ Nova celina:
 2. V mapi dodaj `index.ts`, ki kategorije združi: `export const asia = withRegion("asia", [...capitals, ...countries])`.
 3. Seznam dodaj v `src/db/seedQuestions/index.ts`: `[...europe, ...asia]`.
 
-Celine `europe`, `asia`, `africa`, `north_america`, `south_america` in `oceania` že obstajajo v enumu `question_region`. Za novo vrednost (npr. `antarctica`) jo dodaj v `src/db/schema.ts` in ustvari migracijo, glej [Sprememba sheme](#sprememba-sheme).
+Celine `europe`, `asia`, `africa`, `north_america`, `south_america` in `oceania` že obstajajo v enumu `question_region`. Novo vrednost (npr. `antarctica`) dodaj v `src/db/schema.ts` in zaženi `npm run db:push`.
 
 ### ID-ji vprašanj
 
@@ -267,4 +257,4 @@ Ta ukaz v korenu repozitorija ustavi bazo in **izbriše vse podatke**:
 docker compose down -v
 ```
 
-Po tem bazo znova zaženeš in izvedeš migracije, kot je opisano zgoraj.
+Po tem bazo znova zaženeš ter izvedeš `db:push` in `db:seed`, kot je opisano zgoraj.
