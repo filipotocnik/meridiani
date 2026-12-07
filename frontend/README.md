@@ -2,11 +2,11 @@
 
 Učna igra iz geografije in zgodovine za 7., 8. in 9. razred osnovne šole. Učenec dobi nalogo, na primer »Glavno mesto Španije«, klikne na zemljevid Evrope in takoj vidi pravilni odgovor, oddaljenost od njega, točke in zanimivost iz učne snovi.
 
-## Zagon po kloniranju
+## Zagon
 
-Potrebuješ [Node.js](https://nodejs.org) 20.9 ali novejši.
+Za [zagon celotne igre z Dockerjem](../README.md#zagon-z-dockerjem) zaženi `docker compose up --build -d` v korenu repozitorija in odpri [localhost:3000](http://localhost:3000).
 
-Vprašanja in obrisi držav (`/geojson`) se naložijo iz API-ja. Najprej zaženi [backend](../backend/README.md).
+Za lokalni razvoj uporabi [Node.js](https://nodejs.org) 22.12 ali novejši in najprej zaženi [backend z napolnjeno bazo PostGIS](../backend/README.md).
 
 V `frontend/ui/.env.local` nastavi naslov API-ja:
 
@@ -22,3 +22,12 @@ npm run ui
 ```
 
 Nato odpri [http://localhost:3000](http://localhost:3000).
+
+## Kako zemljevid dobi podatke
+
+- **Pred igro:** `GET /api/geojson` vrne poenostavljene obrise držav iz `features.geom_display`. MapLibre uporabi `properties.regions` za obarvanje izbrane regije. Obrisi niso del paketa aplikacije.
+- **Vprašanja na zemljevidu:** `GET /api/questions?type=rivers` na primer vrne vprašanja o rekah (`id`, `prompt`, `fact`). Ko igralec odda odgovor, `Game.tsx` pošlje `questionId` in `answer: { lng, lat }` na `POST /api/questions/check`. Razdaljo in točke izračuna strežnik na nepoenostavljeni geometriji.
+- **Prikaz odgovora:** `EuropeMap` iz `correctAnswer` nariše točko, celotno črto ali poligon in prilagodi pogled. Pri Donavi tako vidiš tok reke, pri glavnem mestu točko, pri reliefu in morjih pa približno točko. Ob `labelPoint` se prikažeta razdalja in zanimivost. Vatikan je na osnovnem zemljevidu zaradi vidnosti povečan; to ne spremeni geometrije za točkovanje.
+- **Ugotovi državo:** `POST /api/country-guess/games` za vsako rundo vrne `mapName`. Zemljevid označi državo z enakim `properties.country`. Slovensko ime, ki ga vpiše igralec, in sprejete različice preveri strežnik.
+
+Primeri zahtev in odgovorov so v [`ui/api-examples.http`](ui/api-examples.http).
