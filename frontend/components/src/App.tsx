@@ -4,11 +4,11 @@ import './App.css';
 import './theme.css';
 import Card from './components/Card';
 import CardsModal from './components/CardsModal';
-import EuropeMap, {
-  type EuropeMapClickEvent,
-  type EuropeMapDisplay,
-  type EuropeMapRefHandle,
-} from './components/EuropeMap';
+import WorldMap, {
+  type WorldMapClickEvent,
+  type WorldMapDisplay,
+  type WorldMapRefHandle,
+} from './components/WorldMap';
 import FloatingPanel, { type FloatingPanelPosition } from './components/FloatingPanel';
 import GameButton, { type GameButtonType } from './components/GameButton';
 import GameplayInstructions from './components/GameplayInstructions';
@@ -134,7 +134,7 @@ const App = () => {
   const [isCardsModalOpen, setIsCardsModalOpen] = useState(false);
   const [isInstructionsOpen, setIsInstructionsOpen] = useState(false);
   const [floatingPosition, setFloatingPosition] = useState<FloatingPanelPosition>('top-right');
-  const [mapDisplay, setMapDisplay] = useState<EuropeMapDisplay>({ country: true, city: true });
+  const [mapDisplay, setMapDisplay] = useState<WorldMapDisplay>({ country: true, city: true });
   const [geojson, setGeojson] = useState<FeatureCollection | null>(null);
   const [mapMessage, setMapMessage] = useState('Loading the map…');
   const [questionIndex, setQuestionIndex] = useState(0);
@@ -142,7 +142,7 @@ const App = () => {
   const [feedback, setFeedback] = useState<QuestionFeedback>();
   const [questionMessage, setQuestionMessage] = useState('Choose an answer to try the question flow.');
   const [summaryMessage, setSummaryMessage] = useState('The result summary is rendered with sample answers.');
-  const mapRef = useRef<EuropeMapRefHandle>(null);
+  const mapRef = useRef<WorldMapRefHandle>(null);
 
   const currentQuestion = QUESTION_DEMOS[questionIndex];
 
@@ -174,7 +174,7 @@ const App = () => {
     return () => window.clearTimeout(timeout);
   }, [isSpinnerOpen]);
 
-  const handleMapClick = ({ country, city, lngLat }: EuropeMapClickEvent) => {
+  const handleMapClick = ({ country, city, lngLat }: WorldMapClickEvent) => {
     const place = city ? `${city}, ${country ?? 'Europe'}` : (country ?? 'Map location');
     mapRef.current?.clear();
     setMapMessage(`${place} · ${lngLat.lat.toFixed(2)}, ${lngLat.lng.toFixed(2)}`);
@@ -376,9 +376,9 @@ const App = () => {
               <div className={styles.sampleHeader}>
                 <div>
                   <p className={styles.sampleEyebrow}>MAPLIBRE · CLICK ANY COUNTRY</p>
-                  <h3>EuropeMap</h3>
+                  <h3>WorldMap</h3>
                 </div>
-                <span className={styles.componentTag}>EuropeMap</span>
+                <span className={styles.componentTag}>WorldMap</span>
               </div>
               <div className={styles.mapToolbar}>
                 <label>
@@ -414,7 +414,7 @@ const App = () => {
               </div>
               <div className={styles.mapFrame}>
                 {geojson && (
-                  <EuropeMap
+                  <WorldMap
                     ref={mapRef}
                     geojson={geojson}
                     display={mapDisplay}

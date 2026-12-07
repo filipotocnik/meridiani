@@ -18,11 +18,11 @@ Import the components you need and include the library stylesheet once in your a
 
 ```tsx
 import type { FeatureCollection } from 'geojson';
-import { EuropeMap, type EuropeMapProps } from 'map-component';
+import { WorldMap, type WorldMapProps } from 'map-component';
 import 'map-component/style.css';
 
 export function MapView({ geojson }: { geojson: FeatureCollection }) {
-  const mapProps: EuropeMapProps = {
+  const mapProps: WorldMapProps = {
     display: { country: true, city: true },
     geojson,
     // Only countries whose `properties.regions` include this region are filled; defaults to 'europe'
@@ -30,11 +30,11 @@ export function MapView({ geojson }: { geojson: FeatureCollection }) {
     style: { width: '100%', height: '500px' },
     onClick: ({ country, city }) => console.log({ country, city }),
   };
-  return <EuropeMap {...mapProps} />;
+  return <WorldMap {...mapProps} />;
 }
 ```
 
-Available exports: `Card`, `CardsModal`, `EuropeMap`, `FloatingPanel`, `GameButton`,
+Available exports: `Card`, `CardsModal`, `WorldMap`, `FloatingPanel`, `GameButton`,
 `GameplayInstructions`, `Leaderboards`, `LoadingSpinner`, `Modal`, `Overlay`,
 `PlayerScore`, `QuestionPanel`, and `ResultSummary`.
 

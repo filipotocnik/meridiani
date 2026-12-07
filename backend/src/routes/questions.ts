@@ -56,13 +56,14 @@ questionsRouter.get("/", async (req, res) => {
 });
 
 questionsRouter.post("/check", async (req, res) => {
-  const { questionId, answer } = (req.body ?? {}) as Record<string, unknown>;
-  if (!Number.isInteger(questionId) || !isLngLat(answer)) {
+  const { questionId, answer, selectedCountry } = (req.body ?? {}) as Record<string, unknown>;
+  if (!Number.isInteger(questionId) || !isLngLat(answer) ||
+      (selectedCountry !== undefined && typeof selectedCountry !== "string")) {
     res.status(400).json({ error: "Telo zahteve mora vsebovati questionId in answer z lng in lat" });
     return;
   }
 
-  const feedback = await scoreAnswer(questionId as number, answer);
+  const feedback = await scoreAnswer(questionId as number, answer, selectedCountry);
   if (!feedback) {
     res.status(404).json({ error: `Vprašanje ${questionId} ne obstaja` });
     return;

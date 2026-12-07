@@ -1,3 +1,4 @@
+import type { MapRegion } from '@meridiani/components';
 import { requestJson } from './api';
 import { isGeometry } from './apiGeoService';
 import type {
@@ -65,8 +66,8 @@ export const checkQuestionAnswer = async (
   };
 };
 
-export const getQuestionsForType = async (type: QuestionType): Promise<Question[]> => {
-  const query = new URLSearchParams({ type });
+export const getQuestionsForType = async (type: QuestionType, region: MapRegion): Promise<Question[]> => {
+  const query = new URLSearchParams({ type, region });
   const data = await requestJson(`/questions?${query}`);
 
   if (!Array.isArray(data) || !data.every(isQuestion)) {

@@ -7,54 +7,53 @@ import {
   LngLatBounds,
   type GeoJSONSource,
   type Point,
+  type ExpressionSpecification,
   type FilterSpecification,
   type LayerSpecification,
   type LngLat,
-  type ExpressionSpecification,
+  type LngLatLike,
+  type LngLatBoundsLike,
 } from 'maplibre-gl';
-import styles from './EuropeMap.module.css';
+import { answerConnector, EMPTY_ANSWER } from './answerConnector';
+import styles from './WorldMap.module.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
 
-const INITIAL_VIEW = {
-  center: [4, 52.5] as [number, number],
-  zoom: 3.6,
-};
+const REGION_BOUNDS = {
+  europe: [[-25, 34], [44, 71]],
+  africa: [[-26, -36], [58, 38]],
+  asia: [[27, -11], [179, 76]],
+  north_america: [[-168, 7], [-12, 80]],
+  south_america: [[-82, -56], [-34, 13]],
+  oceania: [[110, -49], [205, 20]],
+  antarctica: [[-135, -84], [135, -62]],
+} satisfies Record<string, LngLatBoundsLike>;
+
+export type MapRegion = keyof typeof REGION_BOUNDS;
+
 const NOTHING_FILTER: FilterSpecification = ['==', ['get', 'country'], ''];
 
 const DEFAULT_REGION = 'europe';
 // Države izbrane regije; MapLibre seznam v lastnostih lahko shrani kot niz, zato ga primerjamo kot JSON
-const regionFilter = (region: string): FilterSpecification => [
-  'in',
-  `"${region}"`,
-  ['to-string', ['get', 'regions']],
-];
+const regionFilter = (region: MapRegion): FilterSpecification =>
+  region === 'antarctica'
+    ? ['==', ['get', 'country'], 'Antarctica']
+    : ['in', `"${region}"`, ['to-string', ['get', 'regions']]];
 
 const COUNTRY_FILL_COLOR: ExpressionSpecification = [
-  'match',
-  ['get', 'country'],
-
-  ['Albania', 'Czechia', 'Finland', 'Iceland', 'Italy', 'Lithuania', 'Netherlands', 'Republic of Serbia', 'Ukraine'],
-  '#4bd472',
-
-  ['Estonia', 'France', 'Greece', 'Hungary', 'Kosovo', 'Malta', 'Norway', 'Poland', 'Portugal', 'Vatican'],
-  '#da0468',
-
-  ['Austria', 'Belgium', 'Cyprus', 'Denmark', 'Montenegro', 'Romania', 'Russia', 'Spain', 'Sweden', 'United Kingdom'],
-  '#d22a04',
-
-  ['Croatia', 'Latvia', 'Luxembourg', 'Moldova', 'Monaco', 'North Macedonia', 'San Marino', 'Switzerland', 'Turkey'],
-  '#3807dc',
-
-  ['Andorra', 'Belarus', 'Bosnia and Herzegovina', 'Bulgaria', 'Germany', 'Ireland', 'Liechtenstein', 'Slovakia', 'Slovenia'],
-  '#d89206',
-
-  '#daa208',
+  'match', ['get', 'colorIndex'],
+  1, '#4bd472',
+  2, '#da0468',
+  3, '#d22a04',
+  4, '#3807dc',
+  5, '#d89206',
+  6, '#009eaa',
+  7, '#9062bd',
+  'transparent',
 ];
 const COUNTRY_OUTLINE_COLOR = '#f5f5f5';
 
 const ANSWER_COLOR = '#901457';
-const EMPTY_ANSWER: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 // Vatikan je tudi pri največji povečavi manjši od piksla, zato ga za prikaz zamenja krog
 const VATICAN_CENTER: Position = [12.4534, 41.9033];
@@ -109,13 +108,15 @@ const withVisibleVatican = (
   };
 };
 
-export interface EuropeMapRefHandle {
+export interface WorldMapRefHandle {
   remove: (r: Marker | Popup) => void;
   addMarker: (lngLat: LngLat) => Marker | null;
   addPopup: (lngLat: LngLat, content: string) => Popup | null;
   clear: () => void;
+  setSelectedCountries: (countries: readonly string[] | null) => void;
+  setAnswerCountries: (countries: readonly string[] | null, miss?: { guess: LngLatLike; target: LngLatLike }) => void;
   highlightCountry: (country: string | null) => void;
-  showAnswerGeometry: (geometry: Geometry) => void;
+  showAnswerGeometry: (geometry: Geometry, guess: Pick<LngLat, 'lng' | 'lat'>, labelPoint: LngLat) => void;
   addAnswerPopup: (
     lngLat: LngLat,
     locationName: string,
@@ -125,32 +126,32 @@ export interface EuropeMapRefHandle {
   ) => Popup | null;
 }
 
-export type EuropeMapClickEvent = {
+export type WorldMapClickEvent = {
   country?: string;
   city?: string;
   point: Point;
   lngLat: LngLat;
 };
 
-export type EuropeMapDisplay = {
+export type WorldMapDisplay = {
   country?: boolean;
   city?: boolean;
   navigation?: boolean;
 };
 
 type MapProps = {
-  display?: EuropeMapDisplay;
+  display?: WorldMapDisplay;
   geojson: FeatureCollection<Geometry, GeoJsonProperties>;
   // Obarvane so samo države te regije (properties.regions), ostale imajo le obris. Privzeto europe.
-  region?: string;
+  region?: MapRegion;
 
   onLoaded?: () => void;
-  onClick?: (data: EuropeMapClickEvent) => void;
+  onClick?: (data: WorldMapClickEvent) => void;
 };
 
-export type EuropeMapProps = MapProps &
+export type WorldMapProps = MapProps &
   Omit<React.ComponentProps<'div'>, keyof MapProps | 'ref'> & {
-    ref?: React.Ref<EuropeMapRefHandle>;
+    ref?: React.Ref<WorldMapRefHandle>;
   };
 
 const updateSymbolVisibility = (map: MapGL, layer: LayerSpecification) => {
@@ -160,7 +161,7 @@ const updateSymbolVisibility = (map: MapGL, layer: LayerSpecification) => {
     layer.type === 'symbol' ||
     /^(road|tunnel|bridge|building|aeroway)/.test(id) ||
     /park|protected|national/i.test(id) ||
-    id === 'boundary_3' ||
+    (layer.type === 'line' && layer['source-layer'] === 'boundary') ||
     [
       'landcover_grass',
       'landcover_ice',
@@ -210,6 +211,15 @@ const positionsOf = (geometry: Geometry): Position[] => {
   }
 };
 
+const setCountryOverlay = (map: MapGL, role: 'selected' | 'answer', countries: readonly string[] | null) => {
+  if (!map.getLayer(`${role}-country-fill`)) return;
+  const filter: FilterSpecification = countries?.length
+    ? ['in', ['get', 'country'], ['literal', [...countries]]]
+    : NOTHING_FILTER;
+  map.setFilter(`${role}-country-fill`, filter);
+  map.setFilter(`${role}-country-line`, filter);
+};
+
 const createMap = (
   container: HTMLDivElement,
   { display, geojson, region = DEFAULT_REGION }: MapProps,
@@ -217,8 +227,8 @@ const createMap = (
   const map = new MapGL({
     container,
     style: 'https://tiles.openfreemap.org/styles/liberty',
-    center: INITIAL_VIEW.center,
-    zoom: INITIAL_VIEW.zoom,
+    bounds: REGION_BOUNDS[region],
+    fitBoundsOptions: { padding: 20 },
     minZoom: 0,
     maxZoom: 15,
     dragPan: true,
@@ -307,6 +317,36 @@ const createMap = (
       },
     });
 
+    map.addLayer({
+      id: 'selected-country-fill',
+      type: 'fill',
+      source: 'data',
+      filter: NOTHING_FILTER,
+      paint: { 'fill-color': '#4784ed', 'fill-opacity': 0.85 },
+    });
+    map.addLayer({
+      id: 'selected-country-line',
+      type: 'line',
+      source: 'data',
+      filter: NOTHING_FILTER,
+      paint: { 'line-color': '#123c83', 'line-width': 3 },
+    });
+
+    map.addLayer({
+      id: 'answer-country-fill',
+      type: 'fill',
+      source: 'data',
+      filter: NOTHING_FILTER,
+      paint: { 'fill-color': '#ffd740', 'fill-opacity': 0.85 },
+    });
+    map.addLayer({
+      id: 'answer-country-line',
+      type: 'line',
+      source: 'data',
+      filter: NOTHING_FILTER,
+      paint: { 'line-color': '#493000', 'line-width': 3 },
+    });
+
     map.addSource('answer', {
       type: 'geojson', data: EMPTY_ANSWER,
       attribution: 'Prirejeno po <a href="https://doi.org/10.14284/323">VLIZ, IHO v3</a>, '
@@ -322,6 +362,12 @@ const createMap = (
       id: 'answer-fill', type: 'fill', source: 'answer',
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: { 'fill-color': ANSWER_COLOR, 'fill-opacity': 0.55 },
+    });
+    map.addSource('answer-connector', { type: 'geojson', data: EMPTY_ANSWER });
+    map.addLayer({
+      id: 'answer-connector', type: 'line', source: 'answer-connector',
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': ANSWER_COLOR, 'line-width': 2.5, 'line-dasharray': [0.1, 1.8] },
     });
     map.addLayer({
       id: 'answer-line', type: 'line', source: 'answer',
@@ -339,7 +385,7 @@ const createMap = (
   return map;
 };
 
-const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
+const WorldMap = ({ ref, ...props }: WorldMapProps) => {
   const { display, geojson, region = DEFAULT_REGION, onClick, onLoaded, ...rest } = props;
   const displayGeojson = useMemo(() => withVisibleVatican(geojson), [geojson]);
 
@@ -356,22 +402,13 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
     geojsonRef.current = displayGeojson;
   }, [onClick, onLoaded, displayGeojson]);
 
-  // Ob prvem nalaganju filter nastavi createMap, tu pa ob menjavi regije na že naloženem zemljevidu
-  useEffect(() => {
-    const map = mapInstance.current;
-    if (map?.getLayer('data-layer')) {
-      map.setFilter('data-layer', regionFilter(region));
-    }
-  }, [region]);
-
   useEffect(() => {
     if (mapContainer.current && !mapInstance.current) {
       const instance = createMap(mapContainer.current, { display, geojson: displayGeojson, region });
 
       instance.on('idle', () => handlersRef.current.onLoaded?.());
       instance.on('click', (event) => {
-        const features = instance.queryRenderedFeatures(event.point);
-        const relevantFeatures = features.filter((feature) => feature.layer.id === 'data-layer');
+        const relevantFeatures = instance.queryRenderedFeatures(event.point, { layers: ['data-layer'] });
         const clickedFeature =
           relevantFeatures.find((feature) => 'city' in feature.properties && 'country' in feature.properties) ??
           relevantFeatures.find((feature) => 'city' in feature.properties || 'country' in feature.properties);
@@ -395,6 +432,18 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
     };
   }, []);
 
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map) return;
+    const applyRegion = () => {
+      map.setFilter('data-layer', regionFilter(region));
+      map.fitBounds(REGION_BOUNDS[region], { padding: 20, duration: 500 });
+    };
+    if (map.getLayer('data-layer')) applyRegion();
+    else map.once('load', applyRegion);
+    return () => { map.off('load', applyRegion); };
+  }, [region]);
+
   useImperativeHandle(
     ref,
     () => ({
@@ -415,29 +464,46 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
         const map = mapInstance.current;
 
         void map?.getSource<GeoJSONSource>('answer')?.setData(EMPTY_ANSWER);
+        void map?.getSource<GeoJSONSource>('answer-connector')?.setData(EMPTY_ANSWER);
 
         if (map?.getLayer('highlight-fill')) {
           map.setFilter('highlight-fill', NOTHING_FILTER);
           map.setFilter('highlight-line', NOTHING_FILTER);
         }
 
-        map?.easeTo({
-          center: INITIAL_VIEW.center,
-          zoom: INITIAL_VIEW.zoom,
-          duration: 650,
-        });
+        if (map) {
+          setCountryOverlay(map, 'selected', null);
+          setCountryOverlay(map, 'answer', null);
+          map.fitBounds(REGION_BOUNDS[region], { padding: 20, duration: 650 });
+        }
       },
-      showAnswerGeometry: (geometry) => {
+      setSelectedCountries: (countries) => {
+        const map = mapInstance.current;
+        if (map) setCountryOverlay(map, 'selected', countries);
+      },
+      setAnswerCountries: (countries, miss) => {
+        const map = mapInstance.current;
+        if (!map) return;
+        setCountryOverlay(map, 'answer', countries);
+        if (!countries?.length || !miss) return;
+
+        const view = map.getBounds();
+        if (view.contains(miss.guess) && view.contains(miss.target)) return;
+
+        const bounds = new LngLatBounds().extend(miss.guess).extend(miss.target);
+        map.fitBounds(bounds, { padding: 48, maxZoom: map.getZoom(), duration: 650 });
+      },
+      showAnswerGeometry: (geometry, guess, labelPoint) => {
         const map = mapInstance.current;
         if (!map) return;
         void map.getSource<GeoJSONSource>('answer')?.setData(geometry);
-        const bounds = new LngLatBounds();
-        const pacificBounds = new LngLatBounds();
+        void map.getSource<GeoJSONSource>('answer-connector')?.setData(answerConnector(guess, labelPoint));
+        const bounds = new LngLatBounds().extend(guess);
+        const pacificBounds = new LngLatBounds().extend([guess.lng < 0 ? guess.lng + 360 : guess.lng, guess.lat]);
         for (const [lng, lat] of positionsOf(geometry)) {
           bounds.extend([lng, lat]);
           pacificBounds.extend([lng < 0 ? lng + 360 : lng, lat]);
         }
-        if (bounds.isEmpty()) return;
         // Izberi krajši razpon za države na obeh straneh 180. poldnevnika.
         const crossesDateline = pacificBounds.getEast() - pacificBounds.getWest() < bounds.getEast() - bounds.getWest();
         const maxZoom = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon' ? 15 : 8;
@@ -550,10 +616,10 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
         return marker;
       },
     }),
-    [],
+    [region],
   );
 
   return <div {...rest} ref={mapContainer} />;
 };
 
-export default EuropeMap;
+export default WorldMap;

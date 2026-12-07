@@ -41,6 +41,12 @@ const loadSource = async (filename, url, checksum) => {
   return text;
 };
 
+const loadNeLayer = async (layer, checksum) => {
+  const filename = `${layer}.geojson`;
+  const url = `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${neCommit}/geojson/${filename}`;
+  return JSON.parse(await loadSource(filename, url, checksum));
+};
+
 const checkRegions = (names) => {
   const missing = names.filter((name) => !(name in regions));
   const unknown = Object.keys(regions).filter((name) => !names.includes(name));
@@ -75,9 +81,13 @@ for (const [name, parts] of Object.entries(countryParts)) {
     canonicalCountries.set(part, canonicalCountries.get(name));
   }
 }
+const adminCountries = await loadNeLayer("ne_10m_admin_0_countries", "239eec57ac17f100a11e2536cffc56752c318b50ae765b0918ff7aab4ce8f255");
+const countryColors = new Map(adminCountries.features.map(({ properties: { ADMIN, MAPCOLOR7 } }) => [ADMIN, MAPCOLOR7]));
 writeFeatures("countries", countries.map(({ properties, geometry }) => {
   const { name, ...codes } = canonicalCountries.get(properties.name);
-  return feature(geometry, { naturalKey: `country:${name}`, name, ...codes, regions: regions[name] });
+  const colorIndex = countryColors.get(name);
+  if (!Number.isInteger(colorIndex) || colorIndex < 1 || colorIndex > 7) throw new Error(`Neveljaven MAPCOLOR7: ${name}`);
+  return feature(geometry, { naturalKey: `country:${name}`, name, ...codes, regions: regions[name], colorIndex });
 }));
 
 // Različne vode z istim angleškim imenom ločimo z identifikatorjem vira.
@@ -95,9 +105,7 @@ const riverNames = {
 };
 
 for (const [kind, layer, checksum] of neLayers) {
-  const filename = `${layer}.geojson`;
-  const url = `https://raw.githubusercontent.com/nvkelso/natural-earth-vector/${neCommit}/geojson/${filename}`;
-  const data = JSON.parse(await loadSource(filename, url, checksum));
+  const data = await loadNeLayer(layer, checksum);
   const features = [];
   for (const { properties: p, geometry } of data.features) {
     if (kind === "capitals") {

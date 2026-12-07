@@ -7,7 +7,7 @@ export interface LngLat {
   lat: number;
 }
 
-export async function scoreAnswer(questionId: number, answer: LngLat) {
+export async function scoreAnswer(questionId: number, answer: LngLat, selectedCountry?: string) {
   const click = sql`ST_SetSRID(ST_MakePoint(${answer.lng}, ${answer.lat}), 4326)`;
   const [feature] = await db.select({
     kind: features.kind,
@@ -26,7 +26,9 @@ export async function scoreAnswer(questionId: number, answer: LngLat) {
   const { kind, meters, inside, isArea, ...feedback } = feature;
   const distanceKm = meters / 1000;
   if (kind === "country") {
-    const correct = inside || (feature.name === "Vatican" && meters <= 1000);
+    const correct = selectedCountry === undefined
+      ? inside || (feature.name === "Vatican" && meters <= 1000)
+      : selectedCountry === feature.name;
     return { ...feedback, distanceKm: correct ? 0 : distanceKm, correctness: correct ? "yes" : "no", points: correct ? 1 : 0 };
   }
   if ((kind === "sea" || kind === "landform") && isArea) {

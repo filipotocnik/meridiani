@@ -168,6 +168,15 @@ button.account:focus-visible,
   font-size: 1.35rem;
 }
 
+.regionArt {
+  width: 100%;
+  height: clamp(5rem, 16vh, 8.5rem);
+  margin-bottom: 0.75rem;
+  border-radius: 0.75rem;
+  background: #edf2f8;
+  object-fit: contain;
+}
+
 .cardTitle {
   font-size: 1rem;
   font-weight: 800;
@@ -186,6 +195,30 @@ button.account:focus-visible,
   color: var(--color-primary);
   font-size: 0.82rem;
   font-weight: 800;
+}
+
+.guessKey,
+.answerKey {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--color-text);
+}
+
+.guessKey::before,
+.answerKey::before {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  margin-right: 0.4em;
+  border: 1px solid #123c83;
+  border-radius: 2px;
+  background: #4784ed;
+  content: '';
+}
+
+.answerKey::before {
+  border-color: #493000;
+  background: #ffd740;
 }
 
 .notices {

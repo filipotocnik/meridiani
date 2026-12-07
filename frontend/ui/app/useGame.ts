@@ -1,8 +1,7 @@
 import { useReducer } from "react";
 import type { QuestionFeedback } from "@meridiani/components";
-import type { ReactNode } from "react";
 import { QuestionType, type CountryGuessQuestion, type LngLat, type Question } from "@/api/types";
-import type { EuropeMapDisplay } from "@meridiani/components";
+import type { WorldMapDisplay } from "@meridiani/components";
 import { gameText } from "./gameText";
 
 export const GAME_MODES = [
@@ -59,11 +58,11 @@ export const GAME_MODES = [
   name: string;
   description: string;
   icon: string;
-  display: EuropeMapDisplay;
+  display: WorldMapDisplay;
 } & ({ kind: "map"; type: QuestionType } | { kind: "countryGuess" }))[];
 
 export type GameMode = (typeof GAME_MODES)[number];
-export type GamePhase = "ready" | "selecting" | "started" | "paused" | "completed";
+export type GamePhase = "ready" | "selectingRegion" | "selectingMode" | "started" | "paused" | "completed";
 
 export type QuestionResult = {
   prompt: string;
@@ -86,6 +85,7 @@ export type GameData = {
   answerFeedbacks: QuestionFeedback[];
   selectedAnswer: string | null;
   selectedCoordinates: LngLat | null;
+  selectedCountry: string | null;
   questionIndex: number;
   loadingModeId: number | null;
   error: string | null;
@@ -107,7 +107,7 @@ export type GameAction =
       countryGuessGameId?: string;
       isPractice?: boolean;
     }
-  | { type: "selectAnswer"; coordinates: LngLat; answer: string }
+  | { type: "selectAnswer"; coordinates: LngLat | null; answer: string | null; country?: string }
   | {
       type: "submitAnswer";
       result: QuestionResult;
@@ -134,6 +134,7 @@ export const initialGameData = (phase: GamePhase = "ready"): GameData => ({
   answerFeedbacks: [],
   selectedAnswer: null,
   selectedCoordinates: null,
+  selectedCountry: null,
   questionIndex: 0,
   loadingModeId: null,
   error: null,
@@ -165,6 +166,7 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
       return {
         ...state,
         selectedCoordinates: action.coordinates,
+        selectedCountry: action.country ?? null,
         selectedAnswer: action.answer,
       };
     case "submitAnswer":
@@ -195,6 +197,7 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
         questionIndex: state.questionIndex + 1,
         selectedAnswer: null,
         selectedCoordinates: null,
+        selectedCountry: null,
       };
   }
 };

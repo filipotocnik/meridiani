@@ -49,6 +49,7 @@ export interface Question {
 export interface CheckQuestionAnswer {
   questionId: number;
   answer: LngLat;
+  selectedCountry?: string;
 }
 
 export interface SaveGameResult {
