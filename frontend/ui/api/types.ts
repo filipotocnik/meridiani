@@ -3,6 +3,7 @@ import type {
   FeatureCollection,
   GeoJsonProperties,
   Geometry,
+  Point,
   Position,
 } from 'geojson';
 
@@ -59,7 +60,9 @@ export interface SaveGameResult {
 }
 
 export interface QuestionAnswerFeedback {
-  correctAnswer: LngLat;
+  correctAnswer: Geometry;
+  labelPoint: Point;
+  name: string;
   correctness: 'yes' | 'no' | 'partially';
   points: number;
   distanceKm: number;

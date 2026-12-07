@@ -1,30 +1,22 @@
-import { notInArray, sql } from "drizzle-orm";
-import { hasCountryShape } from "../countryShapes.js";
+import { and, inArray, notInArray, sql } from "drizzle-orm";
 import { db, pool } from "./index.js";
 import { importFeatures } from "./importFeatures.js";
 import { features, guessCountries, questions } from "./schema.js";
 import { seedGuessCountries } from "./seedGuessCountries.js";
 import { seedQuestions } from "./seedQuestions/index.js";
 
-// Države brez obrisa bi se pokazale šele kot napaka ob oddaji odgovora, zato seed takrat ne piše v bazo
-const missingShapes = [
-  ...seedQuestions.flatMap(({ id, country }) =>
-    country && !hasCountryShape(country) ? [`vprašanje ${id}: ${country}`] : [],
-  ),
-  ...seedGuessCountries.flatMap(({ id, mapCountries }) =>
-    mapCountries.filter((country) => !hasCountryShape(country)).map((country) => `država za ugibanje ${id}: ${country}`),
-  ),
-];
-if (missingShapes.length) {
-  console.error(`Seed ni uspel, teh imen ni v src/data/world.geo.json:\n  ${missingShapes.join("\n  ")}`);
-  await pool.end();
-  process.exit(1);
-}
-
 // Ob ponovnem zagonu obstoječa vprašanja posodobi in odstrani tista, ki jih ni več v seznamu
 try {
   await db.transaction(async (tx) => {
-    await importFeatures(tx);
+    const imported = await importFeatures(tx);
+    const rows = await tx.select({ id: features.id, key: features.naturalKey }).from(features);
+    const ids = new Map(rows.map(({ key, id }) => [key, id]));
+    const missing = [...seedQuestions, ...seedGuessCountries].filter(({ naturalKey }) => !imported.has(naturalKey));
+    if (missing.length) {
+      throw new Error(`Neznani geografski ključi: ${missing.map(({ id, naturalKey }) => `${id}: ${naturalKey}`).join(", ")}`);
+    }
+    const link = <T extends { naturalKey: string }>({ naturalKey, ...row }: T) =>
+      ({ ...row, featureId: ids.get(naturalKey)! });
     await tx.delete(questions).where(
       notInArray(
         questions.id,
@@ -33,7 +25,7 @@ try {
     );
     await tx
       .insert(questions)
-      .values(seedQuestions)
+      .values(seedQuestions.map(link))
       .onConflictDoUpdate({
         target: questions.id,
         set: {
@@ -42,9 +34,7 @@ try {
           prompt: sql`excluded.prompt`,
           hint: sql`excluded.hint`,
           fact: sql`excluded.fact`,
-          lng: sql`excluded.lng`,
-          lat: sql`excluded.lat`,
-          country: sql`excluded.country`,
+          featureId: sql`excluded.feature_id`,
         },
       });
 
@@ -56,15 +46,19 @@ try {
     );
     await tx
       .insert(guessCountries)
-      .values(seedGuessCountries)
+      .values(seedGuessCountries.map(link))
       .onConflictDoUpdate({
         target: guessCountries.id,
         set: {
           name: sql`excluded.name`,
-          mapCountries: sql`excluded.map_countries`,
+          featureId: sql`excluded.feature_id`,
           aliases: sql`excluded.aliases`,
         },
       });
+    await tx.delete(features).where(and(
+      inArray(features.source, ["natural_earth", "placeholder"]),
+      notInArray(features.naturalKey, [...imported]),
+    ));
   });
 
   const count = await db.$count(questions);

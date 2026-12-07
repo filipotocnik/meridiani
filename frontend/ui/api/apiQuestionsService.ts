@@ -1,8 +1,8 @@
 import { requestJson } from './api';
+import { isGeometry } from './apiGeoService';
 import type {
   CheckQuestionAnswer,
   LeaderboardEntry,
-  LngLat,
   Question,
   QuestionAnswerFeedback,
   QuestionType,
@@ -11,13 +11,6 @@ import type {
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
-
-const isLngLat = (value: unknown): value is LngLat =>
-  isRecord(value) &&
-  typeof value.lng === 'number' &&
-  Number.isFinite(value.lng) &&
-  typeof value.lat === 'number' &&
-  Number.isFinite(value.lat);
 
 const isCorrectness = (value: unknown): value is QuestionAnswerFeedback['correctness'] =>
   value === 'yes' || value === 'no' || value === 'partially';
@@ -51,7 +44,9 @@ export const checkQuestionAnswer = async (
 
   if (
     !isRecord(data) ||
-    !isLngLat(data.correctAnswer) ||
+    !isGeometry(data.correctAnswer) ||
+    !isGeometry(data.labelPoint) || data.labelPoint.type !== 'Point' ||
+    typeof data.name !== 'string' ||
     !isCorrectness(data.correctness) ||
     typeof data.points !== 'number' ||
     !Number.isFinite(data.points) ||
@@ -63,6 +58,8 @@ export const checkQuestionAnswer = async (
 
   return {
     correctAnswer: data.correctAnswer,
+    labelPoint: data.labelPoint,
+    name: data.name,
     correctness: data.correctness,
     points: data.points,
     distanceKm: data.distanceKm,

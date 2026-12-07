@@ -1,6 +1,8 @@
 import { readFile } from "node:fs/promises";
 import { sql } from "drizzle-orm";
 import type { db } from "./index.js";
+import { placeholderPoints } from "./placeholderPoints.js";
+import { features } from "./schema.js";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const layers = { country: "countries", capital: "capitals", river: "rivers", lake: "lakes" };
@@ -8,6 +10,7 @@ const layers = { country: "countries", capital: "capitals", river: "rivers", lak
 const displayTolerance = 0.02;
 
 export async function importFeatures(tx: Transaction) {
+  const keys = new Set<string>();
   await tx.execute(sql`LOCK TABLE features IN SHARE ROW EXCLUSIVE MODE`);
   for (const [kind, file] of Object.entries(layers)) {
     const url = new URL(`../data/features/${file}.geojson`, import.meta.url);
@@ -15,6 +18,7 @@ export async function importFeatures(tx: Transaction) {
     if (data.type !== "FeatureCollection" || !Array.isArray(data.features) || !data.features.length) {
       throw new Error(`Manjkajo objekti v ${file}.geojson`);
     }
+    for (const feature of data.features) keys.add(feature.properties.naturalKey);
     // Najprej popravimo neveljavne izvorne poligone in odvržemo morebitne ostanke brez površine.
     // Isti naturalKey poveže vse odseke reke, dele jezera ali obrise države.
     await tx.execute(sql`
@@ -49,7 +53,21 @@ export async function importFeatures(tx: Transaction) {
       WHEN NOT MATCHED BY TARGET THEN
         INSERT (natural_key, kind, name, properties, geom, geom_display, source)
         VALUES (i.natural_key, ${kind}, i.name, i.properties, i.geom, i.geom_display, 'natural_earth')
-      WHEN NOT MATCHED BY SOURCE AND f.kind = ${kind} AND f.source = 'natural_earth' THEN DELETE
     `);
   }
+
+  for (const kind of Object.keys(placeholderPoints) as (keyof typeof placeholderPoints)[]) {
+    const rows = Object.entries(placeholderPoints[kind]).map(([name, [lng, lat]]) => {
+      const naturalKey = `${kind}:${name}`;
+      if (keys.has(naturalKey)) throw new Error(`Odstrani nadomestno točko za ${naturalKey}: geometrija že obstaja`);
+      keys.add(naturalKey);
+      const point = sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)`;
+      return { kind, name, naturalKey, geom: point, geomDisplay: point, properties: {}, source: "placeholder" };
+    });
+    await tx.insert(features).values(rows).onConflictDoUpdate({
+      target: features.naturalKey,
+      set: { geom: sql`excluded.geom`, geomDisplay: sql`excluded.geom_display`, properties: {}, source: "placeholder" },
+    });
+  }
+  return keys;
 }

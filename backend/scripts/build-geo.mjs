@@ -98,7 +98,10 @@ const riverHomonyms = new Set([
 ]);
 const lakeHomonyms = new Set(["Khantayskoye", "Mille Lacs", "Murray", "Ozero Yambuto", "Pyhäjärvi", "Trout"]);
 // V tem viru se tudi islandska Þjórsá imenuje Drau. Loči jo od Drave po polju dissolve.
-const riverNames = { "303Thjrs": "Þjórsá", "303Drau": "Drava" };
+const riverNames = {
+  "303Thjrs": "Þjórsá", "303Drau": "Drava",
+  "165River": "Tagus", "165Lake Centerline": "Tagus", "255Lake Centerline": "Rhône",
+};
 
 for (const [kind, layer, checksum] of neLayers) {
   const filename = `${layer}.geojson`;
@@ -117,11 +120,23 @@ for (const [kind, layer, checksum] of neLayers) {
 
     // Brez imena ni ključa za vprašanje; vir vsebuje tudi prazen odsek Loare.
     let name = p.name_en || p.name;
+    // Ohridsko jezero v tem sloju nima imena, ima pa stalni NE ID.
+    if (kind === "lakes" && p.ne_id === 1159116675) name = "Ohrid";
     if (!name || !geometry.coordinates.length) continue;
     let naturalKey;
     if (kind === "rivers") {
       name = riverNames[p.dissolve] ?? (name === "Rhein" ? "Rhine" : name);
       naturalKey = riverHomonyms.has(name) ? `river:${name}:${p.rivernum}` : `river:${name}`;
+      // V viru se črta Mure po sotočju nadaljuje po Dravi vse do Donave.
+      if (p.dissolve === "208River" && name === "Mur") {
+        const [line] = geometry.coordinates;
+        const junction = line.findIndex(([lng, lat]) => lng === 16.87794 && lat === 46.314073);
+        if (junction < 1) throw new Error("Manjka sotočje Mure in Drave");
+        features.push(feature({ type: "LineString", coordinates: line.slice(junction) }, {
+          naturalKey: "river:Drava", name: "Drava", scaleRank: p.scalerank,
+        }));
+        geometry.coordinates = [line.slice(0, junction + 1)];
+      }
     } else {
       naturalKey = lakeHomonyms.has(name) ? `lake:${name}:${p.ne_id}` : `lake:${name}`;
     }

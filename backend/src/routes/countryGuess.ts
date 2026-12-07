@@ -1,11 +1,14 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
+import { readFileSync } from "node:fs";
 import { Router } from "express";
 import { readUserId } from "../auth.js";
 import { db } from "../db/index.js";
-import { countryGuessGames, countryGuessRounds, gameResults, guessCountries } from "../db/schema.js";
+import { countryGuessGames, countryGuessRounds, features, gameResults, guessCountries } from "../db/schema.js";
 import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
+// Obstoječi osnovni zemljevid prikazuje dele Cipra kot ločene poligone.
+const mapParts: Record<string, string[]> = JSON.parse(readFileSync(new URL("../data/countryParts.json", import.meta.url), "utf8"));
 // Id načina Ugotovi državo v GAME_MODES na frontendu
 const COUNTRY_GUESS_MODE_ID = 3;
 const MAX_ANSWER_LENGTH = 100;
@@ -121,8 +124,9 @@ countryGuessRouter.post("/games", async (req, res) => {
 
   const result = await db.transaction(async (tx) => {
     const countries = await tx
-      .select({ id: guessCountries.id, mapCountries: guessCountries.mapCountries })
+      .select({ id: guessCountries.id, mapName: features.name })
       .from(guessCountries)
+      .innerJoin(features, eq(guessCountries.featureId, features.id))
       .orderBy(sql`random()`)
       .limit(QUESTIONS_PER_GAME);
     if (countries.length === 0) {
@@ -139,12 +143,12 @@ countryGuessRouter.post("/games", async (req, res) => {
 
     return {
       id: game.id,
-      questions: countries.map(({ id, mapCountries }) => ({
+      questions: countries.map(({ id, mapName }) => ({
         id,
         prompt: "Katera država je označena?",
         hint: "",
         fact: "",
-        mapCountries,
+        mapCountries: mapParts[mapName] ?? [mapName],
       })),
     };
   });

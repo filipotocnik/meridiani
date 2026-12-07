@@ -38,7 +38,7 @@ import {
   skipCountry,
 } from '@/api/apiCountryGuessService';
 import { checkQuestionAnswer, getLeaderboard, getQuestionsForType, saveGameResult } from '@/api/apiQuestionsService';
-import { formatCoordinates, formatPlaceName, formatTime, gameText } from './gameText';
+import { formatPlaceName, formatTime, gameText } from './gameText';
 import { GAME_MODES, type GameMode, type GamePhase, type QuestionResult, useGame } from './useGame';
 import { useAuth } from './useAuth';
 import AccountControls from './AccountControls';
@@ -250,58 +250,33 @@ function Game() {
         questionId: currentQuestion.id,
         answer: game.selectedCoordinates,
       });
-    if (requestId !== answerRequestId.current) return;
+      if (requestId !== answerRequestId.current) return;
 
-  const correctLocation = new MapLngLat(
-    result.correctAnswer.lng,
-    result.correctAnswer.lat,
-  );
+      const [lng, lat] = result.labelPoint.coordinates;
+      const correctLocation = new MapLngLat(lng, lat);
+      const guessedLocation = selectedMarker.current?.getLngLat();
+      if (guessedLocation) mapRef.current?.addDottedLine(guessedLocation, correctLocation);
+      mapRef.current?.showAnswerLocation(correctLocation);
+      mapRef.current?.addAnswerMarker(correctLocation);
 
-  const guessedLocation = selectedMarker.current?.getLngLat();
-
-  if (guessedLocation) {
-    mapRef.current?.addDottedLine(guessedLocation, correctLocation);
-  }
-
-  mapRef.current?.showAnswerLocation(correctLocation);
-  mapRef.current?.addAnswerMarker(correctLocation);
-
-  const distance = result.distanceKm;
-
-  const distanceLabel =
-    distance < 1
-      ? `${Math.round(distance * 1000)} m`
-      : `${Math.round(distance)} km`;
-
-  const locationName =
-    currentQuestion.locationName ??
-    currentQuestion.prompt.replace(/^Poišči\s+/i, '').trim();
-
-  mapRef.current?.addAnswerPopup(
-    correctLocation,
-    locationName,
-    currentQuestion.fact,
-    distanceLabel,
-    result.correctness === 'yes'
-      ? 'good'
-      : result.correctness === 'partially'
-        ? 'medium'
-        : 'far',
-  );
+      const distance = result.distanceKm;
+      const distanceLabel = distance < 1 ? `${Math.round(distance * 1000)} m` : `${Math.round(distance)} km`;
+      const locationName = currentQuestion.locationName ?? currentQuestion.prompt.replace(/^Poišči\s+/i, '').trim();
+      mapRef.current?.addAnswerPopup(
+        correctLocation,
+        locationName,
+        currentQuestion.fact,
+        distanceLabel,
+        result.correctness === 'yes' ? 'good' : result.correctness === 'partially' ? 'medium' : 'far',
+      );
 
       const answerFeedback: QuestionFeedback =
         result.correctness === 'yes' ? 'correct' : result.correctness === 'partially' ? 'close' : 'incorrect';
-      const feedbackMessage =
-        result.correctness === 'yes'
-          ? gameText.feedback.correct
-          : result.correctness === 'partially'
-            ? gameText.feedback.partiallyCorrect
-            : gameText.feedback.correctLocation(formatCoordinates(result.correctAnswer));
 
       const questionResult: QuestionResult = {
         prompt: currentQuestion.prompt,
         submittedAnswer: answer,
-        correctAnswer: formatCoordinates(result.correctAnswer),
+        correctAnswer: locationName,
         isCorrect: result.correctness === 'yes',
         pointsEarned: result.points,
         quality:

@@ -19,7 +19,7 @@ const isRingArray = (value: unknown): value is Position[][] =>
 const isMultiPolygonCoordinates = (value: unknown): value is Position[][][] =>
   Array.isArray(value) && value.every(isRingArray);
 
-const isGeometry = (value: unknown): value is Geometry => {
+export const isGeometry = (value: unknown): value is Geometry => {
   if (!isRecord(value) || typeof value.type !== 'string') {
     return false;
   }

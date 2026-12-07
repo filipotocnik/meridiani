@@ -2,7 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
 import { questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
-import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
+import { scoreAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
 
@@ -17,7 +17,7 @@ const DEFAULT_REGION: QuestionRegion = "europe";
 const isRegion = (value: unknown): value is QuestionRegion =>
   typeof value === "string" && (questionRegion.enumValues as readonly string[]).includes(value);
 
-const isLngLat =(value: unknown): value is LngLat => {
+const isLngLat = (value: unknown): value is LngLat => {
   const { lng, lat } = (value ?? {}) as Record<string, unknown>;
   return (
     typeof lng === "number" &&
@@ -40,7 +40,7 @@ questionsRouter.get("/", async (req, res) => {
     return;
   }
 
-  // Brez lng in lat, da pravilni odgovor ni viden pred oddajo
+  // Pravilen odgovor razkrijemo šele po oddaji.
   const rows = await db
     .select({
       id: questions.id,
@@ -63,20 +63,11 @@ questionsRouter.post("/check", async (req, res) => {
     return;
   }
 
-  const [question] = await db
-    .select({ lng: questions.lng, lat: questions.lat, country: questions.country })
-    .from(questions)
-    .where(eq(questions.id, questionId as number));
-
-  if (!question) {
+  const feedback = await scoreAnswer(questionId as number, answer);
+  if (!feedback) {
     res.status(404).json({ error: `Vprašanje ${questionId} ne obstaja` });
     return;
   }
 
-  const { country, ...correctAnswer } = question;
-  const score = country
-    ? scoreCountryAnswer(answer, correctAnswer, country)
-    : scoreAnswer(answer, correctAnswer);
-
-  res.json({ correctAnswer, ...score });
+  res.json(feedback);
 });

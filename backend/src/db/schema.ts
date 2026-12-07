@@ -2,7 +2,6 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   customType,
-  doublePrecision,
   index,
   integer,
   jsonb,
@@ -83,19 +82,14 @@ export const questions = pgTable("questions", {
   prompt: text("prompt").notNull(),
   hint: text("hint").notNull(),
   fact: text("fact").notNull(),
-  // Pravilni odgovor, ki ga API razkrije šele po oddanem odgovoru
-  lng: doublePrecision("lng").notNull(),
-  lat: doublePrecision("lat").notNull(),
-  // Ime (properties.country) v src/data/world.geo.json, nastavljeno samo, ko je odgovor država
-  country: text("country"),
+  featureId: integer("feature_id").notNull().references(() => features.id),
 });
 
 export const guessCountries = pgTable("guess_countries", {
   // Brez samodejnega štetja, ker seed določi stalne številke držav
   id: integer("id").primaryKey(),
   name: text("name").notNull(),
-  // Imena v src/data/world.geo.json, nekatere države so tam razdeljene na več delov
-  mapCountries: text("map_countries").array().notNull(),
+  featureId: integer("feature_id").notNull().references(() => features.id),
   // Druga sprejeta imena poleg name
   aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),
 });

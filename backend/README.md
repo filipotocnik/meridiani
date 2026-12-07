@@ -67,14 +67,14 @@ Skript prenese vir v `.geo-cache/` (ni v repozitoriju), preveri, da je to priča
 
 | Datoteka | Namen |
 |---|---|
-| `src/data/world.geo.json` | Vse točke vira, za točkovanje v `src/countryShapes.ts` |
+| `src/data/world.geo.json` | Datoteka prejšnjega točkovanja; igra zdaj bere `features.geom` |
 | `src/data/world.display.geo.json` | Poenostavljeni obrisi za prikaz, vrne jih `GET /api/geojson` |
 
 Ustvarjenih datotek ne urejaj ročno, ob naslednjem zagonu skripta se prepišejo. Vsaka država ima lastnosti `country` (angleško ime, s katerim se nanjo sklicujejo vprašanja), ISO kodi (`-99`, kjer je ni, npr. Kosovo) in `regions`.
 
 - **Regije** so v `scripts/regions.json`, imena so enaka kot v enumu `question_region`. Država je lahko v več regijah (npr. Rusija v `europe` in `asia`); država brez regije (npr. Antarktika) se na zemljevidu nikoli ne obarva. Frontend obarva samo države izbrane regije. Po spremembi poženi `npm run geo:build`.
 - **Države iz več obrisov**: Ciper je en odgovor, v podatkih pa je razdeljen na več delov. Seznam delov je v `src/data/countryParts.json`.
-- **Preverjanje imen**: `npm run db:seed` se ustavi, če ime v `country` ali `mapCountries` nima obrisa v `world.geo.json`.
+- **Preverjanje ključev**: `npm run db:seed` se ustavi, če vprašanje ali država za ugibanje nima ustreznega `natural_key` v uvoženih objektih.
 
 ## Geometrije v PostGIS
 
@@ -148,20 +148,6 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm run db:check` | Preveri povezavo z bazo, različico PostGIS in tabelo `users` |
 | `npm run typecheck` | Preveri tipe v TypeScriptu |
 
-## Sprememba sheme
-
-1. Uredi `src/db/schema.ts`.
-2. Zaženi `npm run db:push`. Shema se uskladi neposredno, brez migracijskih datotek.
-3. Če si spremenil tudi začetne podatke, zaženi `npm run db:seed`.
-
-Če obstoječa baza še vsebuje ukinjene kategorije, pred prvim `db:push` oziroma `docker compose up --build` enkrat odstrani njihova vprašanja in stari stolpec `answer`. V bazi, ki že teče v Dockerju s privzetimi nastavitvami, iz korena repozitorija zaženi:
-
-```bash
-docker compose exec db psql -U meridiani -d meridiani -c "DELETE FROM questions WHERE category::text IN ('cities', 'islands', 'basins', 'guess_country'); ALTER TABLE questions DROP COLUMN IF EXISTS answer;"
-```
-
-Tako lahko `db:push` zoži enum, ne da bi ponastavil bazo z uporabniki, igrami in rezultati. Za novo bazo ta korak ni potreben.
-
 ## Tabela `users`
 
 | Stolpec | Tip | Opomba |
@@ -183,12 +169,11 @@ Tako lahko `db:push` zoži enum, ne da bi ponastavil bazo z uporabniki, igrami i
 | `prompt` | text | Besedilo vprašanja |
 | `hint` | text | Namig, lahko je prazen |
 | `fact` | text | Zanimivost, prikazana po odgovoru |
-| `lng`, `lat` | double precision | Pravilni odgovor, API ga razkrije šele po oddaji |
-| `country` | text | Ime (`properties.country`) v `src/data/world.geo.json`, ko je odgovor država |
+| `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 
-Igrane kategorije so `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. Seznam je v enumu `question_category` v `src/db/schema.ts`. Pri reliefu, morjih in rekah so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
+Kategorije so `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. Pri reliefu in morjih se uporabi približna točka iz `src/db/placeholderPoints.ts`.
 
-Pri mestih je odgovor pravilen do 30 km od mesta in delno pravilen do 150 km. Pri državah je pravilen klik znotraj meja ali do 30 km od točke, delno pravilen pa do 50 km od meje.
+PostGIS izračuna razdaljo do celotnega objekta. Pri državi je pravilen klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje) vreden eno točko. Drugod igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
 
 ### Datoteke z vprašanji
 
@@ -204,7 +189,7 @@ src/db/seedQuestions/
     ...
 ```
 
-Novo vprašanje dodaš v datoteko svoje celine in kategorije, nato poženeš `npm run db:seed`.
+Novo vprašanje dodaš v datoteko svoje celine in kategorije z obstoječim ključem `naturalKey` (npr. `river:Danube`), nato poženeš `npm run db:seed`. Datoteke vprašanj ne vsebujejo geometrije.
 
 Vprašanja v kategorijskih datotekah imajo tip `SeedQuestion` in nimajo polja `region`. Celino vsem vprašanjem v mapi doda `withRegion` iz `src/db/seedQuestions/types.ts`, zato je zapisana samo na enem mestu.
 
@@ -256,7 +241,7 @@ Strežnik vodi celotno igro: izbere države, preverja odgovore, šteje zadetke i
 
 | Tabela | Kaj hrani |
 | --- | --- |
-| `guess_countries` | Države za ugibanje: `name`, sprejeta druga imena `aliases` in imena v zemljevidu `map_countries`. Seznam je v `src/db/seedGuessCountries.ts` |
+| `guess_countries` | Države za ugibanje: `name`, sprejeta druga imena `aliases` in povezava `feature_id` na državo v `features`. Seznam je v `src/db/seedGuessCountries.ts` |
 | `country_guess_games` | Ena igra: začetek, konec in čas pavz |
 | `country_guess_rounds` | Države posamezne igre po vrsti, njihov status (`pending`, `correct`, `skipped`) in zadnji odgovor |
 
