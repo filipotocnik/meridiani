@@ -26,15 +26,9 @@ for (const { properties, geometry } of geoData.features) {
 
 // Odgovori, ki so v podatkih razdeljeni na več obrisov. Ciper je en odgovor za ves otok,
 // v podatkih pa so ločeni Severni Ciper, tamponsko območje in britanski vojaški bazi.
-const COUNTRY_PARTS: Record<string, string[]> = {
-  Cyprus: [
-    "Cyprus",
-    "Northern Cyprus",
-    "Cyprus No Mans Area",
-    "Akrotiri Sovereign Base Area",
-    "Dhekelia Sovereign Base Area",
-  ],
-};
+const COUNTRY_PARTS: Record<string, string[]> = JSON.parse(
+  readFileSync(new URL("./data/countryParts.json", import.meta.url), "utf8"),
+);
 
 const countryParts = (country: string) => COUNTRY_PARTS[country] ?? [country];
 

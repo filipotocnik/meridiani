@@ -1,7 +1,8 @@
 import { notInArray, sql } from "drizzle-orm";
 import { hasCountryShape } from "../countryShapes.js";
 import { db, pool } from "./index.js";
-import { guessCountries, questions } from "./schema.js";
+import { importFeatures } from "./importFeatures.js";
+import { features, guessCountries, questions } from "./schema.js";
 import { seedGuessCountries } from "./seedGuessCountries.js";
 import { seedQuestions } from "./seedQuestions/index.js";
 
@@ -23,6 +24,7 @@ if (missingShapes.length) {
 // Ob ponovnem zagonu obstoječa vprašanja posodobi in odstrani tista, ki jih ni več v seznamu
 try {
   await db.transaction(async (tx) => {
+    await importFeatures(tx);
     await tx.delete(questions).where(
       notInArray(
         questions.id,
@@ -67,7 +69,8 @@ try {
 
   const count = await db.$count(questions);
   const countryCount = await db.$count(guessCountries);
-  console.log(`Seed uspešen, vprašanj v bazi: ${count}, držav za ugibanje: ${countryCount}`);
+  const featureCount = await db.$count(features);
+  console.log(`Seed uspešen, geografskih objektov: ${featureCount}, vprašanj: ${count}, držav za ugibanje: ${countryCount}`);
 } catch (error) {
   console.error("Seed ni uspel:", error instanceof Error ? error.message : error);
   console.error("Ali baza teče (docker compose up -d db) in je shema usklajena (npm run db:push)?");

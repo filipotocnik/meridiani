@@ -73,8 +73,21 @@ Skript prenese vir v `.geo-cache/` (ni v repozitoriju), preveri, da je to priča
 Ustvarjenih datotek ne urejaj ročno, ob naslednjem zagonu skripta se prepišejo. Vsaka država ima lastnosti `country` (angleško ime, s katerim se nanjo sklicujejo vprašanja), ISO kodi (`-99`, kjer je ni, npr. Kosovo) in `regions`.
 
 - **Regije** so v `scripts/regions.json`, imena so enaka kot v enumu `question_region`. Država je lahko v več regijah (npr. Rusija v `europe` in `asia`); država brez regije (npr. Antarktika) se na zemljevidu nikoli ne obarva. Frontend obarva samo države izbrane regije. Po spremembi poženi `npm run geo:build`.
-- **Države iz več obrisov**: Ciper je en odgovor, v podatkih pa je razdeljen na več delov. Delitev je v `COUNTRY_PARTS` v `src/countryShapes.ts`.
+- **Države iz več obrisov**: Ciper je en odgovor, v podatkih pa je razdeljen na več delov. Seznam delov je v `src/data/countryParts.json`.
 - **Preverjanje imen**: `npm run db:seed` se ustavi, če ime v `country` ali `mapCountries` nima obrisa v `world.geo.json`.
+
+## Geometrije v PostGIS
+
+`npm run geo:build` pripravi tudi štiri datoteke v `src/data/features/`: meje držav iz `geo-countries` ter glavna mesta, imenovane reke in jezera iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Za glavna mesta izbere zapise z `ADM0CAP = 1` in `FEATURECLA = 'Admin-0 capital'`. Različice virov in njihove kontrolne vsote SHA-256 so v `scripts/build-geo.mjs`. Datoteke GeoJSON so del repozitorija, zato `db:seed` ne potrebuje dostopa do spleta.
+
+`db:seed` najprej uvozi te sloje v tabelo `features` (definicija: `src/db/schema.ts`). Vsaka vrstica ima enoličen `natural_key`, npr. `country:Cyprus` ali `river:Danube`. Deli z istim ključem se združijo, istoimenske reke ali jezera pa imajo po potrebi v ključu še identifikator vira. Ponoven uvoz ohrani ID obstoječega ključa.
+
+Stolpec `geom` hrani celotno geometrijo v EPSG:4326, `geom_display` pa geometrijo za prikaz, poenostavljeno s toleranco 0,02°. Pri točkah sta enaki. Poleg njiju so v vrstici še vrsta (`kind`), ime, vir in lastnosti, npr. ISO kodi in regije države. Geometrije lahko pregledaš v Drizzle Studiu ali v SQL:
+
+```sql
+SELECT natural_key, ST_GeometryType(geom), ST_NPoints(geom), ST_NPoints(geom_display)
+FROM features WHERE natural_key IN ('country:Cyprus', 'river:Danube', 'capital:Ljubljana');
+```
 
 ## Prijava in registracija
 

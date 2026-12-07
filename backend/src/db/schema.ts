@@ -1,12 +1,15 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  customType,
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
+  serial,
   text,
   timestamp,
   uniqueIndex,
@@ -53,6 +56,24 @@ export const questionRegion = pgEnum("question_region", [
   "south_america",
   "oceania",
 ]);
+
+export const featureKind = pgEnum("feature_kind", ["country", "capital", "river", "lake", "landform", "sea"]);
+
+// Drizzle ima vgrajen tip za točke. Za splošno geometrijo pretvorbo GeoJSON opravi PostGIS.
+const geometry = customType<{ data: string }>({
+  dataType: () => "geometry(Geometry,4326)",
+});
+
+export const features = pgTable("features", {
+  id: serial("id").primaryKey(),
+  kind: featureKind("kind").notNull(),
+  naturalKey: text("natural_key").notNull().unique(),
+  name: text("name").notNull(),
+  geom: geometry("geom").notNull(),
+  geomDisplay: geometry("geom_display").notNull(),
+  properties: jsonb("properties").$type<Record<string, unknown>>().notNull(),
+  source: text("source").notNull(),
+}, (t) => [index("features_geom_idx").using("gist", t.geom)]);
 
 export const questions = pgTable("questions", {
   // Brez samodejnega štetja, ker seed določi stalne številke vprašanj
