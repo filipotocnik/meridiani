@@ -293,7 +293,7 @@ function Game() {
           result.correctness === 'no' ? { guess: game.selectedCoordinates, target: correctLocation } : undefined,
         );
       } else {
-        mapRef.current?.showAnswerGeometry(result.correctAnswer);
+        mapRef.current?.showAnswerGeometry(result.correctAnswer, game.selectedCoordinates, correctLocation);
         const distance = result.distanceKm;
         const distanceLabel = distance < 1 ? `${Math.round(distance * 1000)} m` : `${Math.round(distance)} km`;
         mapRef.current?.addAnswerPopup(

@@ -14,6 +14,7 @@ import {
   type LngLatLike,
   type LngLatBoundsLike,
 } from 'maplibre-gl';
+import { answerConnector, EMPTY_ANSWER } from './answerConnector';
 import styles from './WorldMap.module.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
@@ -71,7 +72,6 @@ const getCountryColor = (country: unknown) => {
 };
 
 const ANSWER_COLOR = '#901457';
-const EMPTY_ANSWER: FeatureCollection = { type: 'FeatureCollection', features: [] };
 
 // Vatikan je tudi pri največji povečavi manjši od piksla, zato ga za prikaz zamenja krog
 const VATICAN_CENTER: Position = [12.4534, 41.9033];
@@ -134,7 +134,7 @@ export interface WorldMapRefHandle {
   setSelectedCountries: (countries: readonly string[] | null) => void;
   setAnswerCountries: (countries: readonly string[] | null, miss?: { guess: LngLatLike; target: LngLatLike }) => void;
   highlightCountry: (country: string | null) => void;
-  showAnswerGeometry: (geometry: Geometry) => void;
+  showAnswerGeometry: (geometry: Geometry, guess: Pick<LngLat, 'lng' | 'lat'>, labelPoint: LngLat) => void;
   addAnswerPopup: (
     lngLat: LngLat,
     locationName: string,
@@ -387,6 +387,12 @@ const createMap = (
       filter: ['==', ['geometry-type'], 'Polygon'],
       paint: { 'fill-color': ANSWER_COLOR, 'fill-opacity': 0.55 },
     });
+    map.addSource('answer-connector', { type: 'geojson', data: EMPTY_ANSWER });
+    map.addLayer({
+      id: 'answer-connector', type: 'line', source: 'answer-connector',
+      layout: { 'line-cap': 'round' },
+      paint: { 'line-color': ANSWER_COLOR, 'line-width': 2.5, 'line-dasharray': [0.1, 1.8] },
+    });
     map.addLayer({
       id: 'answer-line', type: 'line', source: 'answer',
       filter: ['!=', ['geometry-type'], 'Point'],
@@ -482,6 +488,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         const map = mapInstance.current;
 
         void map?.getSource<GeoJSONSource>('answer')?.setData(EMPTY_ANSWER);
+        void map?.getSource<GeoJSONSource>('answer-connector')?.setData(EMPTY_ANSWER);
 
         if (map?.getLayer('highlight-fill')) {
           map.setFilter('highlight-fill', NOTHING_FILTER);
@@ -510,17 +517,17 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         const bounds = new LngLatBounds().extend(miss.guess).extend(miss.target);
         map.fitBounds(bounds, { padding: 48, maxZoom: map.getZoom(), duration: 650 });
       },
-      showAnswerGeometry: (geometry) => {
+      showAnswerGeometry: (geometry, guess, labelPoint) => {
         const map = mapInstance.current;
         if (!map) return;
         void map.getSource<GeoJSONSource>('answer')?.setData(geometry);
-        const bounds = new LngLatBounds();
-        const pacificBounds = new LngLatBounds();
+        void map.getSource<GeoJSONSource>('answer-connector')?.setData(answerConnector(guess, labelPoint));
+        const bounds = new LngLatBounds().extend(guess);
+        const pacificBounds = new LngLatBounds().extend([guess.lng < 0 ? guess.lng + 360 : guess.lng, guess.lat]);
         for (const [lng, lat] of positionsOf(geometry)) {
           bounds.extend([lng, lat]);
           pacificBounds.extend([lng < 0 ? lng + 360 : lng, lat]);
         }
-        if (bounds.isEmpty()) return;
         // Izberi krajši razpon za države na obeh straneh 180. poldnevnika.
         const crossesDateline = pacificBounds.getEast() - pacificBounds.getWest() < bounds.getEast() - bounds.getWest();
         const maxZoom = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon' ? 15 : 8;
