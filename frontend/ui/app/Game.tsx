@@ -129,9 +129,9 @@ function Game() {
   const isCountryGuess = game.activeMode?.kind === 'countryGuess';
   const isCountriesMode = game.activeMode?.kind === 'map' && game.activeMode.type === QuestionType.COUNTRIES;
   const isCountryGuessRunning = isCountryGuess && game.phase === 'started';
-  const highlightedCountries =
-    (isCountryGuessRunning || (isCountryGuess && isPaused)) && currentQuestion && 'mapCountries' in currentQuestion
-      ? currentQuestion.mapCountries
+  const highlightedCountry =
+    (isCountryGuessRunning || (isCountryGuess && isPaused)) && currentQuestion && 'mapName' in currentQuestion
+      ? currentQuestion.mapName
       : null;
   const lastResult = game.questionResults[game.questionResults.length - 1];
   const notices = [mapError, activeLeaderboardError, game.error].filter(
@@ -254,10 +254,7 @@ function Game() {
 
       const [lng, lat] = result.labelPoint.coordinates;
       const correctLocation = new MapLngLat(lng, lat);
-      const guessedLocation = selectedMarker.current?.getLngLat();
-      if (guessedLocation) mapRef.current?.addDottedLine(guessedLocation, correctLocation);
-      mapRef.current?.showAnswerLocation(correctLocation);
-      mapRef.current?.addAnswerMarker(correctLocation);
+      mapRef.current?.showAnswerGeometry(result.correctAnswer);
 
       const distance = result.distanceKm;
       const distanceLabel = distance < 1 ? `${Math.round(distance * 1000)} m` : `${Math.round(distance)} km`;
@@ -484,8 +481,8 @@ function Game() {
   }, [isCountryGuessRunning, dispatch]);
 
   useEffect(() => {
-    mapRef.current?.highlightCountries(highlightedCountries);
-  }, [highlightedCountries]);
+    mapRef.current?.highlightCountry(highlightedCountry);
+  }, [highlightedCountry]);
 
   useEffect(() => {
     const controller = new AbortController();

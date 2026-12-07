@@ -63,14 +63,7 @@ Obrise vseh držav sveta pripravi skript `scripts/build-geo.mjs` iz [datasets/ge
 npm run geo:build
 ```
 
-Skript prenese vir v `.geo-cache/` (ni v repozitoriju), preveri, da je to pričakovana datoteka, in ustvari:
-
-| Datoteka | Namen |
-|---|---|
-| `src/data/world.geo.json` | Datoteka prejšnjega točkovanja; igra zdaj bere `features.geom` |
-| `src/data/world.display.geo.json` | Poenostavljeni obrisi za prikaz, vrne jih `GET /api/geojson` |
-
-Ustvarjenih datotek ne urejaj ročno, ob naslednjem zagonu skripta se prepišejo. Vsaka država ima lastnosti `country` (angleško ime, s katerim se nanjo sklicujejo vprašanja), ISO kodi (`-99`, kjer je ni, npr. Kosovo) in `regions`.
+Skript prenese vir v `.geo-cache/`, preveri kontrolno vsoto in pripravi `src/data/features/countries.geojson` za uvoz. `GET /api/geojson` vrne obrise iz `features.geom_display`, ki jih API prebere ob zagonu. Po ročnem uvozu spremenjenih obrisov ponovno zaženi API. Vsaka država ima lastnosti `country` (ime objekta, ki ga način Ugotovi državo vrne kot `mapName`), ISO kodi in `regions`.
 
 - **Regije** so v `scripts/regions.json`, imena so enaka kot v enumu `question_region`. Država je lahko v več regijah (npr. Rusija v `europe` in `asia`); država brez regije (npr. Antarktika) se na zemljevidu nikoli ne obarva. Frontend obarva samo države izbrane regije. Po spremembi poženi `npm run geo:build`.
 - **Države iz več obrisov**: Ciper je en odgovor, v podatkih pa je razdeljen na več delov. Seznam delov je v `src/data/countryParts.json`.
@@ -78,7 +71,7 @@ Ustvarjenih datotek ne urejaj ročno, ob naslednjem zagonu skripta se prepišejo
 
 ## Geometrije v PostGIS
 
-`npm run geo:build` pripravi tudi štiri datoteke v `src/data/features/`: meje držav iz `geo-countries` ter glavna mesta, imenovane reke in jezera iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Za glavna mesta izbere zapise z `ADM0CAP = 1` in `FEATURECLA = 'Admin-0 capital'`. Različice virov in njihove kontrolne vsote SHA-256 so v `scripts/build-geo.mjs`. Datoteke GeoJSON so del repozitorija, zato `db:seed` ne potrebuje dostopa do spleta.
+`npm run geo:build` pripravi štiri datoteke v `src/data/features/`: meje držav iz `geo-countries` ter glavna mesta, imenovane reke in jezera iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Za glavna mesta izbere zapise z `ADM0CAP = 1` in `FEATURECLA = 'Admin-0 capital'`. Različice virov in njihove kontrolne vsote SHA-256 so v `scripts/build-geo.mjs`. Datoteke GeoJSON so del repozitorija, zato `db:seed` ne potrebuje dostopa do spleta.
 
 `db:seed` najprej uvozi te sloje v tabelo `features` (definicija: `src/db/schema.ts`). Vsaka vrstica ima enoličen `natural_key`, npr. `country:Cyprus` ali `river:Danube`. Deli z istim ključem se združijo, istoimenske reke ali jezera pa imajo po potrebi v ključu še identifikator vira. Ponoven uvoz ohrani ID obstoječega ključa.
 

@@ -88,7 +88,7 @@ Authorization: Bearer {{accessToken}}
 #       "id": 36,
 #       "prompt": "Katera država je označena?",
 #       "fact": "",
-#       "mapCountries": ["Slovenia"]
+#       "mapName": "Slovenia"
 #     }
 #   ]
 # }

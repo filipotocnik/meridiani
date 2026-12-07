@@ -16,8 +16,7 @@ const isQuestion = (value: unknown): value is CountryGuessQuestion =>
   typeof value.id === 'number' &&
   typeof value.prompt === 'string' &&
   typeof value.fact === 'string' &&
-  Array.isArray(value.mapCountries) &&
-  value.mapCountries.every((country) => typeof country === 'string');
+  typeof value.mapName === 'string';
 
 const isFeedback = (value: unknown): value is CountryGuessFeedback =>
   isRecord(value) &&

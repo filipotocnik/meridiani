@@ -1,5 +1,4 @@
 import { and, asc, eq, ne, sql } from "drizzle-orm";
-import { readFileSync } from "node:fs";
 import { Router } from "express";
 import { readUserId } from "../auth.js";
 import { db } from "../db/index.js";
@@ -7,8 +6,6 @@ import { countryGuessGames, countryGuessRounds, features, gameResults, guessCoun
 import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
-// Obstoječi osnovni zemljevid prikazuje dele Cipra kot ločene poligone.
-const mapParts: Record<string, string[]> = JSON.parse(readFileSync(new URL("../data/countryParts.json", import.meta.url), "utf8"));
 // Id načina Ugotovi državo v GAME_MODES na frontendu
 const COUNTRY_GUESS_MODE_ID = 3;
 const MAX_ANSWER_LENGTH = 100;
@@ -112,7 +109,7 @@ const endRound = async (
 
 export const countryGuessRouter = Router();
 
-// Generira novo igro z naključnimi državami. Imena za odgovor ne pošlje, mapCountries pa frontend rabi za označevanje.
+// Frontend po imenu geografskega objekta označi državo, sprejeta slovenska imena pa ostanejo na strežniku.
 countryGuessRouter.post("/games", async (req, res) => {
   const { isPractice = false } = (req.body ?? {}) as Record<string, unknown>;
   if (typeof isPractice !== "boolean") {
@@ -147,7 +144,7 @@ countryGuessRouter.post("/games", async (req, res) => {
         id,
         prompt: "Katera država je označena?",
         fact: "",
-        mapCountries: mapParts[mapName] ?? [mapName],
+        mapName,
       })),
     };
   });

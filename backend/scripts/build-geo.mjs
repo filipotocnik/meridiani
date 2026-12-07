@@ -1,9 +1,7 @@
-// Iz Natural Earth pripravi sloje za PostGIS ter obrisa sveta za obstoječi API.
+// Iz Natural Earth pripravi sloje za PostGIS.
 // Zaženi z: npm run geo:build
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { gzipSync } from "node:zlib";
-import mapshaper from "mapshaper";
 
 // Vir je pripet na commit, da skript ob vsakem zagonu da enak rezultat
 const SOURCE_COMMIT = "72f7d8069cbeef76757b3a49a1c38f8a7b5b5fd0";
@@ -22,13 +20,6 @@ const neLayers = [
 // Regije države, imena so enaka kot v enumu question_region. Država brez regije se nikoli ne obarva.
 const regions = JSON.parse(readFileSync(new URL("regions.json", import.meta.url), "utf8"));
 const REGION_IDS = ["europe", "asia", "africa", "north_america", "south_america", "oceania"];
-
-const outputs = [
-  // Za točkovanje v countryShapes.ts: vse točke vira
-  { path: new URL("src/data/world.geo.json", backendDir), simplify: null },
-  // Za prikaz na zemljevidu: vrne ga /api/geojson
-  { path: new URL("src/data/world.display.geo.json", backendDir), simplify: "20%" },
-];
 
 const sha256 = (text) => createHash("sha256").update(text).digest("hex");
 
@@ -143,29 +134,4 @@ for (const [kind, layer, checksum] of neLayers) {
     features.push(feature(geometry, { naturalKey, name, scaleRank: p.scalerank }));
   }
   writeFeatures(kind, features);
-}
-
-for (const { path, simplify } of outputs) {
-  const commands = [
-    "-i source.json",
-    simplify ? `-simplify ${simplify} keep-shapes` : "",
-    // Koordinate na 0,0001° (približno 11 m), kar je pod natančnostjo vira
-    "-o out.json format=geojson precision=0.0001",
-  ].join(" ");
-  const result = await mapshaper.applyCommands(commands, { "source.json": source });
-  const geoData = JSON.parse(result["out.json"].toString());
-
-  // Ključ države v aplikaciji je properties.country
-  for (const feature of geoData.features) {
-    const { name, ...codes } = feature.properties;
-    feature.properties = { country: name, ...codes, regions: regions[name] };
-  }
-
-  const output = JSON.stringify(geoData);
-  writeFileSync(path, output);
-
-  const kb = (bytes) => `${Math.round(bytes / 1024)} kB`;
-  console.log(
-    `${path.pathname}: ${geoData.features.length} držav, ${kb(output.length)}, gzip ${kb(gzipSync(output).length)}`,
-  );
 }

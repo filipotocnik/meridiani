@@ -68,7 +68,7 @@ export interface QuestionAnswerFeedback {
 }
 
 export interface CountryGuessQuestion extends Question {
-  mapCountries: string[];
+  mapName: string;
 }
 
 export interface CountryGuessGame {
