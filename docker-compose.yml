@@ -2,7 +2,7 @@ name: meridiani
 
 services:
   db:
-    image: postgres:17-alpine
+    image: postgis/postgis:17-3.5
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-meridiani}
@@ -14,7 +14,9 @@ services:
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      # Začasni strežnik med pripravo PostGIS sprejema povezave samo prek lokalne vtičnice.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -p 5432 -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      start_period: 60s
       interval: 5s
       timeout: 3s
       retries: 10
@@ -34,7 +36,7 @@ services:
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     healthcheck:
-      # Uspe šele, ko so migracije in seed končani, ker bere vprašanja iz baze
+      # Uspe po pripravi sheme in podatkov, ker bere vprašanja iz baze
       test:
         - CMD
         - node

@@ -2,7 +2,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { Router } from "express";
 import { readUserId } from "../auth.js";
 import { db } from "../db/index.js";
-import { countryGuessGames, countryGuessRounds, gameResults, guessCountries } from "../db/schema.js";
+import { countryGuessGames, countryGuessRounds, features, gameResults, guessCountries } from "../db/schema.js";
 import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -109,7 +109,7 @@ const endRound = async (
 
 export const countryGuessRouter = Router();
 
-// Generira novo igro z naključnimi državami. Imena za odgovor ne pošlje, mapCountries pa frontend rabi za označevanje.
+// Frontend po imenu geografskega objekta označi državo, sprejeta slovenska imena pa ostanejo na strežniku.
 countryGuessRouter.post("/games", async (req, res) => {
   const { isPractice = false } = (req.body ?? {}) as Record<string, unknown>;
   if (typeof isPractice !== "boolean") {
@@ -121,8 +121,9 @@ countryGuessRouter.post("/games", async (req, res) => {
 
   const result = await db.transaction(async (tx) => {
     const countries = await tx
-      .select({ id: guessCountries.id, mapCountries: guessCountries.mapCountries })
+      .select({ id: guessCountries.id, mapName: features.name })
       .from(guessCountries)
+      .innerJoin(features, eq(guessCountries.featureId, features.id))
       .orderBy(sql`random()`)
       .limit(QUESTIONS_PER_GAME);
     if (countries.length === 0) {
@@ -139,12 +140,11 @@ countryGuessRouter.post("/games", async (req, res) => {
 
     return {
       id: game.id,
-      questions: countries.map(({ id, mapCountries }) => ({
+      questions: countries.map(({ id, mapName }) => ({
         id,
         prompt: "Katera država je označena?",
-        hint: "",
         fact: "",
-        mapCountries,
+        mapName,
       })),
     };
   });

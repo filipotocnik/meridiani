@@ -17,21 +17,19 @@ npm install map-component react react-dom maplibre-gl
 Import the components you need and include the library stylesheet once in your app:
 
 ```tsx
-import worldGeoJson from './world.geo.json';
 import type { FeatureCollection } from 'geojson';
 import { EuropeMap, type EuropeMapProps } from 'map-component';
 import 'map-component/style.css';
 
-const mapProps: EuropeMapProps = {
-  display: { country: true, city: true },
-  geojson: worldGeoJson as FeatureCollection,
-  // Only countries whose `properties.regions` include this region are filled; defaults to 'europe'
-  region: 'europe',
-  style: { width: '100%', height: '500px' },
-  onClick: ({ country, city }) => console.log({ country, city }),
-};
-
-export function MapView() {
+export function MapView({ geojson }: { geojson: FeatureCollection }) {
+  const mapProps: EuropeMapProps = {
+    display: { country: true, city: true },
+    geojson,
+    // Only countries whose `properties.regions` include this region are filled; defaults to 'europe'
+    region: 'europe',
+    style: { width: '100%', height: '500px' },
+    onClick: ({ country, city }) => console.log({ country, city }),
+  };
   return <EuropeMap {...mapProps} />;
 }
 ```
@@ -125,7 +123,8 @@ npm run typecheck
 npm run lint
 ```
 
-`npm run demo` starts the component gallery. It demonstrates every exported
+`npm run demo` starts the component gallery. Its map loads `/api/geojson`
+through the Vite proxy to the local backend on port 8080. It demonstrates every exported
 component, including interactive examples for the map, dialogs, question flow,
 and results. `npm run build` generates an ESM bundle and TypeScript declarations
 in `dist/`.

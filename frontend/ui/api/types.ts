@@ -3,6 +3,7 @@ import type {
   FeatureCollection,
   GeoJsonProperties,
   Geometry,
+  Point,
   Position,
 } from 'geojson';
 
@@ -41,7 +42,6 @@ export interface LeaderboardEntry {
 export interface Question {
   id: number;
   prompt: string;
-  hint: string;
   fact: string;
   locationName?: string;
 }
@@ -59,14 +59,16 @@ export interface SaveGameResult {
 }
 
 export interface QuestionAnswerFeedback {
-  correctAnswer: LngLat;
+  correctAnswer: Geometry;
+  labelPoint: Point;
+  name: string;
   correctness: 'yes' | 'no' | 'partially';
   points: number;
   distanceKm: number;
 }
 
 export interface CountryGuessQuestion extends Question {
-  mapCountries: string[];
+  mapName: string;
 }
 
 export interface CountryGuessGame {

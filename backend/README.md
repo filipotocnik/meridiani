@@ -1,10 +1,12 @@
 # Backend
 
-Zaledje igre Meridiani v Node.js in TypeScriptu. Podatki so v bazi PostgreSQL, do katere dostopamo z [Drizzle ORM](https://orm.drizzle.team). Vsebuje bazo s tabelama uporabnikov in vprašanj ter API na vratih 8080.
+API na vratih 8080 uporablja Node.js, TypeScript in [Drizzle ORM](https://orm.drizzle.team). PostgreSQL 17 z razširitvijo PostGIS (slika `postgis/postgis:17-3.5`) hrani geografske objekte, vprašanja, uporabnike in rezultate iger.
 
 ## Zagon baze
 
-Potrebuješ Docker Desktop in Node.js 20.9 ali novejši.
+Za [zagon celotne igre z Dockerjem](../README.md#zagon-z-dockerjem) lokalni Node.js ni potreben. Vsebnik backenda pred zagonom API-ja izvede `npm run db:push` in `npm run db:seed`. Prvi ukaz omogoči PostGIS in z `drizzle-kit push` uskladi bazo s shemo iz `src/db/schema.ts`, brez generiranih migracij.
+
+Za lokalni razvoj API-ja potrebuješ Docker in Node.js 20.9 ali novejši.
 
 V korenu repozitorija zaženi bazo:
 
@@ -19,23 +21,18 @@ Nato v mapi `backend`:
 ```bash
 npm install
 cp .env.example .env
-npm run db:migrate
+npm run db:push
 npm run db:seed
 npm run db:check
 ```
 
 V ukazni vrstici Windows (cmd) namesto `cp` uporabi `copy .env.example .env`.
 
-Če je vse v redu, `db:check` izpiše:
-
-```text
-Povezava deluje: PostgreSQL 17.9
-Tabela users obstaja, uporabnikov: 0
-```
+Če je vse v redu, `db:check` izpiše različici PostgreSQL in PostGIS ter število uporabnikov v tabeli `users`.
 
 ## Zagon API-ja
 
-Ko baza teče in so migracije ter seed izvedeni, v mapi `backend` zaženi:
+Ko baza teče in sta `db:push` ter `db:seed` končana, v mapi `backend` zaženi:
 
 ```bash
 npm run dev
@@ -50,7 +47,7 @@ API je na voljo na `http://localhost:8080/api`.
 | `GET /api/auth/me` | Vrne prijavljenega uporabnika, potreben je žeton |
 | `GET /api/questions?type=capitals\|countries\|landforms\|seas\|lakes\|rivers&region=europe` | Vrne 10 naključnih vprašanj izbrane kategorije in celine brez pravilnega odgovora. `type` je ime kategorije. `region` je neobvezen, privzeto `europe`, dovoljene vrednosti so v enumu `question_region` |
 | `POST /api/questions/check` | Preveri odgovor ter vrne pravilni odgovor in točke |
-| `GET /api/leaderboard?gameModeId=1` | Za zdaj vrne prazen seznam, ker rezultatov še ne shranjujemo |
+| `GET /api/leaderboard?gameModeId=1` | Vrne do 10 igralcev po njihovem najboljšem rezultatu v izbranem načinu v zadnjih 7 dneh |
 | `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 naključnimi državami |
 | `POST /api/country-guess/games/:id/guess` | Preveri odgovor za trenutno državo, ime razkrije šele pri pravilnem odgovoru |
 | `POST /api/country-guess/games/:id/skip` | Preskoči trenutno državo in razkrije njeno ime |
@@ -60,27 +57,33 @@ API je na voljo na `http://localhost:8080/api`.
 
 Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z naslova v `CORS_ORIGIN`, privzeto `http://localhost:3000`.
 
-## Obrisi držav
+## Geografski podatki
 
-Obrise vseh držav sveta pripravi skript `scripts/build-geo.mjs` iz [datasets/geo-countries](https://github.com/datasets/geo-countries) (Natural Earth, 10m Admin-0 Countries):
+1. **Priprava virov (`npm run geo:build`).** Skript `scripts/build-geo.mjs` prenese določene različice virov v `.geo-cache/`, preveri SHA-256 in zapiše štiri sloje v `src/data/features/`. Meje držav izvirajo iz [datasets/geo-countries](https://github.com/datasets/geo-countries); reke, jezera in glavna mesta iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Za glavna mesta iz sloja `ne_10m_populated_places` izbere zapise z `ADM0CAP = 1` in `FEATURECLA = 'Admin-0 capital'`. Pripravljeni GeoJSON je del repozitorija, zato ta korak ob običajnem zagonu ni potreben.
+2. **Uvoz v bazo (`npm run db:seed`).** `src/db/importFeatures.ts` združi dele osnovnih slojev z istim ključem v en objekt (`ST_Union`) ter pripravi prikazno geometrijo. Tako so vsi odseki Donave ena reka, deli Cipra iz `src/data/countryParts.json` pa ena država. Seed nato poveže vprašanja in države za ugibanje z objekti. Vse izvede v eni transakciji: neznan ključ izpiše skupaj z ID-jem vnosa in razveljavi uvoz. Ponoven uvoz ohrani ID-je objektov z istim ključem.
+3. **Prikaz zemljevida (`GET /api/geojson`).** API ob zagonu prebere prikazne obrise držav iz baze. Vrne jih kot GeoJSON `FeatureCollection` z lastnostmi `country`, kodama ISO in seznamom `regions`. Regije določa `scripts/regions.json`; država je lahko v več regijah. Po spremembi virov ali regij poženi `geo:build`, nato `db:seed` in ponovno zaženi API. Brskalnik lahko obrise hrani en dan; API podpira gzip in ETag.
 
-```bash
-npm run geo:build
+### Tabela `features`
+
+Morja in relief imata vsak svoj pripravljeni sloj. Pri rekah in jezerih pripravljene geometrije dopolnjujejo osnovna sloja Natural Earth in imajo prednost pri istem ključu. [Viri geometrij](src/data/SOURCES.md) navajajo licence, izbor območij ter postopek za obnovo.
+
+| Stolpec | Tip | Namen |
+| --- | --- | --- |
+| `id` | serial, primarni ključ | Nanj kažeta obvezna tuja ključa `questions.feature_id` in `guess_countries.feature_id` |
+| `kind` | enum | `country`, `capital`, `landform`, `sea`, `lake` ali `river` |
+| `natural_key` | text, unikaten | Stalni ključ za uvoz, npr. `river:Danube` |
+| `name` | text | Ime objekta, npr. `Danube` |
+| `geom` | geometry(Geometry, 4326) | Celotna geometrija za točkovanje na strežniku; prostorski indeks GiST |
+| `geom_display` | geometry(Geometry, 4326) | Edina geometrija objekta, ki jo API pošlje brskalniku. Toleranca poenostavitve je največ 0,02°, pri ozkih prelivih manjša; pri točkah je geometrija enaka `geom` |
+| `properties` | jsonb | Lastnosti iz vira, npr. kodi ISO in regije države |
+| `source` | text | Vir objekta, npr. `gmba` za gorstva ali `gurs_rpe` za Slovensko Istro; podrobnosti so v `properties` in seznamu virov |
+
+Geometriji lahko primerjaš v SQL:
+
+```sql
+SELECT natural_key, ST_GeometryType(geom), ST_NPoints(geom), ST_NPoints(geom_display)
+FROM features WHERE natural_key IN ('country:Cyprus', 'river:Danube', 'capital:Ljubljana');
 ```
-
-Skript prenese vir v `.geo-cache/` (ni v repozitoriju), preveri, da je to pričakovana datoteka, in ustvari:
-
-| Datoteka | Namen |
-|---|---|
-| `src/data/world.geo.json` | Vse točke vira, za točkovanje v `src/countryShapes.ts` |
-| `src/data/world.display.geo.json` | Poenostavljeni obrisi za prikaz, vrne jih `GET /api/geojson` |
-| `../frontend/ui/api/world.geo.json` | Kopija poenostavljenih obrisov za rezervni prikaz in mock način v frontendu |
-
-Ustvarjenih datotek ne urejaj ročno, ob naslednjem zagonu skripta se prepišejo. Vsaka država ima lastnosti `country` (angleško ime, s katerim se nanjo sklicujejo vprašanja), ISO kodi (`-99`, kjer je ni, npr. Kosovo) in `regions`.
-
-- **Regije** so v `scripts/regions.json`, imena so enaka kot v enumu `question_region`. Država je lahko v več regijah (npr. Rusija v `europe` in `asia`); država brez regije (npr. Antarktika) se na zemljevidu nikoli ne obarva. Frontend obarva samo države izbrane regije. Po spremembi poženi `npm run geo:build`.
-- **Države iz več obrisov**: Ciper je en odgovor, v podatkih pa je razdeljen na več delov. Delitev je v `COUNTRY_PARTS` v `src/countryShapes.ts`.
-- **Preverjanje imen**: `npm run db:seed` se ustavi, če ime v `country` ali `mapCountries` nima obrisa v `world.geo.json`.
 
 ## Prijava in registracija
 
@@ -135,22 +138,15 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | --- | --- |
 | `npm run dev` | Zažene API in ga ob spremembi kode znova naloži |
 | `npm start` | Zažene API brez samodejnega nalaganja |
-| `npm run db:seed` | V bazo vnese vprašanja in obstoječa posodobi, zato ga lahko poženeš večkrat |
-| `npm run db:migrate` | Izvede migracije, ki v bazi še niso izvedene |
-| `npm run db:generate -- --name=opis` | Iz sprememb v `src/db/schema.ts` ustvari novo migracijo v mapi `drizzle` |
+| `npm run geo:build` | Iz virov pripravi štiri datoteke GeoJSON za uvoz |
+| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi geometrije za kategorijo `seas` |
+| `npm run geo:build:relief` | Pripravi izbrana območja za kategorijo `landforms` |
+| `npm run geo:build:water` | Pripravi dopolnilna sloja rek in jezer iz podatkov DRSV, RiverATLAS in Natural Earth |
+| `npm run db:seed` | Uvozi objekte, vprašanja in države za ugibanje ter jih poveže po ključih |
+| `npm run db:push` | Omogoči PostGIS in uskladi bazo s shemo iz `src/db/schema.ts` |
 | `npm run db:studio` | Odpre Drizzle Studio, pregledovalnik baze v brskalniku |
-| `npm run db:check` | Preveri povezavo z bazo in tabelo `users` |
+| `npm run db:check` | Preveri povezavo z bazo, različico PostGIS in tabelo `users` |
 | `npm run typecheck` | Preveri tipe v TypeScriptu |
-
-## Sprememba sheme
-
-1. Uredi `src/db/schema.ts`.
-2. Ustvari migracijo, npr. `npm run db:generate -- --name=dodaj-vloge`.
-3. Preglej nastali SQL v mapi `drizzle`.
-4. Izvedi jo z `npm run db:migrate`.
-5. Spremembo sheme in nove datoteke v `drizzle` commitaj skupaj, da imajo vsi enako bazo.
-
-Že izvedenih migracij ne spreminjaj, vedno dodaj novo.
 
 ## Tabela `users`
 
@@ -171,17 +167,14 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `category` | enum | Razdelek iz dokumenta z vprašanji, glej spodaj |
 | `region` | enum | Celina (`question_region`), nastavi jo `index.ts` mape celine z `withRegion` |
 | `prompt` | text | Besedilo vprašanja |
-| `hint` | text | Namig, lahko je prazen |
-| `fact` | text | Zanimivost, prikazana po odgovoru, pri `guess_country` je prazna |
-| `answer` | text | Besedilni odgovor, samo pri `guess_country` |
-| `lng`, `lat` | double precision | Pravilni odgovor, API ga razkrije šele po oddaji |
-| `country` | text | Ime (`properties.country`) v `src/data/world.geo.json`, ko je odgovor država |
+| `fact` | text | Zanimivost, prikazana po odgovoru |
+| `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 
-Igrane kategorije so `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. Seznam je v `PLAYABLE_CATEGORIES` v `src/routes/questions.ts`. Pri reliefu, morjih in rekah so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
+202 vprašanji sta razdeljeni med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
 
-Neaktivne kategorije so `cities`, `islands`, `basins` in `guess_country`. Njihova vprašanja ostanejo v bazi, vendar se ne igrajo. Za nove celine jih ne dodajaj.
+Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 37 rek in 14 vprašanj o jezerih.
 
-Pri mestih je odgovor pravilen do 30 km od mesta in delno pravilen do 150 km. Pri državah je pravilen klik znotraj meja ali do 30 km od točke, delno pravilen pa do 50 km od meje.
+PostGIS izračuna razdaljo do celotnega objekta. Pri državi je pravilen klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje) vreden eno točko. Pri morskem ali reliefnem območju klik vanj ali na mejo prinese 1000 točk; zunaj njega točke z razdaljo takoj padajo in odgovor je do 250 km delno pravilen. Pri črtah, točkah in jezerih igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
 
 ### Datoteke z vprašanji
 
@@ -197,7 +190,14 @@ src/db/seedQuestions/
     ...
 ```
 
-Novo vprašanje dodaš v datoteko svoje celine in kategorije, nato poženeš `npm run db:seed`.
+Za novo vprašanje v bazi poišči `natural_key` objekta. Pri istoimenskih rekah ali jezerih lahko ključ vsebuje tudi identifikator iz vira. V polje `naturalKey` prepiši **celoten ključ**, vključno s predpono in velikimi črkami:
+
+```sql
+SELECT natural_key FROM features WHERE kind = 'river' AND name = 'Danube';
+-- river:Danube
+```
+
+V datoteko celine in kategorije vnesi prosti ID, kategorijo, slovensko vprašanje in zanimivost ter ključ. Obstoječa Donava v `europe/rivers.ts` ima tako `id: 6001`, `prompt: "Poišči Donavo"` in `naturalKey: "river:Danube"`. Nato poženi `npm run db:seed`. Koordinate in številčni `feature_id` ne sodijo v datoteko vprašanj.
 
 Vprašanja v kategorijskih datotekah imajo tip `SeedQuestion` in nimajo polja `region`. Celino vsem vprašanjem v mapi doda `withRegion` iz `src/db/seedQuestions/types.ts`, zato je zapisana samo na enem mestu.
 
@@ -207,7 +207,7 @@ Nova celina:
 2. V mapi dodaj `index.ts`, ki kategorije združi: `export const asia = withRegion("asia", [...capitals, ...countries])`.
 3. Seznam dodaj v `src/db/seedQuestions/index.ts`: `[...europe, ...asia]`.
 
-Celine `europe`, `asia`, `africa`, `north_america`, `south_america` in `oceania` že obstajajo v enumu `question_region`. Za novo vrednost (npr. `antarctica`) jo dodaj v `src/db/schema.ts` in ustvari migracijo, glej [Sprememba sheme](#sprememba-sheme).
+Celine `europe`, `asia`, `africa`, `north_america`, `south_america` in `oceania` že obstajajo v enumu `question_region`. Novo vrednost (npr. `antarctica`) dodaj v `src/db/schema.ts` in zaženi `npm run db:push`.
 
 ### ID-ji vprašanj
 
@@ -232,16 +232,12 @@ Celine so vrednosti enuma `question_region`. Nova vrednost dobi naslednjo prosto
 | --- | --- |
 | `capitals` | 1 |
 | `countries` | 2 |
-| `cities` | 3 (neaktivna) |
-| `landforms` | 4 |
-| `seas` | 5 |
-| `islands` | 6 (neaktivna) |
-| `lakes` | 7 |
-| `rivers` | 8 |
-| `basins` | 9 (neaktivna) |
-| `guess_country` | 10 (neaktivna) |
+| `landforms` | 3 |
+| `seas` | 4 |
+| `lakes` | 5 |
+| `rivers` | 6 |
 
-Primeri: Alpe (Evropa, relief) imajo ID `4001`, Himalaja (Azija, relief) bi imela `104001`, Nil (Afrika, reke) pa `208001`.
+Primeri: Alpe (Evropa, relief) imajo ID `3001`, Himalaja (Azija, relief) bi imela `103001`, Nil (Afrika, reke) pa `206001`.
 
 - Vsaka kombinacija celine in kategorije ima svoj razpon, zato dva avtorja ne moreta izbrati istega ID-ja.
 - ID celino samo nakazuje. Koda naj jo bere iz stolpca `region`, ne iz ID-ja.
@@ -253,7 +249,7 @@ Strežnik vodi celotno igro: izbere države, preverja odgovore, šteje zadetke i
 
 | Tabela | Kaj hrani |
 | --- | --- |
-| `guess_countries` | Države za ugibanje: `name`, sprejeta druga imena `aliases` in imena v zemljevidu `map_countries`. Seznam je v `src/db/seedGuessCountries.ts` |
+| `guess_countries` | Države za ugibanje: `name`, sprejeta druga imena `aliases` in povezava `feature_id` na državo v `features`. Seznam je v `src/db/seedGuessCountries.ts` |
 | `country_guess_games` | Ena igra: začetek, konec in čas pavz |
 | `country_guess_rounds` | Države posamezne igre po vrsti, njihov status (`pending`, `correct`, `skipped`) in zadnji odgovor |
 
@@ -267,4 +263,4 @@ Ta ukaz v korenu repozitorija ustavi bazo in **izbriše vse podatke**:
 docker compose down -v
 ```
 
-Po tem bazo znova zaženeš in izvedeš migracije, kot je opisano zgoraj.
+Po tem bazo znova zaženeš ter izvedeš `db:push` in `db:seed`, kot je opisano zgoraj.

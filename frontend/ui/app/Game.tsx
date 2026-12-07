@@ -27,8 +27,8 @@ import type {
   LeaderboardEntry as ComponentLeaderboardEntry,
   ResultSummaryContent,
 } from '@meridiani/components';
-import { getBundledMapGeoData } from '@/api/apiGeoService';
-import { QuestionType } from '@/api/types';
+import { getMapGeoData } from '@/api/apiGeoService';
+import { QuestionType, type MapGeoData } from '@/api/types';
 import {
   checkCountryGuess,
   createCountryGuessGame,
@@ -36,10 +36,9 @@ import {
   pauseCountryGuessGame,
   resumeCountryGuessGame,
   skipCountry,
-} from '@/service/countryGuessService';
-import { getMapGeoData } from '@/service/geoService';
-import { checkQuestionAnswer, getLeaderboard, getQuestionsForType, saveGameResult } from '@/service/questionsService';
-import { formatCoordinates, formatPlaceName, formatTime, gameText } from './gameText';
+} from '@/api/apiCountryGuessService';
+import { checkQuestionAnswer, getLeaderboard, getQuestionsForType, saveGameResult } from '@/api/apiQuestionsService';
+import { formatPlaceName, formatTime, gameText } from './gameText';
 import { GAME_MODES, type GameMode, type GamePhase, type QuestionResult, useGame } from './useGame';
 import { useAuth } from './useAuth';
 import AccountControls from './AccountControls';
@@ -88,13 +87,11 @@ function Game() {
   const auth = useAuth();
   const currentPlayer = auth.user?.username ?? gameText.playerName;
   const mapRef = useRef<EuropeMapRefHandle>(null);
-  const gameStateRef = useRef(game.phase);
   const selectedMarker = useRef<Marker | null>(null);
   const checkingAnswer = useRef(false);
   const modeRequestId = useRef(0);
   const answerRequestId = useRef(0);
-  const [geojson, setGeojson] = useState(getBundledMapGeoData);
-  const [mapDataVersion, setMapDataVersion] = useState(0);
+  const [geojson, setGeojson] = useState<MapGeoData | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -132,18 +129,14 @@ function Game() {
   const isCountryGuess = game.activeMode?.kind === 'countryGuess';
   const isCountriesMode = game.activeMode?.kind === 'map' && game.activeMode.type === QuestionType.COUNTRIES;
   const isCountryGuessRunning = isCountryGuess && game.phase === 'started';
-  const highlightedCountries =
-    (isCountryGuessRunning || (isCountryGuess && isPaused)) && currentQuestion && 'mapCountries' in currentQuestion
-      ? currentQuestion.mapCountries
+  const highlightedCountry =
+    (isCountryGuessRunning || (isCountryGuess && isPaused)) && currentQuestion && 'mapName' in currentQuestion
+      ? currentQuestion.mapName
       : null;
   const lastResult = game.questionResults[game.questionResults.length - 1];
   const notices = [mapError, activeLeaderboardError, game.error].filter(
     (notice): notice is string => notice !== null,
   );
-
-  useEffect(() => {
-    gameStateRef.current = game.phase;
-  }, [game.phase]);
 
   const clearMap = () => {
     selectedMarker.current = null;
@@ -257,58 +250,30 @@ function Game() {
         questionId: currentQuestion.id,
         answer: game.selectedCoordinates,
       });
-    if (requestId !== answerRequestId.current) return;
+      if (requestId !== answerRequestId.current) return;
 
-  const correctLocation = new MapLngLat(
-    result.correctAnswer.lng,
-    result.correctAnswer.lat,
-  );
+      const [lng, lat] = result.labelPoint.coordinates;
+      const correctLocation = new MapLngLat(lng, lat);
+      mapRef.current?.showAnswerGeometry(result.correctAnswer);
 
-  const guessedLocation = selectedMarker.current?.getLngLat();
-
-  if (guessedLocation) {
-    mapRef.current?.addDottedLine(guessedLocation, correctLocation);
-  }
-
-  mapRef.current?.showAnswerLocation(correctLocation);
-  mapRef.current?.addAnswerMarker(correctLocation);
-
-  const distance = result.distanceKm;
-
-  const distanceLabel =
-    distance < 1
-      ? `${Math.round(distance * 1000)} m`
-      : `${Math.round(distance)} km`;
-
-  const locationName =
-    currentQuestion.locationName ??
-    currentQuestion.prompt.replace(/^Poišči\s+/i, '').trim();
-
-  mapRef.current?.addAnswerPopup(
-    correctLocation,
-    locationName,
-    currentQuestion.fact,
-    distanceLabel,
-    result.correctness === 'yes'
-      ? 'good'
-      : result.correctness === 'partially'
-        ? 'medium'
-        : 'far',
-  );
+      const distance = result.distanceKm;
+      const distanceLabel = distance < 1 ? `${Math.round(distance * 1000)} m` : `${Math.round(distance)} km`;
+      const locationName = currentQuestion.locationName ?? currentQuestion.prompt.replace(/^Poišči\s+/i, '').trim();
+      mapRef.current?.addAnswerPopup(
+        correctLocation,
+        locationName,
+        currentQuestion.fact,
+        distanceLabel,
+        result.correctness === 'yes' ? 'good' : result.correctness === 'partially' ? 'medium' : 'far',
+      );
 
       const answerFeedback: QuestionFeedback =
         result.correctness === 'yes' ? 'correct' : result.correctness === 'partially' ? 'close' : 'incorrect';
-      const feedbackMessage =
-        result.correctness === 'yes'
-          ? gameText.feedback.correct
-          : result.correctness === 'partially'
-            ? gameText.feedback.partiallyCorrect
-            : gameText.feedback.correctLocation(formatCoordinates(result.correctAnswer));
 
       const questionResult: QuestionResult = {
         prompt: currentQuestion.prompt,
         submittedAnswer: answer,
-        correctAnswer: formatCoordinates(result.correctAnswer),
+        correctAnswer: locationName,
         isCorrect: result.correctness === 'yes',
         pointsEarned: result.points,
         quality:
@@ -516,23 +481,20 @@ function Game() {
   }, [isCountryGuessRunning, dispatch]);
 
   useEffect(() => {
-    mapRef.current?.highlightCountries(highlightedCountries);
-  }, [highlightedCountries]);
+    mapRef.current?.highlightCountry(highlightedCountry);
+  }, [highlightedCountry]);
 
   useEffect(() => {
     const controller = new AbortController();
     void getMapGeoData(controller.signal)
       .then((mapData) => {
-        if (gameStateRef.current !== 'ready') {
-          return;
+        if (!controller.signal.aborted) {
+          setGeojson(mapData);
         }
-        setIsMapLoaded(false);
-        setGeojson(mapData);
-        setMapDataVersion((version) => version + 1);
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setMapError(gameText.errors.mapApiFallback(errorMessage(error)));
+          setMapError(gameText.errors.loadMap(errorMessage(error)));
         }
       });
 
@@ -579,17 +541,17 @@ function Game() {
   return (
     <main className={styles.shell}>
       <div className={styles.map}>
-        <EuropeMap
-          key={mapDataVersion}
-          ref={mapRef}
-          geojson={geojson}
-          // Dokler igra nima izbire regije, je obarvana samo Evropa
-          region="europe"
-          display={display}
-          style={{ width: '100vw', height: '100vh' }}
-          onClick={selectMapLocation}
-          onLoaded={() => setIsMapLoaded(true)}
-        />
+        {geojson && (
+          <EuropeMap
+            ref={mapRef}
+            geojson={geojson}
+            region="europe"
+            display={display}
+            style={{ width: '100vw', height: '100vh' }}
+            onClick={selectMapLocation}
+            onLoaded={() => setIsMapLoaded(true)}
+          />
+        )}
       </div>
       {gameState !== 'started' && (
         <Overlay blur className={styles.mapBlurOverlay}>
@@ -603,7 +565,7 @@ function Game() {
                   start();
                 }}
               />
-              {!isMapLoaded && (
+              {!isMapLoaded && !mapError && (
                 <LoadingSpinner
                   className={styles.startSpinner}
                   role="status"

@@ -9,12 +9,15 @@
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "start": "tsx src/server.ts",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate",
+    "predb:push": "tsx src/db/enablePostgis.ts",
+    "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "db:check": "tsx src/db/check.ts",
     "db:seed": "tsx src/db/seed.ts",
     "geo:build": "node scripts/build-geo.mjs",
+    "geo:build:seas": "python3 scripts/build-seas.py",
+    "geo:build:relief": "python3 scripts/build-relief.py",
+    "geo:build:water": "python3 scripts/build-water.py",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -33,7 +36,6 @@
     "@types/node": "^26.6.6",
     "@types/pg": "^8.23.1",
     "drizzle-kit": "^0.31.11",
-    "mapshaper": "^0.8.17",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

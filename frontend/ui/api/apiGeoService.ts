@@ -1,6 +1,4 @@
-import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
-// Kopija backend/src/data/world.display.geo.json, ustvari jo npm run geo:build v backendu
-import worldGeoData from './world.geo.json';
+import type { Feature, GeoJsonProperties, Geometry, Position } from 'geojson';
 import { requestJson } from './api';
 import type { MapGeoData } from './types';
 
@@ -21,7 +19,7 @@ const isRingArray = (value: unknown): value is Position[][] =>
 const isMultiPolygonCoordinates = (value: unknown): value is Position[][][] =>
   Array.isArray(value) && value.every(isRingArray);
 
-const isGeometry = (value: unknown): value is Geometry => {
+export const isGeometry = (value: unknown): value is Geometry => {
   if (!isRecord(value) || typeof value.type !== 'string') {
     return false;
   }
@@ -70,9 +68,7 @@ const parseMapGeoData = (value: unknown): MapGeoData => {
   return value;
 };
 
-export const getBundledMapGeoData = (): MapGeoData => worldGeoData as FeatureCollection;
-
 export const getMapGeoData = async (signal?: AbortSignal): Promise<MapGeoData> => {
-  const data = await requestJson('/geojson', { signal });
+  const data = await requestJson('/geojson?v=2', { signal });
   return parseMapGeoData(data);
 };

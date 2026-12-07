@@ -1,57 +1,46 @@
-import { isInsideCountry, nearestCountryBoundaryDistance } from "./countryShapes.js";
+import { eq, sql } from "drizzle-orm";
+import { db } from "./db/index.js";
+import { features, questions } from "./db/schema.js";
 
 export interface LngLat {
   lng: number;
   lat: number;
 }
 
-export type Correctness = "yes" | "partially" | "no";
-export const MAX_POINTS = 1000;
+export async function scoreAnswer(questionId: number, answer: LngLat) {
+  const click = sql`ST_SetSRID(ST_MakePoint(${answer.lng}, ${answer.lat}), 4326)`;
+  const [feature] = await db.select({
+    kind: features.kind,
+    name: features.name,
+    correctAnswer: sql`ST_AsGeoJSON(${features.geomDisplay})::json`,
+    // Mesto oznake na prikazani obliki. Za točkovanje vedno uporabimo nepoenostavljeno geometrijo.
+    labelPoint: sql`ST_AsGeoJSON(ST_ClosestPoint(${features.geomDisplay}, ${click}))::json`,
+    meters: sql<number>`ST_Distance(${features.geom}::geography, ${click}::geography)`,
+    inside: sql<boolean>`ST_Covers(${features.geom}, ${click})`,
+    isArea: sql<boolean>`ST_Dimension(${features.geom}) = 2`,
+  }).from(questions)
+    .innerJoin(features, eq(questions.featureId, features.id))
+    .where(eq(questions.id, questionId));
+  if (!feature) return null;
 
-const distanceInKilometers = (first: LngLat, second: LngLat) => {
-  const radians = (degrees: number) => (degrees * Math.PI) / 180;
-  const latitudeDifference = radians(second.lat - first.lat);
-  const longitudeDifference = radians(second.lng - first.lng);
-  const haversine =
-    Math.sin(latitudeDifference / 2) ** 2 +
-    Math.cos(radians(first.lat)) *
-      Math.cos(radians(second.lat)) *
-      Math.sin(longitudeDifference / 2) ** 2;
-
-  return 6371 * 2 * Math.atan2(Math.sqrt(haversine), Math.sqrt(1 - haversine));
-};
-
-export const pointsForDistance = (distanceKm: number) =>
-  distanceKm <= 25
-    ? MAX_POINTS
-    : Math.round(MAX_POINTS * Math.exp(-(distanceKm - 25) / 600));
-
-const correctnessForDistance = (distanceKm: number): Correctness =>
-  distanceKm <= 50 ? "yes" : distanceKm <= 250 ? "partially" : "no";
-
-const resultForDistance = (distanceKm: number) => ({
-  distanceKm,
-  correctness: correctnessForDistance(distanceKm),
-  points: pointsForDistance(distanceKm),
-});
-
-export const scoreAnswer = (answer: LngLat, correctAnswer: LngLat) =>
-  resultForDistance(distanceInKilometers(answer, correctAnswer));
-
-// Dovoljena razdalja do meje v km za države, manjše od piksla na zemljevidu
-const SMALL_COUNTRY_TOLERANCE_KM: Record<string, number> = { Vatican: 1 };
-
-export const scoreCountryAnswer = (answer: LngLat, _correctAnswer: LngLat, country: string) => {
-  if (isInsideCountry(answer, country)) {
-    return { distanceKm: 0, correctness: "yes" as const, points: 1 };
+  const { kind, meters, inside, isArea, ...feedback } = feature;
+  const distanceKm = meters / 1000;
+  if (kind === "country") {
+    const correct = inside || (feature.name === "Vatican" && meters <= 1000);
+    return { ...feedback, distanceKm: correct ? 0 : distanceKm, correctness: correct ? "yes" : "no", points: correct ? 1 : 0 };
   }
-
-  const distanceKm = nearestCountryBoundaryDistance(answer, country);
-  const toleranceKm = SMALL_COUNTRY_TOLERANCE_KM[country];
-  if (toleranceKm !== undefined && distanceKm <= toleranceKm) {
-    return { distanceKm: 0, correctness: "yes" as const, points: 1 };
+  if ((kind === "sea" || kind === "landform") && isArea) {
+    return {
+      ...feedback,
+      distanceKm: inside ? 0 : distanceKm,
+      correctness: inside ? "yes" : meters <= 250_000 ? "partially" : "no",
+      points: inside ? 1000 : Math.min(999, Math.round(1000 * Math.exp(-meters / 600_000))),
+    };
   }
-
-  // Klik zunaj države je vedno napačen, ne glede na razdaljo do meje
-  return { distanceKm, correctness: "no" as const, points: 0 };
-};
+  return {
+    ...feedback,
+    distanceKm,
+    correctness: meters <= 50_000 ? "yes" : meters <= 250_000 ? "partially" : "no",
+    points: meters <= 25_000 ? 1000 : Math.round(1000 * Math.exp(-(meters - 25_000) / 600_000)),
+  };
+}
