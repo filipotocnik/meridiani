@@ -42,7 +42,6 @@ export interface LeaderboardEntry {
 export interface Question {
   id: number;
   prompt: string;
-  hint: string;
   fact: string;
   locationName?: string;
 }

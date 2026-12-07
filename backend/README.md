@@ -167,7 +167,6 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `category` | enum | Razdelek iz dokumenta z vprašanji, glej spodaj |
 | `region` | enum | Celina (`question_region`), nastavi jo `index.ts` mape celine z `withRegion` |
 | `prompt` | text | Besedilo vprašanja |
-| `hint` | text | Namig, lahko je prazen |
 | `fact` | text | Zanimivost, prikazana po odgovoru |
 | `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 

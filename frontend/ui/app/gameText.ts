@@ -150,7 +150,7 @@ export const gameText = {
       },
       {
         title: 'Poišči odgovor.',
-        description: 'Preberi vprašanje in namig, nato na zemljevidu izberi kraj.',
+        description: 'Preberi vprašanje in na zemljevidu izberi kraj.',
       },
       {
         title: 'Oddaj odgovor in zbiraj točke.',

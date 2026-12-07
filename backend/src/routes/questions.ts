@@ -45,7 +45,6 @@ questionsRouter.get("/", async (req, res) => {
     .select({
       id: questions.id,
       prompt: questions.prompt,
-      hint: questions.hint,
       fact: questions.fact,
     })
     .from(questions)

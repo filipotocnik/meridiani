@@ -32,7 +32,6 @@ try {
           category: sql`excluded.category`,
           region: sql`excluded.region`,
           prompt: sql`excluded.prompt`,
-          hint: sql`excluded.hint`,
           fact: sql`excluded.fact`,
           featureId: sql`excluded.feature_id`,
         },

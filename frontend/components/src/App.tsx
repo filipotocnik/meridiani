@@ -24,7 +24,7 @@ import PlayerScore from './components/PlayerScore';
 import QuestionPanel, { type QuestionFeedback } from './components/QuestionPanel';
 import ResultSummary, { type ResultSummaryContent } from './components/ResultSummary';
 import styles from './App.module.css';
-import {setWorkerUrl} from 'maplibre-gl';
+import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 setWorkerUrl(workerUrl);
 
@@ -45,13 +45,11 @@ const FLOATING_POSITIONS: FloatingPanelPosition[] = ['top-left', 'top-right', 'b
 const QUESTION_DEMOS = [
   {
     prompt: 'Which country is home to Paris?',
-    hint: 'Choose a country, then submit your answer.',
     options: ['France', 'Italy', 'Spain'],
     answer: 'France',
   },
   {
     prompt: 'Which country is home to Rome?',
-    hint: 'Choose a country, then submit your answer.',
     options: ['Greece', 'Italy', 'Portugal'],
     answer: 'Italy',
   },
@@ -712,7 +710,7 @@ const App = () => {
           onClick={() => setIsModalOpen(false)}
           aria-label="Close dialog"
         >
-          ×
+          x
         </button>
         <span className={styles.modalIcon}>✦</span>
         <p className={styles.eyebrow}>A REUSABLE DIALOG</p>
@@ -759,7 +757,7 @@ const App = () => {
         description="A quick guide keeps the rules close and the adventure moving."
         steps={[
           { title: 'Choose a challenge.', description: 'Pick a mode that matches your curiosity.' },
-          { title: 'Find the answer.', description: 'Use the map and hints to explore each question.' },
+          { title: 'Find the answer.', description: 'Use the map to explore each question.' },
           { title: 'Collect your points.', description: 'Submit your answer and see how you did.' },
         ]}
       />

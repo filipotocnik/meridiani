@@ -80,7 +80,6 @@ export const questions = pgTable("questions", {
   category: questionCategory("category").notNull(),
   region: questionRegion("region").notNull(),
   prompt: text("prompt").notNull(),
-  hint: text("hint").notNull(),
   fact: text("fact").notNull(),
   featureId: integer("feature_id").notNull().references(() => features.id),
 });

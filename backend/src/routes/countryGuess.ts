@@ -146,7 +146,6 @@ countryGuessRouter.post("/games", async (req, res) => {
       questions: countries.map(({ id, mapName }) => ({
         id,
         prompt: "Katera država je označena?",
-        hint: "",
         fact: "",
         mapCountries: mapParts[mapName] ?? [mapName],
       })),
