@@ -8,7 +8,7 @@ import { features } from "./schema.js";
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 const layers = {
   country: "countries.geojson", capital: "capitals.geojson", river: "rivers.geojson",
-  lake: "lakes.geojson", sea: "seas.geojson.gz",
+  lake: "lakes.geojson", sea: "seas.geojson.gz", landform: "landforms.geojson.gz",
 };
 // Stopinje v EPSG:4326; polna geometrija ostane za točkovanje.
 const displayTolerance = 0.02;
@@ -24,15 +24,17 @@ export async function importFeatures(tx: Transaction) {
       throw new Error(`Manjkajo objekti v ${file}`);
     }
     for (const feature of data.features) keys.add(feature.properties.naturalKey);
-    // Najprej popravimo neveljavne izvorne poligone in odvržemo morebitne ostanke brez površine.
-    // Isti naturalKey poveže vse odseke reke, dele jezera ali obrise države.
+    const prepared = kind === "sea" || kind === "landform";
+    const tolerance = prepared
+      ? sql`LEAST(${displayTolerance}, GREATEST(ST_XMax(geom)-ST_XMin(geom), ST_YMax(geom)-ST_YMin(geom)) / 1000)`
+      : sql`${displayTolerance}`;
     await tx.execute(sql`
       WITH parts AS (
         SELECT (item->'properties')::jsonb AS properties,
                ST_GeomFromGeoJSON(item->'geometry') AS geom, part
         FROM json_array_elements(${JSON.stringify(data.features)}::json) WITH ORDINALITY AS f(item, part)
-      ), merged AS MATERIALIZED (${kind === "sea" ? sql`
-        -- Morske oblike so že sestavljene in preverjene v build-seas.py.
+      ), merged AS MATERIALIZED (${prepared ? sql`
+        -- Morske in reliefne oblike so že sestavljene v pripravljalnih skriptih.
         SELECT properties->>'naturalKey' AS natural_key, properties AS props, geom FROM parts
       ` : sql`
         SELECT properties->>'naturalKey' AS natural_key,
@@ -43,10 +45,8 @@ export async function importFeatures(tx: Transaction) {
         FROM parts
         GROUP BY properties->>'naturalKey'
       `}), simplified AS MATERIALIZED (
-        SELECT *, ${kind === "sea" ? sql`
-          -- Pri morjih ni treba prikazati vseh otočkov. Ozki prelivi potrebujejo natančnejši obris.
-          ST_Simplify(geom, LEAST(${displayTolerance}, GREATEST(ST_XMax(geom)-ST_XMin(geom), ST_YMax(geom)-ST_YMin(geom)) / 1000))
-        ` : sql`ST_SimplifyPreserveTopology(geom, ${displayTolerance})`} AS display FROM merged
+        SELECT *, ${kind === "sea" ? sql`ST_Simplify(geom, ${tolerance})`
+        : sql`ST_SimplifyPreserveTopology(geom, ${tolerance})`} AS display FROM merged
       ), incoming AS MATERIALIZED (
         SELECT natural_key, props->>'name' AS name, props - 'name' - 'naturalKey' - 'source' AS properties,
                COALESCE(props->>'source', 'natural_earth') AS source, geom,

@@ -309,7 +309,10 @@ const createMap = (
 
     map.addSource('answer', {
       type: 'geojson', data: EMPTY_ANSWER,
-      attribution: 'Morja: prirejeno po <a href="https://doi.org/10.14284/323">VLIZ, IHO v3 (2018)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
+      attribution: 'Prirejeno po <a href="https://doi.org/10.14284/323">VLIZ, IHO v3</a>, '
+        + '<a href="https://doi.org/10.48601/earthenv-t9k2-1407">GMBA v2</a> (<a href="https://doi.org/10.1038/s41597-022-01256-y">Snethlage idr., 2022</a>) '
+        + 'in <a href="https://podatki.gov.si/dataset/register-prostorskih-enot">GURS, RPE</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); '
+        + '<a href="https://github.com/fraxen/tectonicplates">PB2002, Bird / Nordpil</a> (<a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a>)',
     });
     map.addLayer({
       id: 'answer-fill', type: 'fill', source: 'answer',

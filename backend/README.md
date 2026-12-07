@@ -65,7 +65,7 @@ Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z
 
 ### Tabela `features`
 
-Morja imajo ločen pripravljeni sloj. [Viri geometrij](src/data/SOURCES.md) navajajo licence, izbor območij ter postopek za obnovo.
+Morja in relief imata vsak svoj pripravljeni sloj. [Viri geometrij](src/data/SOURCES.md) navajajo licence, izbor območij ter postopek za obnovo.
 
 | Stolpec | Tip | Namen |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ Morja imajo ločen pripravljeni sloj. [Viri geometrij](src/data/SOURCES.md) nava
 | `geom` | geometry(Geometry, 4326) | Celotna geometrija za točkovanje na strežniku; prostorski indeks GiST |
 | `geom_display` | geometry(Geometry, 4326) | Edina geometrija objekta, ki jo API pošlje brskalniku. Toleranca poenostavitve je največ 0,02°, pri ozkih prelivih manjša; pri točkah je geometrija enaka `geom` |
 | `properties` | jsonb | Lastnosti iz vira, npr. kodi ISO in regije države |
-| `source` | text | `natural_earth`, `marine_regions`, `school_map` ali `placeholder` |
+| `source` | text | Vir objekta, npr. `gmba` za gorstva ali `gurs_rpe` za Slovensko Istro; podrobnosti so v `properties` in seznamu virov |
 
 Geometriji lahko primerjaš v SQL:
 
@@ -140,6 +140,7 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm start` | Zažene API brez samodejnega nalaganja |
 | `npm run geo:build` | Iz virov pripravi štiri datoteke GeoJSON za uvoz |
 | `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi geometrije za kategorijo `seas` |
+| `npm run geo:build:relief` | Pripravi izbrana območja za kategorijo `landforms` |
 | `npm run db:seed` | Uvozi objekte, vprašanja in države za ugibanje ter jih poveže po ključih |
 | `npm run db:push` | Omogoči PostGIS in uskladi bazo s shemo iz `src/db/schema.ts` |
 | `npm run db:studio` | Odpre Drizzle Studio, pregledovalnik baze v brskalniku |
@@ -168,11 +169,11 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `fact` | text | Zanimivost, prikazana po odgovoru |
 | `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 
-167 vprašanj je razdeljenih med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
+184 vprašanj je razdeljenih med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
 
-Države, morja in jezera imajo poligone, reke in Severnoatlantski tok črte, glavna mesta pa točke. Izjeme so Soča, Ljubljanica, Blejsko in Cerkniško jezero: tako kot relief uporabljajo približne točke iz `src/db/placeholderPoints.ts`.
+Države, morja, relief in jezera imajo poligone, reke in Severnoatlantski tok črte, glavna mesta in vulkanski vrhovi pa točke. Soča, Ljubljanica, Blejsko in Cerkniško jezero še uporabljajo približne točke iz `src/db/placeholderPoints.ts`.
 
-PostGIS izračuna razdaljo do celotnega objekta. Pri državi je pravilen klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje) vreden eno točko. Pri morskem območju klik vanj ali na mejo prinese 1000 točk; zunaj njega točke z razdaljo takoj padajo in odgovor je do 250 km delno pravilen. Pri črtah, točkah in jezerih igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
+PostGIS izračuna razdaljo do celotnega objekta. Pri državi je pravilen klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje) vreden eno točko. Pri morskem ali reliefnem območju klik vanj ali na mejo prinese 1000 točk; zunaj njega točke z razdaljo takoj padajo in odgovor je do 250 km delno pravilen. Pri črtah, točkah in jezerih igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
 
 ### Datoteke z vprašanji
 

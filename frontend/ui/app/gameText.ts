@@ -23,7 +23,7 @@ export const gameText = {
     },
     landforms: {
       name: 'Relief',
-      description: 'Poišči gorstva, nižine, polotoke in vulkane Evrope.',
+      description: 'Poišči gorstva, nižine, polotoke in vulkane.',
       icon: '⛰️',
     },
     seas: {
