@@ -33,7 +33,7 @@ export const gameText = {
     },
     landforms: {
       name: 'Relief',
-      description: 'Poišči gorstva, nižine, polotoke in vulkane Evrope.',
+      description: 'Poišči gorstva, nižine, polotoke in vulkane.',
       icon: '⛰️',
     },
     seas: {
@@ -135,8 +135,8 @@ export const gameText = {
   },
   errors: {
     unknown: 'Prišlo je do napake. Poskusi znova.',
-    mapApiFallback: (error: string) =>
-      `Podatkov zemljevida ni bilo mogoče naložiti iz API-ja. Uporabljen bo priloženi zemljevid. ${error}`,
+    loadMap: (error: string) =>
+      `Zemljevida ni bilo mogoče naložiti. Osveži stran in poskusi znova. ${error}`,
     leaderboardUnavailable: (error: string) => `Lestvica trenutno ni na voljo. ${error}`,
     noQuestions: 'Za ta način igre še ni na voljo vprašanj.',
     loadQuestions: (error: string) => `Vprašanj ni bilo mogoče naložiti. ${error}`,
@@ -161,7 +161,7 @@ export const gameText = {
       },
       {
         title: 'Poišči odgovor.',
-        description: 'Preberi vprašanje in namig, nato na zemljevidu izberi kraj.',
+        description: 'Preberi vprašanje in na zemljevidu izberi kraj.',
       },
       {
         title: 'Oddaj odgovor in zbiraj točke.',

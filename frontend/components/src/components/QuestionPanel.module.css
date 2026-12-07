@@ -73,15 +73,10 @@
   font-weight: 800;
 }
 
-.hint,
 .answer,
 .fact {
   margin: 0.35rem 0 0;
   font-size: 0.8rem;
-}
-
-.hint {
-  color: var(--color-muted);
 }
 
 .answer {

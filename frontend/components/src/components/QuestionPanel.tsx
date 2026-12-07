@@ -6,7 +6,6 @@ export type QuestionFeedback = 'correct' | 'incorrect' | 'close';
 
 export type QuestionPanelQuestion = {
   prompt: ReactNode;
-  hint?: ReactNode;
 };
 
 export type QuestionPanelProps = {
@@ -32,7 +31,6 @@ const QuestionContent = ({ question, questionLabel, footer }: QuestionContentPro
   <div className={styles.content}>
     {questionLabel && <span className={styles.eyebrow}>{questionLabel}</span>}
     <h2 className={styles.question}>{question?.prompt}</h2>
-    {question?.hint && <p className={styles.hint}>{question.hint}</p>}
     {footer}
   </div>
 );
@@ -83,7 +81,7 @@ const QuestionPanel = ({
       <QuestionContent
         question={question}
         questionLabel={questionLabel}
-        footer={feedbackDetail && <p className={styles.hint}>{feedbackDetail}</p>}
+        footer={feedbackDetail && <p className={styles.fact}>{feedbackDetail}</p>}
       />
       {isAnswerSubmitted ? (
         onNext && <GameButton type="next" onClick={onNext} label={nextLabel} />

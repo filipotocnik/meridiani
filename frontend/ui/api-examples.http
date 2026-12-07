@@ -9,10 +9,9 @@ Accept: application/json
 # Expected response:
 # [
 #   {
-#     "id": 101,
-#     "prompt": "Which city is the capital of France?",
-#     "hint": "Look in northern France, near the Seine.",
-#     "fact": "Paris is home to the Eiffel Tower and the Louvre."
+#     "id": 1002,
+#     "prompt": "Poišči Pariz",
+#     "fact": "Glavno mesto Francije; leži ob reki Seni."
 #   }
 # ]
 
@@ -23,21 +22,21 @@ Accept: application/json
 # Authorization: Bearer {{accessToken}}
 
 {
-  "questionId": 101,
+  "questionId": 1002,
   "answer": {
-    "lng": 2.3522,
-    "lat": 48.8566
+    "lng": 2.352992,
+    "lat": 48.858092
   }
 }
 
 # Expected response:
 # {
-#   "correctAnswer": {
-#     "lng": 2.3522,
-#     "lat": 48.8566
-#   },
+#   "correctAnswer": { "type": "Point", "coordinates": [2.352992, 48.858092] },
+#   "labelPoint": { "type": "Point", "coordinates": [2.352992, 48.858092] },
+#   "name": "Paris",
 #   "correctness": "yes",
-#   "points": 10
+#   "points": 1000,
+#   "distanceKm": 0
 # }
 
 ### Get a leaderboard
@@ -88,9 +87,8 @@ Authorization: Bearer {{accessToken}}
 #     {
 #       "id": 36,
 #       "prompt": "Katera država je označena?",
-#       "hint": "",
 #       "fact": "",
-#       "mapCountries": ["Slovenia"]
+#       "mapName": "Slovenia"
 #     }
 #   ]
 # }

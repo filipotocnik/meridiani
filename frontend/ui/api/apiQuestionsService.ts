@@ -1,9 +1,9 @@
 import type { MapRegion } from '@meridiani/components';
 import { requestJson } from './api';
+import { isGeometry } from './apiGeoService';
 import type {
   CheckQuestionAnswer,
   LeaderboardEntry,
-  LngLat,
   Question,
   QuestionAnswerFeedback,
   QuestionType,
@@ -13,16 +13,6 @@ import type {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
-const isLngLat = (value: unknown): value is LngLat =>
-  isRecord(value) &&
-  typeof value.lng === 'number' &&
-  Number.isFinite(value.lng) &&
-  typeof value.lat === 'number' &&
-  Number.isFinite(value.lat);
-
-const isAnswerCountries = (value: unknown): value is string[] | null =>
-  value === null || (Array.isArray(value) && value.length > 0 && value.every((name) => typeof name === 'string'));
-
 const isCorrectness = (value: unknown): value is QuestionAnswerFeedback['correctness'] =>
   value === 'yes' || value === 'no' || value === 'partially';
 
@@ -31,7 +21,6 @@ const isQuestion = (value: unknown): value is Question =>
   typeof value.id === 'number' &&
   Number.isFinite(value.id) &&
   typeof value.prompt === 'string' &&
-  typeof value.hint === 'string' &&
   typeof value.fact === 'string' && 
   (typeof value.locationName === 'undefined' ||
   typeof value.locationName === 'string');
@@ -55,8 +44,9 @@ export const checkQuestionAnswer = async (
 
   if (
     !isRecord(data) ||
-    !isLngLat(data.correctAnswer) ||
-    !isAnswerCountries(data.answerCountries) ||
+    !isGeometry(data.correctAnswer) ||
+    !isGeometry(data.labelPoint) || data.labelPoint.type !== 'Point' ||
+    typeof data.name !== 'string' ||
     !isCorrectness(data.correctness) ||
     typeof data.points !== 'number' ||
     !Number.isFinite(data.points) ||
@@ -68,7 +58,8 @@ export const checkQuestionAnswer = async (
 
   return {
     correctAnswer: data.correctAnswer,
-    answerCountries: data.answerCountries,
+    labelPoint: data.labelPoint,
+    name: data.name,
     correctness: data.correctness,
     points: data.points,
     distanceKm: data.distanceKm,

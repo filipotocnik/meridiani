@@ -1,12 +1,14 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
-  doublePrecision,
+  customType,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
+  serial,
   text,
   timestamp,
   uniqueIndex,
@@ -38,14 +40,10 @@ export const users = pgTable(
 export const questionCategory = pgEnum("question_category", [
   "capitals",
   "countries",
-  "cities",
   "landforms",
   "seas",
-  "islands",
   "lakes",
   "rivers",
-  "basins",
-  "guess_country",
 ]);
 
 // Celina, ki ji vprašanje pripada; seed jo nastavi iz mape v src/db/seedQuestions
@@ -58,29 +56,39 @@ export const questionRegion = pgEnum("question_region", [
   "oceania",
 ]);
 
+export const featureKind = pgEnum("feature_kind", ["country", "capital", "river", "lake", "landform", "sea"]);
+
+// Drizzle ima vgrajen tip za točke. Za splošno geometrijo pretvorbo GeoJSON opravi PostGIS.
+const geometry = customType<{ data: string }>({
+  dataType: () => "geometry(Geometry,4326)",
+});
+
+export const features = pgTable("features", {
+  id: serial("id").primaryKey(),
+  kind: featureKind("kind").notNull(),
+  naturalKey: text("natural_key").notNull().unique(),
+  name: text("name").notNull(),
+  geom: geometry("geom").notNull(),
+  geomDisplay: geometry("geom_display").notNull(),
+  properties: jsonb("properties").$type<Record<string, unknown>>().notNull(),
+  source: text("source").notNull(),
+}, (t) => [index("features_geom_idx").using("gist", t.geom)]);
+
 export const questions = pgTable("questions", {
   // Brez samodejnega štetja, ker seed določi stalne številke vprašanj
   id: integer("id").primaryKey(),
   category: questionCategory("category").notNull(),
   region: questionRegion("region").notNull(),
   prompt: text("prompt").notNull(),
-  hint: text("hint").notNull(),
   fact: text("fact").notNull(),
-  // Besedilni odgovor, samo pri vprašanjih iz kategorije guess_country
-  answer: text("answer"),
-  // Pravilni odgovor, ki ga API razkrije šele po oddanem odgovoru
-  lng: doublePrecision("lng").notNull(),
-  lat: doublePrecision("lat").notNull(),
-  // Ime (properties.country) v src/data/world.geo.json, nastavljeno samo, ko je odgovor država
-  country: text("country"),
+  featureId: integer("feature_id").notNull().references(() => features.id),
 });
 
 export const guessCountries = pgTable("guess_countries", {
   // Brez samodejnega štetja, ker seed določi stalne številke držav
   id: integer("id").primaryKey(),
   name: text("name").notNull(),
-  // Imena v src/data/world.geo.json, nekatere države so tam razdeljene na več delov
-  mapCountries: text("map_countries").array().notNull(),
+  featureId: integer("feature_id").notNull().references(() => features.id),
   // Druga sprejeta imena poleg name
   aliases: text("aliases").array().notNull().default(sql`'{}'::text[]`),
 });

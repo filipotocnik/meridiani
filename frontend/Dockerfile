@@ -12,11 +12,7 @@ COPY . .
 
 # NEXT_PUBLIC_ vrednosti se ob gradnji zapečejo v kodo za brskalnik
 ARG NEXT_PUBLIC_API_URL=http://localhost:8080/api
-ARG NEXT_PUBLIC_USE_MOCK_QUESTIONS=false
-ARG NEXT_PUBLIC_USE_MOCK_GEO=true
 ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL \
-    NEXT_PUBLIC_USE_MOCK_QUESTIONS=$NEXT_PUBLIC_USE_MOCK_QUESTIONS \
-    NEXT_PUBLIC_USE_MOCK_GEO=$NEXT_PUBLIC_USE_MOCK_GEO \
     NEXT_OUTPUT=standalone
 
 # Zgradi najprej knjižnico komponent, nato aplikacijo

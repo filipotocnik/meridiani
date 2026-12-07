@@ -5,8 +5,7 @@ Učna igra iz geografije in zgodovine za 7., 8. in 9. razred osnovne šole. Uče
 | Mapa | Vsebina |
 | --- | --- |
 | `frontend` | Aplikacija (Next.js) in knjižnica komponent |
-| `backend` | API (Express) in baza (PostgreSQL z Drizzle) |
-| `mock` | Prvi prototip, ni del Dockerja |
+| `backend` | API (Express) in baza (PostgreSQL s PostGIS, Drizzle ORM) |
 
 ## Zagon z Dockerjem
 
@@ -16,7 +15,7 @@ Potrebuješ samo Docker Desktop. V korenu repozitorija zaženi:
 docker compose up --build -d
 ```
 
-Prvi zagon traja nekaj minut, ker se gradita sliki. Ukaz se konča, ko sta baza in API pripravljena. Backend ob vsakem zagonu sam izvede migracije in napolni vprašanja, datotek `.env` ni treba ustvarjati.
+Prvi zagon traja nekaj minut, ker se gradita sliki. Ukaz se konča, ko sta baza in API pripravljena. Backend ob vsakem zagonu omogoči PostGIS, uskladi shemo z `db:push` in napolni vprašanja. Datotek `.env` ni treba ustvarjati.
 
 | Storitev | Naslov |
 | --- | --- |
