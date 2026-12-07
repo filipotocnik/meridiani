@@ -124,8 +124,8 @@ export const gameText = {
   },
   errors: {
     unknown: 'Prišlo je do napake. Poskusi znova.',
-    mapApiFallback: (error: string) =>
-      `Podatkov zemljevida ni bilo mogoče naložiti iz API-ja. Uporabljen bo priloženi zemljevid. ${error}`,
+    loadMap: (error: string) =>
+      `Zemljevida ni bilo mogoče naložiti. Osveži stran in poskusi znova. ${error}`,
     leaderboardUnavailable: (error: string) => `Lestvica trenutno ni na voljo. ${error}`,
     noQuestions: 'Za ta način igre še ni na voljo vprašanj.',
     loadQuestions: (error: string) => `Vprašanj ni bilo mogoče naložiti. ${error}`,

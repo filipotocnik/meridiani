@@ -1,4 +1,4 @@
-// Iz obrisov držav Natural Earth (datasets/geo-countries) pripravi datoteke za backend in frontend.
+// Iz obrisov držav Natural Earth (datasets/geo-countries) pripravi datoteki za točkovanje in prikaz.
 // Zaženi z: npm run geo:build
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -20,9 +20,8 @@ const REGION_IDS = ["europe", "asia", "africa", "north_america", "south_america"
 const outputs = [
   // Za točkovanje v countryShapes.ts: vse točke vira
   { path: new URL("src/data/world.geo.json", backendDir), simplify: null },
-  // Za prikaz na zemljevidu: vrne ga /api/geojson, frontend ima kopijo za rezervni prikaz in mock način
+  // Za prikaz na zemljevidu: vrne ga /api/geojson
   { path: new URL("src/data/world.display.geo.json", backendDir), simplify: "20%" },
-  { path: new URL("../frontend/ui/api/world.geo.json", backendDir), simplify: "20%" },
 ];
 
 const sha256 = (text) => createHash("sha256").update(text).digest("hex");

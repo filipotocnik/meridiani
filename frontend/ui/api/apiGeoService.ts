@@ -1,6 +1,4 @@
-import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
-// Kopija backend/src/data/world.display.geo.json, ustvari jo npm run geo:build v backendu
-import worldGeoData from './world.geo.json';
+import type { Feature, GeoJsonProperties, Geometry, Position } from 'geojson';
 import { requestJson } from './api';
 import type { MapGeoData } from './types';
 
@@ -69,8 +67,6 @@ const parseMapGeoData = (value: unknown): MapGeoData => {
   }
   return value;
 };
-
-export const getBundledMapGeoData = (): MapGeoData => worldGeoData as FeatureCollection;
 
 export const getMapGeoData = async (signal?: AbortSignal): Promise<MapGeoData> => {
   const data = await requestJson('/geojson', { signal });

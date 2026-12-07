@@ -27,8 +27,8 @@ import type {
   LeaderboardEntry as ComponentLeaderboardEntry,
   ResultSummaryContent,
 } from '@meridiani/components';
-import { getBundledMapGeoData } from '@/api/apiGeoService';
-import { QuestionType } from '@/api/types';
+import { getMapGeoData } from '@/api/apiGeoService';
+import { QuestionType, type MapGeoData } from '@/api/types';
 import {
   checkCountryGuess,
   createCountryGuessGame,
@@ -36,9 +36,8 @@ import {
   pauseCountryGuessGame,
   resumeCountryGuessGame,
   skipCountry,
-} from '@/service/countryGuessService';
-import { getMapGeoData } from '@/service/geoService';
-import { checkQuestionAnswer, getLeaderboard, getQuestionsForType, saveGameResult } from '@/service/questionsService';
+} from '@/api/apiCountryGuessService';
+import { checkQuestionAnswer, getLeaderboard, getQuestionsForType, saveGameResult } from '@/api/apiQuestionsService';
 import { formatCoordinates, formatPlaceName, formatTime, gameText } from './gameText';
 import { GAME_MODES, type GameMode, type GamePhase, type QuestionResult, useGame } from './useGame';
 import { useAuth } from './useAuth';
@@ -88,13 +87,11 @@ function Game() {
   const auth = useAuth();
   const currentPlayer = auth.user?.username ?? gameText.playerName;
   const mapRef = useRef<EuropeMapRefHandle>(null);
-  const gameStateRef = useRef(game.phase);
   const selectedMarker = useRef<Marker | null>(null);
   const checkingAnswer = useRef(false);
   const modeRequestId = useRef(0);
   const answerRequestId = useRef(0);
-  const [geojson, setGeojson] = useState(getBundledMapGeoData);
-  const [mapDataVersion, setMapDataVersion] = useState(0);
+  const [geojson, setGeojson] = useState<MapGeoData | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -140,10 +137,6 @@ function Game() {
   const notices = [mapError, activeLeaderboardError, game.error].filter(
     (notice): notice is string => notice !== null,
   );
-
-  useEffect(() => {
-    gameStateRef.current = game.phase;
-  }, [game.phase]);
 
   const clearMap = () => {
     selectedMarker.current = null;
@@ -523,16 +516,13 @@ function Game() {
     const controller = new AbortController();
     void getMapGeoData(controller.signal)
       .then((mapData) => {
-        if (gameStateRef.current !== 'ready') {
-          return;
+        if (!controller.signal.aborted) {
+          setGeojson(mapData);
         }
-        setIsMapLoaded(false);
-        setGeojson(mapData);
-        setMapDataVersion((version) => version + 1);
       })
       .catch((error: unknown) => {
         if (!controller.signal.aborted) {
-          setMapError(gameText.errors.mapApiFallback(errorMessage(error)));
+          setMapError(gameText.errors.loadMap(errorMessage(error)));
         }
       });
 
@@ -579,17 +569,17 @@ function Game() {
   return (
     <main className={styles.shell}>
       <div className={styles.map}>
-        <EuropeMap
-          key={mapDataVersion}
-          ref={mapRef}
-          geojson={geojson}
-          // Dokler igra nima izbire regije, je obarvana samo Evropa
-          region="europe"
-          display={display}
-          style={{ width: '100vw', height: '100vh' }}
-          onClick={selectMapLocation}
-          onLoaded={() => setIsMapLoaded(true)}
-        />
+        {geojson && (
+          <EuropeMap
+            ref={mapRef}
+            geojson={geojson}
+            region="europe"
+            display={display}
+            style={{ width: '100vw', height: '100vh' }}
+            onClick={selectMapLocation}
+            onLoaded={() => setIsMapLoaded(true)}
+          />
+        )}
       </div>
       {gameState !== 'started' && (
         <Overlay blur className={styles.mapBlurOverlay}>
@@ -603,7 +593,7 @@ function Game() {
                   start();
                 }}
               />
-              {!isMapLoaded && (
+              {!isMapLoaded && !mapError && (
                 <LoadingSpinner
                   className={styles.startSpinner}
                   role="status"

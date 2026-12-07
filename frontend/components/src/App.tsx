@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FeatureCollection, GeoJsonProperties, Geometry } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 import './App.css';
 import './theme.css';
 import Card from './components/Card';
@@ -23,7 +23,6 @@ import Overlay from './components/Overlay';
 import PlayerScore from './components/PlayerScore';
 import QuestionPanel, { type QuestionFeedback } from './components/QuestionPanel';
 import ResultSummary, { type ResultSummaryContent } from './components/ResultSummary';
-import worldGeoJson from '../../ui/api/world.geo.json';
 import styles from './App.module.css';
 import {setWorkerUrl} from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
@@ -138,7 +137,8 @@ const App = () => {
   const [isInstructionsOpen, setIsInstructionsOpen] = useState(false);
   const [floatingPosition, setFloatingPosition] = useState<FloatingPanelPosition>('top-right');
   const [mapDisplay, setMapDisplay] = useState<EuropeMapDisplay>({ country: true, city: true });
-  const [mapMessage, setMapMessage] = useState('Click a country to place a marker and inspect the map event.');
+  const [geojson, setGeojson] = useState<FeatureCollection | null>(null);
+  const [mapMessage, setMapMessage] = useState('Loading the map…');
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string>();
   const [feedback, setFeedback] = useState<QuestionFeedback>();
@@ -147,6 +147,25 @@ const App = () => {
   const mapRef = useRef<EuropeMapRefHandle>(null);
 
   const currentQuestion = QUESTION_DEMOS[questionIndex];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/geojson', { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<FeatureCollection>;
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setGeojson(data);
+          setMapMessage('Click a country to place a marker and inspect the map event.');
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMapMessage('Could not load the map. Check that the backend is running.');
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!isSpinnerOpen) {
@@ -396,13 +415,15 @@ const App = () => {
                 </label>
               </div>
               <div className={styles.mapFrame}>
-                <EuropeMap
-                  ref={mapRef}
-                  geojson={worldGeoJson as FeatureCollection<Geometry, GeoJsonProperties>}
-                  display={mapDisplay}
-                  style={{ width: '100%', height: '100%' }}
-                  onClick={handleMapClick}
-                />
+                {geojson && (
+                  <EuropeMap
+                    ref={mapRef}
+                    geojson={geojson}
+                    display={mapDisplay}
+                    style={{ width: '100%', height: '100%' }}
+                    onClick={handleMapClick}
+                  />
+                )}
                 <PlayerScore name="Explorer" points={120} pointsLabel="POINTS" />
                 <FloatingPanel position="bottom-center" className={styles.mapCaption}>
                   <span className={styles.mapCaptionDot} />

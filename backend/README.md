@@ -69,7 +69,6 @@ Skript prenese vir v `.geo-cache/` (ni v repozitoriju), preveri, da je to priča
 |---|---|
 | `src/data/world.geo.json` | Vse točke vira, za točkovanje v `src/countryShapes.ts` |
 | `src/data/world.display.geo.json` | Poenostavljeni obrisi za prikaz, vrne jih `GET /api/geojson` |
-| `../frontend/ui/api/world.geo.json` | Kopija poenostavljenih obrisov za rezervni prikaz in mock način v frontendu |
 
 Ustvarjenih datotek ne urejaj ročno, ob naslednjem zagonu skripta se prepišejo. Vsaka država ima lastnosti `country` (angleško ime, s katerim se nanjo sklicujejo vprašanja), ISO kodi (`-99`, kjer je ni, npr. Kosovo) in `regions`.
 
@@ -142,6 +141,14 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 2. Zaženi `npm run db:push`. Shema se uskladi neposredno, brez migracijskih datotek.
 3. Če si spremenil tudi začetne podatke, zaženi `npm run db:seed`.
 
+Če obstoječa baza še vsebuje ukinjene kategorije, pred prvim `db:push` oziroma `docker compose up --build` enkrat odstrani njihova vprašanja in stari stolpec `answer`. V bazi, ki že teče v Dockerju s privzetimi nastavitvami, iz korena repozitorija zaženi:
+
+```bash
+docker compose exec db psql -U meridiani -d meridiani -c "DELETE FROM questions WHERE category::text IN ('cities', 'islands', 'basins', 'guess_country'); ALTER TABLE questions DROP COLUMN IF EXISTS answer;"
+```
+
+Tako lahko `db:push` zoži enum, ne da bi ponastavil bazo z uporabniki, igrami in rezultati. Za novo bazo ta korak ni potreben.
+
 ## Tabela `users`
 
 | Stolpec | Tip | Opomba |
@@ -162,14 +169,11 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `region` | enum | Celina (`question_region`), nastavi jo `index.ts` mape celine z `withRegion` |
 | `prompt` | text | Besedilo vprašanja |
 | `hint` | text | Namig, lahko je prazen |
-| `fact` | text | Zanimivost, prikazana po odgovoru, pri `guess_country` je prazna |
-| `answer` | text | Besedilni odgovor, samo pri `guess_country` |
+| `fact` | text | Zanimivost, prikazana po odgovoru |
 | `lng`, `lat` | double precision | Pravilni odgovor, API ga razkrije šele po oddaji |
 | `country` | text | Ime (`properties.country`) v `src/data/world.geo.json`, ko je odgovor država |
 
-Igrane kategorije so `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. Seznam je v `PLAYABLE_CATEGORIES` v `src/routes/questions.ts`. Pri reliefu, morjih in rekah so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
-
-Neaktivne kategorije so `cities`, `islands`, `basins` in `guess_country`. Njihova vprašanja ostanejo v bazi, vendar se ne igrajo. Za nove celine jih ne dodajaj.
+Igrane kategorije so `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. Seznam je v enumu `question_category` v `src/db/schema.ts`. Pri reliefu, morjih in rekah so koordinate le približna točka, zato bodo te kategorije za točkovanje potrebovale prave oblike.
 
 Pri mestih je odgovor pravilen do 30 km od mesta in delno pravilen do 150 km. Pri državah je pravilen klik znotraj meja ali do 30 km od točke, delno pravilen pa do 50 km od meje.
 
@@ -222,16 +226,12 @@ Celine so vrednosti enuma `question_region`. Nova vrednost dobi naslednjo prosto
 | --- | --- |
 | `capitals` | 1 |
 | `countries` | 2 |
-| `cities` | 3 (neaktivna) |
-| `landforms` | 4 |
-| `seas` | 5 |
-| `islands` | 6 (neaktivna) |
-| `lakes` | 7 |
-| `rivers` | 8 |
-| `basins` | 9 (neaktivna) |
-| `guess_country` | 10 (neaktivna) |
+| `landforms` | 3 |
+| `seas` | 4 |
+| `lakes` | 5 |
+| `rivers` | 6 |
 
-Primeri: Alpe (Evropa, relief) imajo ID `4001`, Himalaja (Azija, relief) bi imela `104001`, Nil (Afrika, reke) pa `208001`.
+Primeri: Alpe (Evropa, relief) imajo ID `3001`, Himalaja (Azija, relief) bi imela `103001`, Nil (Afrika, reke) pa `206001`.
 
 - Vsaka kombinacija celine in kategorije ima svoj razpon, zato dva avtorja ne moreta izbrati istega ID-ja.
 - ID celino samo nakazuje. Koda naj jo bere iz stolpca `region`, ne iz ID-ja.

@@ -40,7 +40,6 @@ try {
           prompt: sql`excluded.prompt`,
           hint: sql`excluded.hint`,
           fact: sql`excluded.fact`,
-          answer: sql`excluded.answer`,
           lng: sql`excluded.lng`,
           lat: sql`excluded.lat`,
           country: sql`excluded.country`,

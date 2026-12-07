@@ -38,14 +38,10 @@ export const users = pgTable(
 export const questionCategory = pgEnum("question_category", [
   "capitals",
   "countries",
-  "cities",
   "landforms",
   "seas",
-  "islands",
   "lakes",
   "rivers",
-  "basins",
-  "guess_country",
 ]);
 
 // Celina, ki ji vprašanje pripada; seed jo nastavi iz mape v src/db/seedQuestions
@@ -66,8 +62,6 @@ export const questions = pgTable("questions", {
   prompt: text("prompt").notNull(),
   hint: text("hint").notNull(),
   fact: text("fact").notNull(),
-  // Besedilni odgovor, samo pri vprašanjih iz kategorije guess_country
-  answer: text("answer"),
   // Pravilni odgovor, ki ga API razkrije šele po oddanem odgovoru
   lng: doublePrecision("lng").notNull(),
   lat: doublePrecision("lat").notNull(),

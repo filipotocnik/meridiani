@@ -1,19 +1,15 @@
 import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
-import { questionRegion, questions, type QuestionRegion } from "../db/schema.js";
+import { questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
 import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
 
-// Kategorije, ki se igrajo; parameter type je kar ime kategorije.
-// cities, islands, basins in guess_country ostanejo v bazi, a se ne igrajo.
-const PLAYABLE_CATEGORIES = ["capitals", "countries", "landforms", "seas", "lakes", "rivers"] as const;
-
-type PlayableCategory = (typeof PLAYABLE_CATEGORIES)[number];
+type PlayableCategory = (typeof questionCategory.enumValues)[number];
 
 const isPlayableCategory = (value: unknown): value is PlayableCategory =>
-  typeof value === "string" && (PLAYABLE_CATEGORIES as readonly string[]).includes(value);
+  typeof value === "string" && (questionCategory.enumValues as readonly string[]).includes(value);
 
 // Brez parametra region igra uporablja Evropo, da obstoječi frontend deluje nespremenjen
 const DEFAULT_REGION: QuestionRegion = "europe";
@@ -36,7 +32,7 @@ export const questionsRouter = Router();
 questionsRouter.get("/", async (req, res) => {
   const { type, region = DEFAULT_REGION } = req.query;
   if (!isPlayableCategory(type)) {
-    res.status(400).json({ error: `Parameter type mora biti eden od: ${PLAYABLE_CATEGORIES.join(", ")}` });
+    res.status(400).json({ error: `Parameter type mora biti eden od: ${questionCategory.enumValues.join(", ")}` });
     return;
   }
   if (!isRegion(region)) {
