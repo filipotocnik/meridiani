@@ -259,6 +259,7 @@ const createMap = (
     map.addSource('data', {
       type: 'geojson',
       data: geojson,
+      attribution: '<a href="https://www.naturalearthdata.com/">Natural Earth</a>',
     });
 
     map.addLayer({
@@ -306,7 +307,10 @@ const createMap = (
       },
     });
 
-    map.addSource('answer', { type: 'geojson', data: EMPTY_ANSWER });
+    map.addSource('answer', {
+      type: 'geojson', data: EMPTY_ANSWER,
+      attribution: 'Morja: prirejeno po <a href="https://doi.org/10.14284/323">VLIZ, IHO v3 (2018)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>',
+    });
     map.addLayer({
       id: 'answer-fill', type: 'fill', source: 'answer',
       filter: ['==', ['geometry-type'], 'Polygon'],

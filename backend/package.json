@@ -15,6 +15,7 @@
     "db:check": "tsx src/db/check.ts",
     "db:seed": "tsx src/db/seed.ts",
     "geo:build": "node scripts/build-geo.mjs",
+    "geo:build:seas": "python3 scripts/build-seas.py",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

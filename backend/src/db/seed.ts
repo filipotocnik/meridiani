@@ -55,7 +55,7 @@ try {
         },
       });
     await tx.delete(features).where(and(
-      inArray(features.source, ["natural_earth", "placeholder"]),
+      inArray(features.source, ["natural_earth", "placeholder", "marine_regions", "school_map"]),
       notInArray(features.naturalKey, [...imported]),
     ));
   });

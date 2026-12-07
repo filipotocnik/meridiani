@@ -65,6 +65,8 @@ Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z
 
 ### Tabela `features`
 
+Morja imajo ločen pripravljeni sloj. [Viri geometrij](src/data/SOURCES.md) navajajo licence, izbor območij ter postopek za obnovo.
+
 | Stolpec | Tip | Namen |
 | --- | --- | --- |
 | `id` | serial, primarni ključ | Nanj kažeta obvezna tuja ključa `questions.feature_id` in `guess_countries.feature_id` |
@@ -72,9 +74,9 @@ Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z
 | `natural_key` | text, unikaten | Stalni ključ za uvoz, npr. `river:Danube` |
 | `name` | text | Ime objekta, npr. `Danube` |
 | `geom` | geometry(Geometry, 4326) | Celotna geometrija za točkovanje na strežniku; prostorski indeks GiST |
-| `geom_display` | geometry(Geometry, 4326) | Edina geometrija objekta, ki jo API pošlje brskalniku. Uvoz jo poenostavi s toleranco 0,02°; pri točkah je enaka `geom` |
+| `geom_display` | geometry(Geometry, 4326) | Edina geometrija objekta, ki jo API pošlje brskalniku. Toleranca poenostavitve je največ 0,02°, pri ozkih prelivih manjša; pri točkah je geometrija enaka `geom` |
 | `properties` | jsonb | Lastnosti iz vira, npr. kodi ISO in regije države |
-| `source` | text | `natural_earth` za uvožene objekte, `placeholder` za ročno določene približne točke |
+| `source` | text | `natural_earth`, `marine_regions`, `school_map` ali `placeholder` |
 
 Geometriji lahko primerjaš v SQL:
 
@@ -137,6 +139,7 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm run dev` | Zažene API in ga ob spremembi kode znova naloži |
 | `npm start` | Zažene API brez samodejnega nalaganja |
 | `npm run geo:build` | Iz virov pripravi štiri datoteke GeoJSON za uvoz |
+| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi geometrije za kategorijo `seas` |
 | `npm run db:seed` | Uvozi objekte, vprašanja in države za ugibanje ter jih poveže po ključih |
 | `npm run db:push` | Omogoči PostGIS in uskladi bazo s shemo iz `src/db/schema.ts` |
 | `npm run db:studio` | Odpre Drizzle Studio, pregledovalnik baze v brskalniku |
@@ -165,11 +168,11 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `fact` | text | Zanimivost, prikazana po odgovoru |
 | `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 
-170 evropskih vprašanj je razdeljenih med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
+167 vprašanj je razdeljenih med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
 
-Države in jezera imajo poligone, reke črte, glavna mesta pa točke. Izjeme so Soča, Ljubljanica, Blejsko in Cerkniško jezero: tako kot relief in morja uporabljajo približne točke iz `src/db/placeholderPoints.ts`. Pri teh vprašanjih se meri razdalja do točke.
+Države, morja in jezera imajo poligone, reke in Severnoatlantski tok črte, glavna mesta pa točke. Izjeme so Soča, Ljubljanica, Blejsko in Cerkniško jezero: tako kot relief uporabljajo približne točke iz `src/db/placeholderPoints.ts`.
 
-PostGIS izračuna razdaljo do celotnega objekta. Pri državi je pravilen klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje) vreden eno točko. Drugod igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
+PostGIS izračuna razdaljo do celotnega objekta. Pri državi je pravilen klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje) vreden eno točko. Pri morskem območju klik vanj ali na mejo prinese 1000 točk; zunaj njega točke z razdaljo takoj padajo in odgovor je do 250 km delno pravilen. Pri črtah, točkah in jezerih igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
 
 ### Datoteke z vprašanji
 

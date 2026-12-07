@@ -1,11 +1,15 @@
 import { readFile } from "node:fs/promises";
+import { gunzipSync } from "node:zlib";
 import { sql } from "drizzle-orm";
 import type { db } from "./index.js";
 import { placeholderPoints } from "./placeholderPoints.js";
 import { features } from "./schema.js";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-const layers = { country: "countries", capital: "capitals", river: "rivers", lake: "lakes" };
+const layers = {
+  country: "countries.geojson", capital: "capitals.geojson", river: "rivers.geojson",
+  lake: "lakes.geojson", sea: "seas.geojson.gz",
+};
 // Stopinje v EPSG:4326; polna geometrija ostane za točkovanje.
 const displayTolerance = 0.02;
 
@@ -13,10 +17,11 @@ export async function importFeatures(tx: Transaction) {
   const keys = new Set<string>();
   await tx.execute(sql`LOCK TABLE features IN SHARE ROW EXCLUSIVE MODE`);
   for (const [kind, file] of Object.entries(layers)) {
-    const url = new URL(`../data/features/${file}.geojson`, import.meta.url);
-    const data = JSON.parse(await readFile(url, "utf8"));
+    const url = new URL(`../data/features/${file}`, import.meta.url);
+    const input = await readFile(url);
+    const data = JSON.parse((file.endsWith(".gz") ? gunzipSync(input) : input).toString("utf8"));
     if (data.type !== "FeatureCollection" || !Array.isArray(data.features) || !data.features.length) {
-      throw new Error(`Manjkajo objekti v ${file}.geojson`);
+      throw new Error(`Manjkajo objekti v ${file}`);
     }
     for (const feature of data.features) keys.add(feature.properties.naturalKey);
     // Najprej popravimo neveljavne izvorne poligone in odvržemo morebitne ostanke brez površine.
@@ -26,7 +31,10 @@ export async function importFeatures(tx: Transaction) {
         SELECT (item->'properties')::jsonb AS properties,
                ST_GeomFromGeoJSON(item->'geometry') AS geom, part
         FROM json_array_elements(${JSON.stringify(data.features)}::json) WITH ORDINALITY AS f(item, part)
-      ), merged AS (
+      ), merged AS MATERIALIZED (${kind === "sea" ? sql`
+        -- Morske oblike so že sestavljene in preverjene v build-seas.py.
+        SELECT properties->>'naturalKey' AS natural_key, properties AS props, geom FROM parts
+      ` : sql`
         SELECT properties->>'naturalKey' AS natural_key,
                (array_agg(properties ORDER BY (properties->>'scaleRank')::integer, part))[1] AS props,
                ST_Union(CASE WHEN ST_Dimension(geom) = 2
@@ -34,10 +42,14 @@ export async function importFeatures(tx: Transaction) {
                          ELSE geom END ORDER BY part) AS geom
         FROM parts
         GROUP BY properties->>'naturalKey'
-      ), simplified AS (
-        SELECT *, ST_SimplifyPreserveTopology(geom, ${displayTolerance}) AS display FROM merged
+      `}), simplified AS MATERIALIZED (
+        SELECT *, ${kind === "sea" ? sql`
+          -- Pri morjih ni treba prikazati vseh otočkov. Ozki prelivi potrebujejo natančnejši obris.
+          ST_Simplify(geom, LEAST(${displayTolerance}, GREATEST(ST_XMax(geom)-ST_XMin(geom), ST_YMax(geom)-ST_YMin(geom)) / 1000))
+        ` : sql`ST_SimplifyPreserveTopology(geom, ${displayTolerance})`} AS display FROM merged
       ), incoming AS MATERIALIZED (
-        SELECT natural_key, props->>'name' AS name, props - 'name' - 'naturalKey' AS properties, geom,
+        SELECT natural_key, props->>'name' AS name, props - 'name' - 'naturalKey' - 'source' AS properties,
+               COALESCE(props->>'source', 'natural_earth') AS source, geom,
                -- Po poenostavitvi lahko droben otok pade v sosednji poligon (npr. Japonska).
                CASE WHEN ST_Dimension(display) = 2
                     THEN ST_CollectionExtract(ST_MakeValid(display, 'method=structure'), 3)
@@ -47,12 +59,12 @@ export async function importFeatures(tx: Transaction) {
       )
       MERGE INTO features f USING incoming i ON f.natural_key = i.natural_key
       WHEN MATCHED AND (f.name, f.properties, f.geom, f.geom_display, f.source)
-        IS DISTINCT FROM (i.name, i.properties, i.geom, i.geom_display, 'natural_earth')
+        IS DISTINCT FROM (i.name, i.properties, i.geom, i.geom_display, i.source)
         THEN UPDATE SET name = i.name, properties = i.properties, geom = i.geom,
-                        geom_display = i.geom_display, source = 'natural_earth'
+                        geom_display = i.geom_display, source = i.source
       WHEN NOT MATCHED BY TARGET THEN
         INSERT (natural_key, kind, name, properties, geom, geom_display, source)
-        VALUES (i.natural_key, ${kind}, i.name, i.properties, i.geom, i.geom_display, 'natural_earth')
+        VALUES (i.natural_key, ${kind}, i.name, i.properties, i.geom, i.geom_display, i.source)
     `);
   }
 
