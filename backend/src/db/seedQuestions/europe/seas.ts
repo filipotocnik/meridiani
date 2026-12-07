@@ -14,5 +14,4 @@ export const seas: SeedQuestion[] = [
   { id: 4018, category: "seas", prompt: "Poišči Botniški zaliv", fact: "Je severni del Baltskega morja med Švedsko in Finsko.", naturalKey: "sea:Gulf of Bothnia" },
   { id: 4019, category: "seas", prompt: "Poišči Finski zaliv", fact: "Na severni obali ležijo Helsinki, na južni Talin, na vzhodu pa se v zaliv izliva Neva.", naturalKey: "sea:Gulf of Finland" },
   { id: 4020, category: "seas", prompt: "Poišči Tržaški zaliv", fact: "Ob tem zalivu Jadranskega morja leži celotna slovenska obala.", naturalKey: "sea:Gulf of Trieste" },
-  { id: 4021, category: "seas", prompt: "Poišči Severnoatlantski tok", fact: "Prenaša toploto proti Evropi. Črta na zemljevidu prikazuje približno smer toka; njegova pot se spreminja.", naturalKey: "sea:North Atlantic Current" },
 ];

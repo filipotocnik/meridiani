@@ -27,7 +27,7 @@ Nato odpri [http://localhost:3000](http://localhost:3000).
 
 - **Pred igro:** `GET /api/geojson` vrne poenostavljene obrise držav iz `features.geom_display`. MapLibre uporabi `properties.regions` za obarvanje izbrane regije. Obrisi niso del paketa aplikacije.
 - **Vprašanja na zemljevidu:** `GET /api/questions?type=rivers` na primer vrne vprašanja o rekah (`id`, `prompt`, `fact`). Ko igralec odda odgovor, `Game.tsx` pošlje `questionId` in `answer: { lng, lat }` na `POST /api/questions/check`. Razdaljo in točke izračuna strežnik na nepoenostavljeni geometriji.
-- **Prikaz odgovora:** `EuropeMap` iz `correctAnswer` nariše točko, črto ali poligon in prilagodi pogled. Pri gorstvu ali morju vidiš obris območja, pri vulkanu vrh, pri Severnoatlantskem toku pa približno pot. [Viri geometrij](../backend/src/data/SOURCES.md) so navedeni pri podatkih. Ob `labelPoint` se prikažeta razdalja in zanimivost. Vatikan je na osnovnem zemljevidu zaradi vidnosti povečan; to ne spremeni geometrije za točkovanje.
+- **Prikaz odgovora:** `EuropeMap` iz `correctAnswer` nariše točko, črto ali poligon in prilagodi pogled. Pri gorstvu ali morju vidiš obris območja, pri vulkanu vrh, pri reki pa njen tok. [Viri geometrij](../backend/src/data/SOURCES.md) so navedeni pri podatkih. Ob `labelPoint` se prikažeta razdalja in zanimivost. Vatikan je na osnovnem zemljevidu zaradi vidnosti povečan; to ne spremeni geometrije za točkovanje.
 - **Ugotovi državo:** `POST /api/country-guess/games` za vsako rundo vrne `mapName`. Zemljevid označi državo z enakim `properties.country`. Slovensko ime, ki ga vpiše igralec, in sprejete različice preveri strežnik.
 
 Primeri zahtev in odgovorov so v [`ui/api-examples.http`](ui/api-examples.http).

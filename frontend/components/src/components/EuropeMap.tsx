@@ -220,7 +220,7 @@ const createMap = (
     center: INITIAL_VIEW.center,
     zoom: INITIAL_VIEW.zoom,
     minZoom: 0,
-    maxZoom: 10,
+    maxZoom: 15,
     dragPan: true,
     scrollZoom: true,
     boxZoom: false,
@@ -310,8 +310,12 @@ const createMap = (
     map.addSource('answer', {
       type: 'geojson', data: EMPTY_ANSWER,
       attribution: 'Prirejeno po <a href="https://doi.org/10.14284/323">VLIZ, IHO v3</a>, '
-        + '<a href="https://doi.org/10.48601/earthenv-t9k2-1407">GMBA v2</a> (<a href="https://doi.org/10.1038/s41597-022-01256-y">Snethlage idr., 2022</a>) '
-        + 'in <a href="https://podatki.gov.si/dataset/register-prostorskih-enot">GURS, RPE</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); '
+        + '<a href="https://doi.org/10.48601/earthenv-t9k2-1407">GMBA v2</a> (<a href="https://doi.org/10.1038/s41597-022-01256-y">Snethlage idr., 2022</a>), '
+        + '<a href="https://podatki.gov.si/dataset/register-prostorskih-enot">GURS, RPE</a>, '
+        + 'DRSV (<a href="https://podatki.gov.si/dataset/hidrografija1">Hidrografija</a>, '
+        + '<a href="https://podatki.gov.si/dataset/vodna-telesa-povrsinskih-voda">Vodna telesa</a>) '
+        + 'in <a href="https://doi.org/10.1038/s41597-019-0300-6">RiverATLAS, Linke idr.</a> '
+        + '(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>); '
         + '<a href="https://github.com/fraxen/tectonicplates">PB2002, Bird / Nordpil</a> (<a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By</a>)',
     });
     map.addLayer({
@@ -436,7 +440,8 @@ const EuropeMap = ({ ref, ...props }: EuropeMapProps) => {
         if (bounds.isEmpty()) return;
         // Izberi krajši razpon za države na obeh straneh 180. poldnevnika.
         const crossesDateline = pacificBounds.getEast() - pacificBounds.getWest() < bounds.getEast() - bounds.getWest();
-        map.fitBounds(crossesDateline ? pacificBounds : bounds, { padding: 48, maxZoom: 8, duration: 650 });
+        const maxZoom = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon' ? 15 : 8;
+        map.fitBounds(crossesDateline ? pacificBounds : bounds, { padding: 48, maxZoom, duration: 650 });
       },
       addAnswerPopup: (lngLat, locationName, fact, distance, distanceTier) => {
         const map = mapInstance.current;

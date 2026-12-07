@@ -60,12 +60,12 @@ Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z
 ## Geografski podatki
 
 1. **Priprava virov (`npm run geo:build`).** Skript `scripts/build-geo.mjs` prenese določene različice virov v `.geo-cache/`, preveri SHA-256 in zapiše štiri sloje v `src/data/features/`. Meje držav izvirajo iz [datasets/geo-countries](https://github.com/datasets/geo-countries); reke, jezera in glavna mesta iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Za glavna mesta iz sloja `ne_10m_populated_places` izbere zapise z `ADM0CAP = 1` in `FEATURECLA = 'Admin-0 capital'`. Pripravljeni GeoJSON je del repozitorija, zato ta korak ob običajnem zagonu ni potreben.
-2. **Uvoz v bazo (`npm run db:seed`).** `src/db/importFeatures.ts` združi dele z istim ključem v en objekt (`ST_Union`), pripravi prikazno geometrijo in doda nadomestne točke. Tako so vsi odseki Donave ena reka, deli Cipra iz `src/data/countryParts.json` pa ena država. Seed nato poveže vprašanja in države za ugibanje z objekti. Vse izvede v eni transakciji: neznan ključ izpiše skupaj z ID-jem vnosa in razveljavi uvoz. Ponoven uvoz ohrani ID-je objektov z istim ključem.
+2. **Uvoz v bazo (`npm run db:seed`).** `src/db/importFeatures.ts` združi dele osnovnih slojev z istim ključem v en objekt (`ST_Union`) ter pripravi prikazno geometrijo. Tako so vsi odseki Donave ena reka, deli Cipra iz `src/data/countryParts.json` pa ena država. Seed nato poveže vprašanja in države za ugibanje z objekti. Vse izvede v eni transakciji: neznan ključ izpiše skupaj z ID-jem vnosa in razveljavi uvoz. Ponoven uvoz ohrani ID-je objektov z istim ključem.
 3. **Prikaz zemljevida (`GET /api/geojson`).** API ob zagonu prebere prikazne obrise držav iz baze. Vrne jih kot GeoJSON `FeatureCollection` z lastnostmi `country`, kodama ISO in seznamom `regions`. Regije določa `scripts/regions.json`; država je lahko v več regijah. Po spremembi virov ali regij poženi `geo:build`, nato `db:seed` in ponovno zaženi API. Brskalnik lahko obrise hrani en dan; API podpira gzip in ETag.
 
 ### Tabela `features`
 
-Morja in relief imata vsak svoj pripravljeni sloj. [Viri geometrij](src/data/SOURCES.md) navajajo licence, izbor območij ter postopek za obnovo.
+Morja in relief imata vsak svoj pripravljeni sloj. Pri rekah in jezerih pripravljene geometrije dopolnjujejo osnovna sloja Natural Earth in imajo prednost pri istem ključu. [Viri geometrij](src/data/SOURCES.md) navajajo licence, izbor območij ter postopek za obnovo.
 
 | Stolpec | Tip | Namen |
 | --- | --- | --- |
@@ -141,6 +141,7 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm run geo:build` | Iz virov pripravi štiri datoteke GeoJSON za uvoz |
 | `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi geometrije za kategorijo `seas` |
 | `npm run geo:build:relief` | Pripravi izbrana območja za kategorijo `landforms` |
+| `npm run geo:build:water` | Pripravi dopolnilna sloja rek in jezer iz podatkov DRSV, RiverATLAS in Natural Earth |
 | `npm run db:seed` | Uvozi objekte, vprašanja in države za ugibanje ter jih poveže po ključih |
 | `npm run db:push` | Omogoči PostGIS in uskladi bazo s shemo iz `src/db/schema.ts` |
 | `npm run db:studio` | Odpre Drizzle Studio, pregledovalnik baze v brskalniku |
@@ -169,9 +170,9 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `fact` | text | Zanimivost, prikazana po odgovoru |
 | `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 
-184 vprašanj je razdeljenih med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
+202 vprašanji sta razdeljeni med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
 
-Države, morja, relief in jezera imajo poligone, reke in Severnoatlantski tok črte, glavna mesta in vulkanski vrhovi pa točke. Soča, Ljubljanica, Blejsko in Cerkniško jezero še uporabljajo približne točke iz `src/db/placeholderPoints.ts`.
+Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 37 rek in 14 vprašanj o jezerih.
 
 PostGIS izračuna razdaljo do celotnega objekta. Pri državi je pravilen klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje) vreden eno točko. Pri morskem ali reliefnem območju klik vanj ali na mejo prinese 1000 točk; zunaj njega točke z razdaljo takoj padajo in odgovor je do 250 km delno pravilen. Pri črtah, točkah in jezerih igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
 

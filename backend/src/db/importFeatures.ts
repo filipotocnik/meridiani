@@ -2,29 +2,31 @@ import { readFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { sql } from "drizzle-orm";
 import type { db } from "./index.js";
-import { placeholderPoints } from "./placeholderPoints.js";
-import { features } from "./schema.js";
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
-const layers = {
-  country: "countries.geojson", capital: "capitals.geojson", river: "rivers.geojson",
-  lake: "lakes.geojson", sea: "seas.geojson.gz", landform: "landforms.geojson.gz",
-};
+const layers = [
+  ["country", "countries.geojson"], ["capital", "capitals.geojson"],
+  ["river", "curriculum-rivers.geojson.gz"], ["river", "rivers.geojson"],
+  ["lake", "curriculum-lakes.geojson.gz"], ["lake", "lakes.geojson"],
+  ["sea", "seas.geojson.gz"], ["landform", "landforms.geojson.gz"],
+] as const;
 // Stopinje v EPSG:4326; polna geometrija ostane za točkovanje.
 const displayTolerance = 0.02;
 
 export async function importFeatures(tx: Transaction) {
   const keys = new Set<string>();
   await tx.execute(sql`LOCK TABLE features IN SHARE ROW EXCLUSIVE MODE`);
-  for (const [kind, file] of Object.entries(layers)) {
+  for (const [kind, file] of layers) {
     const url = new URL(`../data/features/${file}`, import.meta.url);
     const input = await readFile(url);
-    const data = JSON.parse((file.endsWith(".gz") ? gunzipSync(input) : input).toString("utf8"));
+    const prepared = file.endsWith(".gz");
+    const data = JSON.parse((prepared ? gunzipSync(input) : input).toString("utf8"));
     if (data.type !== "FeatureCollection" || !Array.isArray(data.features) || !data.features.length) {
       throw new Error(`Manjkajo objekti v ${file}`);
     }
-    for (const feature of data.features) keys.add(feature.properties.naturalKey);
-    const prepared = kind === "sea" || kind === "landform";
+    const records = data.features.filter((feature: { properties: { naturalKey: string } }) =>
+      !keys.has(feature.properties.naturalKey));
+    for (const feature of records) keys.add(feature.properties.naturalKey);
     const tolerance = prepared
       ? sql`LEAST(${displayTolerance}, GREATEST(ST_XMax(geom)-ST_XMin(geom), ST_YMax(geom)-ST_YMin(geom)) / 1000)`
       : sql`${displayTolerance}`;
@@ -32,9 +34,8 @@ export async function importFeatures(tx: Transaction) {
       WITH parts AS (
         SELECT (item->'properties')::jsonb AS properties,
                ST_GeomFromGeoJSON(item->'geometry') AS geom, part
-        FROM json_array_elements(${JSON.stringify(data.features)}::json) WITH ORDINALITY AS f(item, part)
+        FROM json_array_elements(${JSON.stringify(records)}::json) WITH ORDINALITY AS f(item, part)
       ), merged AS MATERIALIZED (${prepared ? sql`
-        -- Morske in reliefne oblike so že sestavljene v pripravljalnih skriptih.
         SELECT properties->>'naturalKey' AS natural_key, properties AS props, geom FROM parts
       ` : sql`
         SELECT properties->>'naturalKey' AS natural_key,
@@ -68,18 +69,5 @@ export async function importFeatures(tx: Transaction) {
     `);
   }
 
-  for (const kind of Object.keys(placeholderPoints) as (keyof typeof placeholderPoints)[]) {
-    const rows = Object.entries(placeholderPoints[kind]).map(([name, [lng, lat]]) => {
-      const naturalKey = `${kind}:${name}`;
-      if (keys.has(naturalKey)) throw new Error(`Odstrani nadomestno točko za ${naturalKey}: geometrija že obstaja`);
-      keys.add(naturalKey);
-      const point = sql`ST_SetSRID(ST_MakePoint(${lng}, ${lat}), 4326)`;
-      return { kind, name, naturalKey, geom: point, geomDisplay: point, properties: {}, source: "placeholder" };
-    });
-    await tx.insert(features).values(rows).onConflictDoUpdate({
-      target: features.naturalKey,
-      set: { geom: sql`excluded.geom`, geomDisplay: sql`excluded.geom_display`, properties: {}, source: "placeholder" },
-    });
-  }
   return keys;
 }

@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from shapely import clip_by_rect, get_parts, make_valid, set_precision, union_all
-from shapely.geometry import LineString, Polygon, mapping, shape
+from shapely.geometry import Polygon, mapping, shape
 
 BACKEND = Path(__file__).resolve().parents[1]
 CACHE = BACKEND / ".geo-cache"
@@ -84,11 +84,6 @@ def build():
             "mrgids": members, "coastMask": "ne_10m_ocean",
         }, "geometry": mapping(geometry)})
 
-    current = LineString([(-50, 44), (-46, 47), (-44, 50), (-40, 51), (-34, 51.5), (-28, 52.5), (-23, 54), (-18, 55.5), (-14, 57), (-11, 59)])
-    features.append({"type": "Feature", "properties": {
-        "naturalKey": "sea:North Atlantic Current", "name": "North Atlantic Current",
-        "source": "school_map", "reference": "NASA/GSFC: North Atlantic currents",
-    }, "geometry": mapping(current)})
     data = json.dumps({"type": "FeatureCollection", "features": features}, separators=(",", ":")).encode()
     output = BACKEND / "src/data/features/seas.geojson.gz"
     output.write_bytes(gzip.compress(data, compresslevel=9, mtime=0))
