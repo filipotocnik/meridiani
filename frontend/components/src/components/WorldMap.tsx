@@ -40,36 +40,18 @@ const regionFilter = (region: MapRegion): FilterSpecification =>
     ? ['==', ['get', 'country'], 'Antarctica']
     : ['in', `"${region}"`, ['to-string', ['get', 'regions']]];
 
-const COUNTRY_PALETTE = ['#4bd472', '#da0468', '#d22a04', '#3807dc', '#d89206'];
 const COUNTRY_FILL_COLOR: ExpressionSpecification = [
-  'match',
-  ['get', 'country'],
-
-  ['Albania', 'Czechia', 'Finland', 'Iceland', 'Italy', 'Lithuania', 'Netherlands', 'Republic of Serbia', 'Ukraine'],
-  '#4bd472',
-
-  ['Estonia', 'France', 'Greece', 'Hungary', 'Kosovo', 'Malta', 'Norway', 'Poland', 'Portugal', 'Vatican'],
-  '#da0468',
-
-  ['Austria', 'Belgium', 'Cyprus', 'Denmark', 'Montenegro', 'Romania', 'Russia', 'Spain', 'Sweden', 'United Kingdom'],
-  '#d22a04',
-
-  ['Croatia', 'Latvia', 'Luxembourg', 'Moldova', 'Monaco', 'North Macedonia', 'San Marino', 'Switzerland', 'Turkey'],
-  '#3807dc',
-
-  ['Andorra', 'Belarus', 'Bosnia and Herzegovina', 'Bulgaria', 'Germany', 'Ireland', 'Liechtenstein', 'Slovakia', 'Slovenia'],
-  '#d89206',
-
-  ['get', 'color'],
+  'match', ['get', 'colorIndex'],
+  1, '#4bd472',
+  2, '#da0468',
+  3, '#d22a04',
+  4, '#3807dc',
+  5, '#d89206',
+  6, '#009eaa',
+  7, '#9062bd',
+  'transparent',
 ];
 const COUNTRY_OUTLINE_COLOR = '#f5f5f5';
-
-const getCountryColor = (country: unknown) => {
-  if (typeof country !== 'string') return '#daa208';
-  let hash = 0;
-  for (const letter of country) hash = (31 * hash + letter.charCodeAt(0)) >>> 0;
-  return COUNTRY_PALETTE[hash % COUNTRY_PALETTE.length];
-};
 
 const ANSWER_COLOR = '#901457';
 
@@ -286,13 +268,7 @@ const createMap = (
 
     map.addSource('data', {
       type: 'geojson',
-      data: {
-        ...geojson,
-        features: geojson.features.map((feature) => ({
-          ...feature,
-          properties: { ...feature.properties, color: getCountryColor(feature.properties?.country) },
-        })),
-      },
+      data: geojson,
       attribution: '<a href="https://www.naturalearthdata.com/">Natural Earth</a>',
     });
 
