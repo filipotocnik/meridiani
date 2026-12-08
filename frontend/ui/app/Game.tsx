@@ -47,6 +47,7 @@ import { areaName } from './areaSelection';
 import AccountControls from './AccountControls';
 import AppLoadingSpinner from './AppLoadingSpinner';
 import AuthDialog from './AuthDialog';
+import ProfileDialog from './ProfileDialog';
 import PointsAward from './PointsAward';
 import styles from './page.module.css';
 
@@ -112,6 +113,7 @@ function Game() {
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
   // Način Ugotovi državo, za katerega igralec še izbira med vadbo in tekmovanjem
   const [countryGuessMode, setCountryGuessMode] = useState<GameMode | null>(null);
   const [leaderboardData, setLeaderboardData] = useState<{
@@ -123,9 +125,12 @@ function Game() {
   const [preferredLeaderboardScope, setPreferredLeaderboardScope] = useState<LeaderboardScope>('class');
   const hasSchoolClass = Boolean(auth.user?.school && auth.user.grade && auth.user.classLetter);
   const leaderboardScope: LeaderboardScope = hasSchoolClass ? preferredLeaderboardScope : 'all';
-  // Razredna lestvica je odvisna od prijavljenega igralca, zato je v ključu
-  const leaderboardUserId = leaderboardScope === 'class' ? (auth.user?.id ?? '') : '';
-  const leaderboardKey = `${leaderboardModeId}:${leaderboardScope}:${leaderboardUserId}`;
+  // Razredna lestvica je odvisna od igralca in njegovega razreda, zato sta v ključu
+  const leaderboardClass =
+    leaderboardScope === 'class' && auth.user
+      ? `${auth.user.id}:${auth.user.school}:${auth.user.grade}:${auth.user.classLetter}`
+      : '';
+  const leaderboardKey = `${leaderboardModeId}:${leaderboardScope}:${leaderboardClass}`;
   const leaderboardRequestId = useRef(0);
   // Poveča se po shranjenem rezultatu, da se lestvica naloži znova
   const [leaderboardVersion, setLeaderboardVersion] = useState(0);
@@ -378,6 +383,7 @@ function Game() {
         const requestId = answerRequestId.current;
         void saveGameResult({
           gameModeId: mode.id,
+          region,
           points: game.points,
           correctAnswers: game.correctAnswers,
           totalQuestions: game.questions.length,
@@ -653,7 +659,12 @@ function Game() {
             hover
             onClick={() => setIsHelpOpen(true)}
           />
-          <AccountControls user={auth.user} onLogin={() => setIsAuthOpen(true)} onLogout={auth.logout} />
+          <AccountControls
+            user={auth.user}
+            onLogin={() => setIsAuthOpen(true)}
+            onLogout={auth.logout}
+            onProfile={() => setIsProfileOpen(true)}
+          />
         </FloatingPanel>
       )}
       {gameState === 'started' && (
@@ -852,6 +863,22 @@ function Game() {
       </CardsModal>
       {isAuthOpen && (
         <AuthDialog onClose={() => setIsAuthOpen(false)} onLogin={auth.login} onRegister={auth.register} />
+      )}
+      {isProfileOpen && auth.user && (
+        <ProfileDialog
+          user={auth.user}
+          onClose={() => setIsProfileOpen(false)}
+          onSave={auth.updateProfile}
+          onChangePassword={auth.changePassword}
+          onDelete={async (password) => {
+            await auth.deleteAccount(password);
+            setIsProfileOpen(false);
+          }}
+          onLogout={() => {
+            setIsProfileOpen(false);
+            auth.logout();
+          }}
+        />
       )}
       <footer className={styles.projectFooter}>
         <strong>{gameText.footer.name}</strong>

@@ -45,9 +45,15 @@ API je na voljo na `http://localhost:8080/api`.
 | `POST /api/auth/register` | Ustvari račun in vrne žeton ter uporabnika. Ime in priimek sta obvezna, šola, letnik (1–4) in oddelek (A–H) neobvezni, a vpisani vsi trije ali noben |
 | `POST /api/auth/login` | Preveri e-pošto in geslo ter vrne žeton in uporabnika |
 | `GET /api/auth/me` | Vrne prijavljenega uporabnika, potreben je žeton |
+| `PATCH /api/auth/me` | Spremeni ime, priimek, šolo, letnik in oddelek prijavljenega uporabnika z enakimi pravili kot pri registraciji. Brez šole se izbrišeta tudi letnik in oddelek |
+| `PUT /api/auth/me/password` | Spremeni geslo, potrebna sta žeton in trenutno geslo (`currentPassword`, `newPassword`) |
+| `DELETE /api/auth/me` | Izbriše račun z vsemi rezultati in igrami, potrebna sta žeton in geslo (`password`) |
 | `GET /api/questions?type=capitals\|countries\|landforms\|seas\|lakes\|rivers&region=europe` | Vrne 10 naključnih vprašanj izbrane kategorije in celine brez pravilnega odgovora. `type` je ime kategorije. `region` je neobvezen, privzeto `europe`, dovoljene vrednosti so v enumu `question_region` |
 | `POST /api/questions/check` | Preveri odgovor ter vrne pravilni odgovor in točke |
 | `GET /api/leaderboard?gameModeId=1&scope=all\|class` | Vrne do 10 igralcev po njihovem najboljšem rezultatu v izbranem načinu v zadnjih 7 dneh. `scope=class` vrne samo igralce iz razreda prijavljenega uporabnika in potrebuje žeton |
+| `GET /api/results/me` | Vrne najboljši rezultat in število iger prijavljenega uporabnika po načinih igre in celinah, potreben je žeton |
+| `GET /api/results/me/latest` | Vrne zadnjih 10 iger prijavljenega uporabnika v vseh načinih, potreben je žeton |
+| `GET /api/results/me/:gameModeId` | Vrne do 10 najboljših iger prijavljenega uporabnika v izbranem načinu na vseh celinah, potreben je žeton |
 | `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 naključnimi državami |
 | `POST /api/country-guess/games/:id/guess` | Preveri odgovor za trenutno državo, ime razkrije šele pri pravilnem odgovoru |
 | `POST /api/country-guess/games/:id/skip` | Preskoči trenutno državo in razkrije njeno ime |

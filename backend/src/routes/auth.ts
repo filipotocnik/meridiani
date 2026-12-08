@@ -39,51 +39,35 @@ const publicUser = ({ id, email, username, firstName, lastName, school, grade, c
   createdAt,
 });
 
-type Registration = {
+type SchoolClass = { school: string; grade: number; classLetter: string };
+
+type Profile = {
+  firstName: string;
+  lastName: string;
+  schoolClass: SchoolClass | null;
+};
+
+type Registration = Profile & {
   email: string;
   username: string;
   password: string;
-  firstName: string;
-  lastName: string;
-  schoolClass: { school: string; grade: number; classLetter: string } | null;
 };
 
 const isEmpty = (value: unknown) => value === undefined || value === null || value === "";
 
-const parseRegistration = (body: Record<string, unknown>): Registration | string => {
-  const { email, username, password, firstName, lastName, school, grade, classLetter } = body;
-  if (
-    typeof email !== "string" ||
-    typeof username !== "string" ||
-    typeof password !== "string" ||
-    typeof firstName !== "string" ||
-    typeof lastName !== "string"
-  ) {
-    return "Telo zahteve mora vsebovati email, username, password, firstName in lastName";
-  }
-  if (email.trim().length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email.trim())) {
-    return "E-pošta ni veljavna";
-  }
-  if (!USERNAME_PATTERN.test(username.trim())) {
-    return "Uporabniško ime mora imeti od 3 do 50 znakov in lahko vsebuje samo črke, številke, pike, vezaje in podčrtaje";
-  }
-  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
-    return `Geslo mora imeti od ${MIN_PASSWORD_LENGTH} do ${MAX_PASSWORD_LENGTH} znakov`;
+// Podatki, ki jih igralec vpiše ob registraciji in jih lahko spremeni v profilu
+const parseProfile = (body: Record<string, unknown>): Profile | string => {
+  const { firstName, lastName, school, grade, classLetter } = body;
+  if (typeof firstName !== "string" || typeof lastName !== "string") {
+    return "Telo zahteve mora vsebovati firstName in lastName";
   }
   if (!NAME_PATTERN.test(firstName.trim()) || !NAME_PATTERN.test(lastName.trim())) {
     return "Ime in priimek morata imeti od 1 do 100 znakov in lahko vsebujeta samo črke, presledke, vezaje in opuščaje";
   }
 
-  const registration = {
-    email,
-    username,
-    password,
-    firstName: firstName.trim(),
-    lastName: lastName.trim(),
-    schoolClass: null,
-  };
+  const profile = { firstName: firstName.trim(), lastName: lastName.trim(), schoolClass: null };
   if (isEmpty(school) && isEmpty(grade) && isEmpty(classLetter)) {
-    return registration;
+    return profile;
   }
   if (
     typeof school !== "string" ||
@@ -99,9 +83,28 @@ const parseRegistration = (body: Record<string, unknown>): Registration | string
     return "Oddelek mora biti črka od A do H";
   }
   return {
-    ...registration,
+    ...profile,
     schoolClass: { school: normalizeSchool(school), grade, classLetter: classLetter.toUpperCase() },
   };
+};
+
+const parseRegistration = (body: Record<string, unknown>): Registration | string => {
+  const { email, username, password } = body;
+  if (typeof email !== "string" || typeof username !== "string" || typeof password !== "string") {
+    return "Telo zahteve mora vsebovati email, username, password, firstName in lastName";
+  }
+  if (email.trim().length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email.trim())) {
+    return "E-pošta ni veljavna";
+  }
+  if (!USERNAME_PATTERN.test(username.trim())) {
+    return "Uporabniško ime mora imeti od 3 do 50 znakov in lahko vsebuje samo črke, številke, pike, vezaje in podčrtaje";
+  }
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+    return `Geslo mora imeti od ${MIN_PASSWORD_LENGTH} do ${MAX_PASSWORD_LENGTH} znakov`;
+  }
+
+  const profile = parseProfile(body);
+  return typeof profile === "string" ? profile : { email, username, password, ...profile };
 };
 
 export const authRouter = Router();
@@ -170,4 +173,75 @@ authRouter.get("/me", requireAuth, async (_req, res) => {
   }
 
   res.json({ user: publicUser(user) });
+});
+
+authRouter.patch("/me", requireAuth, async (req, res) => {
+  const profile = parseProfile((req.body ?? {}) as Record<string, unknown>);
+  if (typeof profile === "string") {
+    res.status(400).json({ error: profile });
+    return;
+  }
+  const { firstName, lastName, schoolClass } = profile;
+
+  const [user] = await db
+    .update(users)
+    .set({
+      firstName,
+      lastName,
+      // Prazna šola izbriše tudi letnik in oddelek
+      school: schoolClass?.school ?? null,
+      grade: schoolClass?.grade ?? null,
+      classLetter: schoolClass?.classLetter ?? null,
+    })
+    .where(eq(users.id, res.locals.userId))
+    .returning();
+  if (!user) {
+    res.status(401).json({ error: "Prijava je potrebna" });
+    return;
+  }
+
+  res.json({ user: publicUser(user) });
+});
+
+// Preveri geslo prijavljenega uporabnika pred občutljivo spremembo
+const checkCurrentPassword = async (userId: string, password: unknown) => {
+  if (typeof password !== "string" || password.length > MAX_PASSWORD_LENGTH) {
+    return false;
+  }
+  const [user] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, userId));
+  return Boolean(user) && (await checkPassword(user.passwordHash, password));
+};
+
+authRouter.put("/me/password", requireAuth, async (req, res) => {
+  const { currentPassword, newPassword } = (req.body ?? {}) as Record<string, unknown>;
+  if (typeof newPassword !== "string") {
+    res.status(400).json({ error: "Telo zahteve mora vsebovati currentPassword in newPassword" });
+    return;
+  }
+  if (newPassword.length < MIN_PASSWORD_LENGTH || newPassword.length > MAX_PASSWORD_LENGTH) {
+    res.status(400).json({ error: `Geslo mora imeti od ${MIN_PASSWORD_LENGTH} do ${MAX_PASSWORD_LENGTH} znakov` });
+    return;
+  }
+  if (!(await checkCurrentPassword(res.locals.userId, currentPassword))) {
+    res.status(403).json({ error: "Trenutno geslo ni pravilno" });
+    return;
+  }
+
+  await db
+    .update(users)
+    .set({ passwordHash: await hashPassword(newPassword) })
+    .where(eq(users.id, res.locals.userId));
+  res.status(204).end();
+});
+
+// Z računom se izbrišejo tudi vsi rezultati in igre
+authRouter.delete("/me", requireAuth, async (req, res) => {
+  const { password } = (req.body ?? {}) as Record<string, unknown>;
+  if (!(await checkCurrentPassword(res.locals.userId, password))) {
+    res.status(403).json({ error: "Geslo ni pravilno" });
+    return;
+  }
+
+  await db.delete(users).where(eq(users.id, res.locals.userId));
+  res.status(204).end();
 });

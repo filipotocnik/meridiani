@@ -147,6 +147,8 @@ export const gameResults = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     // Id načina iz GAME_MODES na frontendu
     gameModeId: integer("game_mode_id").notNull(),
+    // Celina, na kateri je bila igra odigrana
+    region: questionRegion("region").notNull().default("europe"),
     points: integer("points").notNull(),
     correctAnswers: integer("correct_answers").notNull(),
     totalQuestions: integer("total_questions").notNull(),

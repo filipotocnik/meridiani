@@ -46,5 +46,7 @@ export const requestJson = async (path: string, init?: RequestInit): Promise<unk
     );
   }
 
+  // Odgovor brez vsebine, npr. po brisanju
+  if (response.status === 204) return null;
   return response.json();
 };

@@ -1,5 +1,5 @@
 import { requestJson } from './api';
-import type { AuthResponse, AuthUser, LoginData, RegistrationData } from './types';
+import type { AuthResponse, AuthUser, LoginData, ProfileData, RegistrationData } from './types';
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
@@ -25,22 +25,33 @@ const toAuthResponse = (data: unknown): AuthResponse => {
   return { token: data.token, user: data.user };
 };
 
-const post = (path: string, body: unknown) =>
+const send = (method: 'POST' | 'PUT' | 'PATCH' | 'DELETE', path: string, body: unknown) =>
   requestJson(path, {
-    method: 'POST',
+    method,
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
   });
 
-export const login = async (data: LoginData) => toAuthResponse(await post('/auth/login', data));
+export const login = async (data: LoginData) => toAuthResponse(await send('POST', '/auth/login', data));
 
 export const register = async (data: RegistrationData) =>
-  toAuthResponse(await post('/auth/register', data));
+  toAuthResponse(await send('POST', '/auth/register', data));
 
-export const getCurrentUser = async (): Promise<AuthUser> => {
-  const data = await requestJson('/auth/me');
+const toUser = (data: unknown): AuthUser => {
   if (!isRecord(data) || !isUser(data.user)) {
     throw new Error('Invalid auth response from API');
   }
   return data.user;
+};
+
+export const getCurrentUser = async () => toUser(await requestJson('/auth/me'));
+
+export const updateProfile = async (data: ProfileData) => toUser(await send('PATCH', '/auth/me', data));
+
+export const changePassword = async (currentPassword: string, newPassword: string) => {
+  await send('PUT', '/auth/me/password', { currentPassword, newPassword });
+};
+
+export const deleteAccount = async (password: string) => {
+  await send('DELETE', '/auth/me', { password });
 };
