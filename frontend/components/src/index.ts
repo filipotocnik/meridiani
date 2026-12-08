@@ -27,6 +27,8 @@ export { default as Leaderboards } from './components/Leaderboards';
 export type {
   LeaderboardContent,
   LeaderboardEntry,
+  LeaderboardNotice,
+  LeaderboardScopes,
   LeaderboardTab,
   LeaderboardsProps,
 } from './components/Leaderboards';

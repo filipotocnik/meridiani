@@ -30,7 +30,7 @@ import type {
   ResultSummaryContent,
 } from '@meridiani/components';
 import { getMapGeoData } from '@/api/apiGeoService';
-import { QuestionType, type MapGeoData } from '@/api/types';
+import { QuestionType, type LeaderboardScope, type MapGeoData } from '@/api/types';
 import {
   checkCountryGuess,
   createCountryGuessGame,
@@ -56,6 +56,10 @@ setWorkerUrl('maplibre-gl-worker.mjs');
 const LEADERBOARD_CONTENT: LeaderboardContent = {
   ...gameText.leaderboard,
 };
+const LEADERBOARD_SCOPES = [
+  { id: 'class', label: gameText.leaderboard.classScope },
+  { id: 'all', label: gameText.leaderboard.allScope },
+];
 
 const RESULT_SUMMARY_CONTENT: ResultSummaryContent = {
   ...gameText.results,
@@ -111,28 +115,27 @@ function Game() {
   // Način Ugotovi državo, za katerega igralec še izbira med vadbo in tekmovanjem
   const [countryGuessMode, setCountryGuessMode] = useState<GameMode | null>(null);
   const [leaderboardData, setLeaderboardData] = useState<{
-    modeId: number;
+    key: string;
     entries: ComponentLeaderboardEntry[];
   } | null>(null);
   const [leaderboardModeId, setLeaderboardModeId] = useState(GAME_MODES[0].id);
-  const [loadingLeaderboardModeId, setLoadingLeaderboardModeId] = useState<
-    number | null
-  >(GAME_MODES[0].id);
+  // Igralec z vpisanim razredom privzeto vidi svoj razred
+  const [preferredLeaderboardScope, setPreferredLeaderboardScope] = useState<LeaderboardScope>('class');
+  const hasSchoolClass = Boolean(auth.user?.school && auth.user.grade && auth.user.classLetter);
+  const leaderboardScope: LeaderboardScope = hasSchoolClass ? preferredLeaderboardScope : 'all';
+  // Razredna lestvica je odvisna od prijavljenega igralca, zato je v ključu
+  const leaderboardUserId = leaderboardScope === 'class' ? (auth.user?.id ?? '') : '';
+  const leaderboardKey = `${leaderboardModeId}:${leaderboardScope}:${leaderboardUserId}`;
   const leaderboardRequestId = useRef(0);
   // Poveča se po shranjenem rezultatu, da se lestvica naloži znova
   const [leaderboardVersion, setLeaderboardVersion] = useState(0);
   const [mapError, setMapError] = useState<string | null>(null);
-  const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
+  const [leaderboardError, setLeaderboardError] = useState<{ key: string; message: string } | null>(null);
   const gameState = game.phase;
   const display = game.activeMode?.display ?? DEFAULT_DISPLAY;
-  const leaderboards =
-    leaderboardData?.modeId === leaderboardModeId
-      ? leaderboardData.entries
-      : [];
-  const isLoadingLeaderboards =
-    loadingLeaderboardModeId === leaderboardModeId;
-  const activeLeaderboardError =
-    loadingLeaderboardModeId === null ? leaderboardError : null;
+  const leaderboards = leaderboardData?.key === leaderboardKey ? leaderboardData.entries : [];
+  const activeLeaderboardError = leaderboardError?.key === leaderboardKey ? leaderboardError.message : null;
+  const isLoadingLeaderboards = leaderboardData?.key !== leaderboardKey && activeLeaderboardError === null;
   const currentQuestion = game.questions[game.questionIndex];
   const isAnswerSubmitted = game.questionResults[game.questionIndex] !== undefined;
   const feedback = game.answerFeedbacks[game.questionIndex];
@@ -381,7 +384,6 @@ function Game() {
         })
           .then(() => {
             setLeaderboardModeId(mode.id);
-            setLoadingLeaderboardModeId(mode.id);
             setLeaderboardError(null);
             setLeaderboardVersion((version) => version + 1);
           })
@@ -457,7 +459,6 @@ function Game() {
         if (auth.user && game.activeMode && !game.isPractice) {
           const modeId = game.activeMode.id;
           setLeaderboardModeId(modeId);
-          setLoadingLeaderboardModeId(modeId);
           setLeaderboardError(null);
           setLeaderboardVersion((version) => version + 1);
         }
@@ -536,22 +537,18 @@ function Game() {
   useEffect(() => {
     const requestId = ++leaderboardRequestId.current;
 
-    void getLeaderboard(leaderboardModeId)
+    void getLeaderboard(leaderboardModeId, leaderboardScope)
       .then((entries) => {
         if (requestId === leaderboardRequestId.current) {
-          setLeaderboardData({ modeId: leaderboardModeId, entries });
+          setLeaderboardData({ key: leaderboardKey, entries });
         }
       })
       .catch((error: unknown) => {
         if (requestId === leaderboardRequestId.current) {
-          setLeaderboardError(
-            gameText.errors.leaderboardUnavailable(errorMessage(error)),
-          );
-        }
-      })
-      .finally(() => {
-        if (requestId === leaderboardRequestId.current) {
-          setLoadingLeaderboardModeId(null);
+          setLeaderboardError({
+            key: leaderboardKey,
+            message: gameText.errors.leaderboardUnavailable(errorMessage(error)),
+          });
         }
       });
 
@@ -560,13 +557,18 @@ function Game() {
         leaderboardRequestId.current += 1;
       }
     };
-  }, [leaderboardModeId, leaderboardVersion]);
+  }, [leaderboardKey, leaderboardModeId, leaderboardScope, leaderboardVersion]);
 
   const selectLeaderboardMode = (tabId: string) => {
     const modeId = Number(tabId);
     if (modeId === leaderboardModeId) return;
     setLeaderboardModeId(modeId);
-    setLoadingLeaderboardModeId(modeId);
+    setLeaderboardError(null);
+  };
+
+  const selectLeaderboardScope = (scope: string) => {
+    if (scope !== 'all' && scope !== 'class') return;
+    setPreferredLeaderboardScope(scope);
     setLeaderboardError(null);
   };
 
@@ -739,12 +741,39 @@ function Game() {
         <Leaderboards
           entries={leaderboards}
           currentPlayerName={currentPlayer}
-          content={LEADERBOARD_CONTENT}
+          content={
+            leaderboardScope === 'class' && auth.user?.school && auth.user.grade && auth.user.classLetter
+              ? {
+                  ...LEADERBOARD_CONTENT,
+                  title: gameText.leaderboard.classTitle(auth.user.grade, auth.user.classLetter),
+                  subtitle: auth.user.school,
+                }
+              : LEADERBOARD_CONTENT
+          }
           tabs={LEADERBOARD_TABS}
           activeTabId={String(leaderboardModeId)}
           onTabChange={selectLeaderboardMode}
           isLoading={isLoadingLeaderboards}
           loadingLabel={<AppLoadingSpinner label={gameText.leaderboard.loadingState} />}
+          scopes={
+            hasSchoolClass
+              ? {
+                  label: gameText.leaderboard.scopesLabel,
+                  options: LEADERBOARD_SCOPES,
+                  activeId: leaderboardScope,
+                  onChange: selectLeaderboardScope,
+                }
+              : undefined
+          }
+          notice={
+            auth.user
+              ? undefined
+              : {
+                  text: gameText.leaderboard.guestNotice,
+                  actionLabel: gameText.leaderboard.guestAction,
+                  onAction: () => setIsAuthOpen(true),
+                }
+          }
         />
       )}
       {gameState === 'selectingRegion' && (

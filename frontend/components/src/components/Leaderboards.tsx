@@ -1,4 +1,3 @@
-import { useId } from 'react';
 import FloatingPanel from './FloatingPanel';
 import LeaderboardEntries from './LeaderboardEntries';
 import LeaderboardHeader from './LeaderboardHeader';
@@ -9,6 +8,8 @@ import styles from './Leaderboards.module.css';
 export type {
   LeaderboardContent,
   LeaderboardEntry,
+  LeaderboardNotice,
+  LeaderboardScopes,
   LeaderboardTab,
   LeaderboardsProps,
 } from './leaderboardTypes';
@@ -22,12 +23,10 @@ const Leaderboards = ({
   onTabChange,
   isLoading = false,
   loadingLabel = 'Loading leaderboard…',
+  scopes,
+  notice,
 }: LeaderboardsProps) => {
-  const panelId = useId();
   const hasTabs = tabs !== undefined && tabs.length > 0;
-  const activeTabIndex = hasTabs
-    ? tabs.findIndex((tab) => tab.id === activeTabId)
-    : -1;
 
   return (
     <FloatingPanel position="top-right" mobilePosition="bottom-right" size="wide">
@@ -38,26 +37,32 @@ const Leaderboards = ({
           subtitle={content.subtitle}
           periodLabel={content.periodLabel}
         />
+        {scopes && (
+          <div className={styles.scopeBar}>
+            <div className={styles.scopes} role="group" aria-label={scopes.label}>
+              {scopes.options.map((option) => (
+                <button
+                  aria-pressed={option.id === scopes.activeId}
+                  className={styles.scope}
+                  key={option.id}
+                  onClick={() => scopes.onChange(option.id)}
+                  type="button"
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
         {hasTabs && onTabChange && activeTabId !== undefined && (
           <LeaderboardTabs
             tabs={tabs}
             activeTabId={activeTabId}
-            panelId={panelId}
             label={content.tabsLabel ?? 'Leaderboard categories'}
             onTabChange={onTabChange}
           />
         )}
-        <div
-          aria-labelledby={
-            activeTabIndex >= 0
-              ? `${panelId}-tab-${activeTabIndex}`
-              : undefined
-          }
-          aria-busy={isLoading}
-          className={styles.panel}
-          id={panelId}
-          role={hasTabs ? 'tabpanel' : undefined}
-        >
+        <div aria-busy={isLoading} className={styles.panel}>
           <LeaderboardEntries
             entries={entries}
             currentPlayerName={currentPlayerName}
@@ -66,6 +71,16 @@ const Leaderboards = ({
             loadingLabel={loadingLabel}
           />
         </div>
+        {notice && (
+          <div className={styles.notice}>
+            <p>{notice.text}</p>
+            {notice.actionLabel && notice.onAction && (
+              <button className={styles.noticeAction} onClick={notice.onAction} type="button">
+                {notice.actionLabel}
+              </button>
+            )}
+          </div>
+        )}
       </section>
     </FloatingPanel>
   );

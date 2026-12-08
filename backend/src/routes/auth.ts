@@ -10,6 +10,11 @@ const MAX_EMAIL_LENGTH = 255;
 const MIN_PASSWORD_LENGTH = 8;
 // Zgornja meja, da zelo dolga gesla ne zasedejo strežnika z računanjem hasha
 const MAX_PASSWORD_LENGTH = 128;
+const NAME_PATTERN = /^\p{L}[\p{L}\p{M}' -]{0,99}$/u;
+const MIN_SCHOOL_LENGTH = 2;
+const MAX_SCHOOL_LENGTH = 150;
+const GRADES = [1, 2, 3, 4];
+const CLASS_LETTER_PATTERN = /^[A-H]$/;
 
 const duplicateErrors: Record<string, string> = {
   users_email_lower_idx: "E-pošta je že v uporabi",
@@ -18,12 +23,43 @@ const duplicateErrors: Record<string, string> = {
 
 const normalizeEmail = (email: string) => email.trim().toLowerCase();
 
-// Hash gesla nikoli ne sme iz API-ja
-const publicUser = ({ id, email, username, createdAt }: User) => ({ id, email, username, createdAt });
+// Presledki ne smejo ločiti iste šole na lestvici
+const normalizeSchool = (school: string) => school.trim().replace(/\s+/g, " ");
 
-const registrationError = (email: unknown, username: unknown, password: unknown) => {
-  if (typeof email !== "string" || typeof username !== "string" || typeof password !== "string") {
-    return "Telo zahteve mora vsebovati email, username in password";
+// Hash gesla nikoli ne sme iz API-ja
+const publicUser = ({ id, email, username, firstName, lastName, school, grade, classLetter, createdAt }: User) => ({
+  id,
+  email,
+  username,
+  firstName,
+  lastName,
+  school,
+  grade,
+  classLetter,
+  createdAt,
+});
+
+type Registration = {
+  email: string;
+  username: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  schoolClass: { school: string; grade: number; classLetter: string } | null;
+};
+
+const isEmpty = (value: unknown) => value === undefined || value === null || value === "";
+
+const parseRegistration = (body: Record<string, unknown>): Registration | string => {
+  const { email, username, password, firstName, lastName, school, grade, classLetter } = body;
+  if (
+    typeof email !== "string" ||
+    typeof username !== "string" ||
+    typeof password !== "string" ||
+    typeof firstName !== "string" ||
+    typeof lastName !== "string"
+  ) {
+    return "Telo zahteve mora vsebovati email, username, password, firstName in lastName";
   }
   if (email.trim().length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email.trim())) {
     return "E-pošta ni veljavna";
@@ -34,18 +70,49 @@ const registrationError = (email: unknown, username: unknown, password: unknown)
   if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
     return `Geslo mora imeti od ${MIN_PASSWORD_LENGTH} do ${MAX_PASSWORD_LENGTH} znakov`;
   }
-  return null;
+  if (!NAME_PATTERN.test(firstName.trim()) || !NAME_PATTERN.test(lastName.trim())) {
+    return "Ime in priimek morata imeti od 1 do 100 znakov in lahko vsebujeta samo črke, presledke, vezaje in opuščaje";
+  }
+
+  const registration = {
+    email,
+    username,
+    password,
+    firstName: firstName.trim(),
+    lastName: lastName.trim(),
+    schoolClass: null,
+  };
+  if (isEmpty(school) && isEmpty(grade) && isEmpty(classLetter)) {
+    return registration;
+  }
+  if (
+    typeof school !== "string" ||
+    normalizeSchool(school).length < MIN_SCHOOL_LENGTH ||
+    normalizeSchool(school).length > MAX_SCHOOL_LENGTH
+  ) {
+    return `Šola mora imeti od ${MIN_SCHOOL_LENGTH} do ${MAX_SCHOOL_LENGTH} znakov`;
+  }
+  if (typeof grade !== "number" || !GRADES.includes(grade)) {
+    return "Letnik mora biti od 1 do 4";
+  }
+  if (typeof classLetter !== "string" || !CLASS_LETTER_PATTERN.test(classLetter.toUpperCase())) {
+    return "Oddelek mora biti črka od A do H";
+  }
+  return {
+    ...registration,
+    schoolClass: { school: normalizeSchool(school), grade, classLetter: classLetter.toUpperCase() },
+  };
 };
 
 export const authRouter = Router();
 
 authRouter.post("/register", async (req, res) => {
-  const { email, username, password } = (req.body ?? {}) as Record<string, string>;
-  const error = registrationError(email, username, password);
-  if (error) {
-    res.status(400).json({ error });
+  const registration = parseRegistration((req.body ?? {}) as Record<string, unknown>);
+  if (typeof registration === "string") {
+    res.status(400).json({ error: registration });
     return;
   }
+  const { email, username, password, firstName, lastName, schoolClass } = registration;
 
   try {
     const [user] = await db
@@ -54,6 +121,9 @@ authRouter.post("/register", async (req, res) => {
         email: normalizeEmail(email),
         username: username.trim(),
         passwordHash: await hashPassword(password),
+        firstName,
+        lastName,
+        ...schoolClass,
       })
       .returning();
 

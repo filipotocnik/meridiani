@@ -51,6 +51,11 @@ Accept: application/json
 #   { "name": "Globetrotter", "score": 40, "rank": 3 }
 # ]
 
+### Get the class leaderboard of the logged-in user
+GET {{baseUrl}}/leaderboard?gameModeId=1&scope=class
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
 ### Save a game result
 POST {{baseUrl}}/results
 Content-Type: application/json
@@ -197,7 +202,12 @@ Content-Type: application/json
 {
   "email": "ucenec@primer.si",
   "username": "ucenec",
-  "password": "dolgogeslo"
+  "password": "dolgogeslo",
+  "firstName": "Ana",
+  "lastName": "Novak",
+  "school": "Gimnazija Ljubljana",
+  "grade": 3,
+  "classLetter": "B"
 }
 
 ### Log in
@@ -216,6 +226,11 @@ Content-Type: application/json
 #     "id": "6f1c1f0e-...",
 #     "email": "ucenec@primer.si",
 #     "username": "ucenec",
+#     "firstName": "Ana",
+#     "lastName": "Novak",
+#     "school": "Gimnazija Ljubljana",
+#     "grade": 3,
+#     "classLetter": "B",
 #     "createdAt": "2026-11-05T10:00:00.000Z"
 #   }
 # }
