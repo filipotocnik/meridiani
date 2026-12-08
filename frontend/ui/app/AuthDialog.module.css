@@ -72,6 +72,30 @@
   gap: 0.4rem;
 }
 
+/* Dve polji v isti vrstici, na ozkem zaslonu ena pod drugo */
+.row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0.25rem 0 0;
+  padding: 1rem;
+  border: 1px solid #d5dcec;
+  border-radius: 0.75rem;
+}
+
+.fieldset legend {
+  padding: 0 0.35rem;
+  color: var(--color-text-strong);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
 .field label {
   color: var(--color-text-strong);
   font-size: 0.8rem;
@@ -89,6 +113,15 @@
   font: inherit;
   font-size: 0.95rem;
   transition: border-color 140ms, box-shadow 140ms;
+}
+
+select.input {
+  cursor: pointer;
+}
+
+.input::placeholder {
+  color: var(--color-muted);
+  opacity: 0.7;
 }
 
 .input:hover {
@@ -239,6 +272,12 @@
 @media (max-width: 600px) {
   .dialog.dialog {
     padding: 2rem 1.25rem 1.5rem;
+  }
+}
+
+@media (max-width: 360px) {
+  .row {
+    grid-template-columns: 1fr;
   }
 }
 

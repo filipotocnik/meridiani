@@ -4,11 +4,18 @@ import type { AuthResponse, AuthUser, LoginData, RegistrationData } from './type
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null;
 
+const isStringOrNull = (value: unknown) => value === null || typeof value === 'string';
+
 const isUser = (value: unknown): value is AuthUser =>
   isRecord(value) &&
   typeof value.id === 'string' &&
   typeof value.email === 'string' &&
   typeof value.username === 'string' &&
+  isStringOrNull(value.firstName) &&
+  isStringOrNull(value.lastName) &&
+  isStringOrNull(value.school) &&
+  (value.grade === null || typeof value.grade === 'number') &&
+  isStringOrNull(value.classLetter) &&
   typeof value.createdAt === 'string';
 
 const toAuthResponse = (data: unknown): AuthResponse => {

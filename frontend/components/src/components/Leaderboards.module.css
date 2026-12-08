@@ -68,33 +68,106 @@
   font-weight: 600;
 }
 
-.tabs {
-  display: flex;
-  gap: 0.4rem;
-  padding: 0.75rem 1.4rem 0;
+.scopeBar {
+  padding: 0 1.4rem 0.25rem;
   background: var(--color-card);
 }
 
-.tab {
+.scopes {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  border-radius: 0.7rem;
+  background: #e8edf7;
+}
+
+.scope {
   flex: 1;
-  padding: 0.55rem 0.65rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.65rem 0.65rem 0 0;
-  background: var(--color-surface);
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  border-radius: 0.55rem;
+  background: transparent;
   color: var(--color-muted);
   cursor: pointer;
   font: inherit;
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 750;
 }
 
-.tab[aria-selected='true'] {
-  border-color: #b6d2ff;
-  background: #eff6ff;
-  color: #385eae;
+.scope[aria-pressed='true'] {
+  background: var(--color-surface);
+  box-shadow: 0 1px 3px rgb(20 37 74 / 14%);
+  color: var(--color-text);
 }
 
-.tab:focus-visible {
+.scope:focus-visible {
+  outline: 2px solid #4167b7;
+  outline-offset: 2px;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0.9rem 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 0.8rem;
+  background: #eff6ff;
+}
+
+.notice p {
+  margin: 0;
+  color: #385eae;
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.noticeAction {
+  flex: 0 0 auto;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-primary);
+  color: var(--color-surface);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 750;
+}
+
+.noticeAction:hover {
+  background: var(--color-primary-hover);
+}
+
+.noticeAction:focus-visible {
+  outline: 2px solid #4167b7;
+  outline-offset: 2px;
+}
+
+.tabs {
+  padding: 0.6rem 1.4rem 0.9rem;
+  border-bottom: 1px solid #edf0f7;
+  background: var(--color-card);
+}
+
+.tabSelect {
+  width: 100%;
+  padding: 0.5rem 2.2rem 0.5rem 0.8rem;
+  border: 1px solid var(--color-border);
+  border-radius: 0.7rem;
+  background: var(--color-surface)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2368738e' stroke-width='2'/%3E%3C/svg%3E")
+    no-repeat right 0.8rem center;
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 750;
+  appearance: none;
+}
+
+.tabSelect:focus-visible {
   outline: 2px solid #4167b7;
   outline-offset: 2px;
 }

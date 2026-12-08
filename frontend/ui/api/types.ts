@@ -12,10 +12,22 @@ export interface LngLat {
   lat: number;
 }
 
+export interface SchoolClass {
+  school: string;
+  grade: number;
+  classLetter: string;
+}
+
 export interface AuthUser {
   id: string;
   email: string;
   username: string;
+  // Prazno pri starejših računih
+  firstName: string | null;
+  lastName: string | null;
+  school: string | null;
+  grade: number | null;
+  classLetter: string | null;
   createdAt: string;
 }
 
@@ -29,9 +41,13 @@ export interface LoginData {
   password: string;
 }
 
-export interface RegistrationData extends LoginData {
+export interface RegistrationData extends LoginData, Partial<SchoolClass> {
   username: string;
+  firstName: string;
+  lastName: string;
 }
+
+export type LeaderboardScope = 'all' | 'class';
 
 export interface LeaderboardEntry {
   name: string;

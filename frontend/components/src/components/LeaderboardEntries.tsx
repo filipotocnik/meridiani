@@ -23,10 +23,12 @@ const LeaderboardEntries = ({
 
   return (
     <>
-      <div className={styles.scoreNote}>
-        <span className={styles.scoreIcon}>✦</span>
-        {content.scoreNote}
-      </div>
+      {content.scoreNote && (
+        <div className={styles.scoreNote}>
+          <span className={styles.scoreIcon}>✦</span>
+          {content.scoreNote}
+        </div>
+      )}
 
       <ol className={styles.entries}>
         {isLoading ? (

@@ -9,6 +9,7 @@ import {
   pgTable,
   primaryKey,
   serial,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -24,6 +25,13 @@ export const users = pgTable(
     username: varchar("username", { length: 50 }).notNull(),
     // Nikoli gesla, samo hash (bcrypt ali argon2), ki ga naredi API ob registraciji
     passwordHash: text("password_hash").notNull(),
+    // Prazno pri računih, ustvarjenih pred vpisom imena
+    firstName: varchar("first_name", { length: 100 }),
+    lastName: varchar("last_name", { length: 100 }),
+    // Šola, letnik in oddelek so neobvezni, vpisani so vsi trije ali noben
+    school: varchar("school", { length: 150 }),
+    grade: smallint("grade"),
+    classLetter: varchar("class_letter", { length: 1 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()

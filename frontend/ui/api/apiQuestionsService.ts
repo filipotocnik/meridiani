@@ -4,6 +4,7 @@ import { isGeometry } from './apiGeoService';
 import type {
   CheckQuestionAnswer,
   LeaderboardEntry,
+  LeaderboardScope,
   Question,
   QuestionAnswerFeedback,
   QuestionType,
@@ -79,8 +80,9 @@ export const getQuestionsForType = async (type: QuestionType, region: MapRegion)
 
 export const getLeaderboard = async (
   gameModeId: number,
+  scope: LeaderboardScope = 'all',
 ): Promise<LeaderboardEntry[]> => {
-  const query = new URLSearchParams({ gameModeId: String(gameModeId) });
+  const query = new URLSearchParams({ gameModeId: String(gameModeId), scope });
   const data = await requestJson(`/leaderboard?${query}`);
 
   if (!Array.isArray(data) || !data.every(isLeaderboardEntry)) {
