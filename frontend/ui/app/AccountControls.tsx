@@ -6,6 +6,7 @@ type AccountControlsProps = {
   user: AuthUser | null;
   onLogin: () => void;
   onLogout: () => void;
+  onProfile: () => void;
 };
 
 const UserIcon = () => (
@@ -15,7 +16,7 @@ const UserIcon = () => (
   </svg>
 );
 
-function AccountControls({ user, onLogin, onLogout }: AccountControlsProps) {
+function AccountControls({ user, onLogin, onLogout, onProfile }: AccountControlsProps) {
   if (!user) {
     return (
       <button type="button" className={styles.account} onClick={onLogin}>
@@ -27,8 +28,10 @@ function AccountControls({ user, onLogin, onLogout }: AccountControlsProps) {
 
   return (
     <div className={styles.account}>
-      <UserIcon />
-      <span className={styles.accountName}>{user.username}</span>
+      <button type="button" className={styles.profile} aria-label={gameText.profile.openLabel} onClick={onProfile}>
+        <UserIcon />
+        <span className={styles.accountName}>{user.username}</span>
+      </button>
       <button type="button" className={styles.logout} onClick={onLogout}>
         {gameText.auth.logoutLabel}
       </button>

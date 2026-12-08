@@ -5,6 +5,7 @@ import { Modal } from '@meridiani/components';
 import { ApiError } from '@/api/api';
 import type { LoginData, RegistrationData } from '@/api/types';
 import { gameText } from './gameText';
+import { CLASS_LETTERS, GRADES, toProfileData, validateProfile } from './profileForm';
 import styles from './AuthDialog.module.css';
 
 const text = gameText.auth;
@@ -12,13 +13,8 @@ const text = gameText.auth;
 // Enaka pravila kot v backendu, da učenec napako vidi takoj
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const USERNAME_PATTERN = /^[\p{L}\p{N}_.-]{3,50}$/u;
-const NAME_PATTERN = /^\p{L}[\p{L}\p{M}' -]{0,99}$/u;
 const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
-const MIN_SCHOOL_LENGTH = 2;
-const MAX_SCHOOL_LENGTH = 150;
-const GRADES = ['1', '2', '3', '4'];
-const CLASS_LETTERS = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
 
 type Mode = 'login' | 'register';
 type Field =
@@ -46,8 +42,6 @@ const EMPTY_VALUES: Values = {
   classLetter: '',
 };
 
-const normalizeSchool = (school: string) => school.trim().replace(/\s+/g, ' ');
-
 const validate = (mode: Mode, values: Values) => {
   const errors: FieldErrors = {};
   if (!EMAIL_PATTERN.test(values.email.trim())) {
@@ -56,12 +50,6 @@ const validate = (mode: Mode, values: Values) => {
   if (mode === 'login') {
     if (!values.password) errors.password = text.errors.passwordRequired;
     return errors;
-  }
-  if (!NAME_PATTERN.test(values.firstName.trim())) {
-    errors.firstName = text.errors.firstName;
-  }
-  if (!NAME_PATTERN.test(values.lastName.trim())) {
-    errors.lastName = text.errors.lastName;
   }
   if (!USERNAME_PATTERN.test(values.username.trim())) {
     errors.username = text.errors.username;
@@ -72,30 +60,15 @@ const validate = (mode: Mode, values: Values) => {
   if (values.passwordConfirm !== values.password) {
     errors.passwordConfirm = text.errors.passwordConfirm;
   }
-
-  // Šola, letnik in oddelek so neobvezni, a vpisani vsi trije ali noben
-  const school = normalizeSchool(values.school);
-  if (school || values.grade || values.classLetter) {
-    if (school.length < MIN_SCHOOL_LENGTH || school.length > MAX_SCHOOL_LENGTH) {
-      errors.school = text.errors.school;
-    }
-    if (!values.grade) errors.grade = text.errors.grade;
-    if (!values.classLetter) errors.classLetter = text.errors.classLetter;
-  }
-  return errors;
+  return { ...errors, ...validateProfile(values) };
 };
 
-const toRegistration = (values: Values): RegistrationData => {
-  const school = normalizeSchool(values.school);
-  return {
-    email: values.email,
-    username: values.username,
-    password: values.password,
-    firstName: values.firstName.trim(),
-    lastName: values.lastName.trim(),
-    ...(school && { school, grade: Number(values.grade), classLetter: values.classLetter }),
-  };
-};
+const toRegistration = (values: Values): RegistrationData => ({
+  email: values.email,
+  username: values.username,
+  password: values.password,
+  ...toProfileData(values),
+});
 
 type AuthDialogProps = {
   onClose: () => void;

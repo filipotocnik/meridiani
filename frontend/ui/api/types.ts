@@ -6,6 +6,7 @@ import type {
   Point,
   Position,
 } from 'geojson';
+import type { MapRegion } from '@meridiani/components';
 
 export interface LngLat {
   lng: number;
@@ -41,10 +42,31 @@ export interface LoginData {
   password: string;
 }
 
-export interface RegistrationData extends LoginData, Partial<SchoolClass> {
-  username: string;
+// Podatki, ki jih igralec lahko spremeni v profilu
+export interface ProfileData extends Partial<SchoolClass> {
   firstName: string;
   lastName: string;
+}
+
+export interface RegistrationData extends LoginData, ProfileData {
+  username: string;
+}
+
+export interface MyResult {
+  gameModeId: number;
+  region: MapRegion;
+  bestPoints: number;
+  games: number;
+}
+
+export interface MyGameResult {
+  // Samo pri zadnjih igrah iz vseh načinov
+  gameModeId?: number;
+  region: MapRegion;
+  points: number;
+  correctAnswers: number;
+  totalQuestions: number;
+  createdAt: string;
 }
 
 export type LeaderboardScope = 'all' | 'class';
@@ -70,6 +92,7 @@ export interface CheckQuestionAnswer {
 
 export interface SaveGameResult {
   gameModeId: number;
+  region: MapRegion;
   points: number;
   correctAnswers: number;
   totalQuestions: number;
