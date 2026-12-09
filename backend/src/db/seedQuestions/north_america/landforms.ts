@@ -1,0 +1,16 @@
+import type { SeedQuestion } from "../types.js";
+
+export const landforms: SeedQuestion[] = [
+  { id: 303001, category: "landforms", prompt: "Poišči Kanadski ščit", fact: "Kanadski ščit je med pleistocensko celinsko poledenitvijo oglodal led, zato je danes posejan z več tisoč ledeniškimi jezeri.", naturalKey: "landform:Canadian Shield" },
+  { id: 303002, category: "landforms", prompt: "Poišči Apalače", fact: "Apalači so staronagubano gorovje, nastalo v paleozoiku. Nahajališča črnega premoga so omogočila razvoj starega industrijskega pasu, ki ga danes imenujejo Pas rje.", naturalKey: "landform:Appalachian Mountains" },
+  { id: 303003, category: "landforms", prompt: "Poišči Osrednje nižavje", fact: "Rodovitne prsti na ledeniških nanosih in puhlici so omogočile nastanek Koruznega pasu, enega najpomembnejših kmetijskih območij na svetu, kjer prevladuje agrobiznis.", naturalKey: "landform:Central Lowland" },
+  { id: 303004, category: "landforms", prompt: "Poišči Osrednje višavje", fact: "Ozarško višavje je zakraselo, zato je polno jam, ponikalnic in močnih kraških izvirov.", naturalKey: "landform:Interior Highlands" },
+  { id: 303005, category: "landforms", prompt: "Poišči Velike planjave", fact: "Velike planjave ležijo v padavinski senci Skalnega gorovja, zato je naravno rastlinstvo nizkotravna stepa, danes pa tam prevladujejo pšenična polja.", naturalKey: "landform:Great Plains" },
+  { id: 303006, category: "landforms", prompt: "Poišči Skalno gorovje", fact: "Po grebenih Skalnega gorovja poteka celinska razvodnica: reke na zahodu tečejo v Tihi ocean, reke na vzhodu pa v Atlantik in Mehiški zaliv.", naturalKey: "landform:Rocky Mountains" },
+  { id: 303007, category: "landforms", prompt: "Poišči Veliko kotlino", fact: "Na njenem robu je Dolina smrti, najnižja točka Severne Amerike (okoli 86 m pod morjem), kjer so izmerili rekordnih 56,7 °C.", naturalKey: "landform:Great Basin" },
+  { id: 303008, category: "landforms", prompt: "Poišči Priobalna nižavja", fact: "Priobalna nižavja so najbolj izpostavljena hurikanom, ki prihajajo z Atlantika in Mehiškega zaliva.", naturalKey: "landform:Atlantic and Gulf Coastal Plain" },
+  { id: 303009, category: "landforms", prompt: "Poišči Gorati zahod", fact: "Najvišji vrh Severne Amerike je Denali na Aljaski (okoli 6190 m).", naturalKey: "landform:North American Cordillera" },
+  { id: 303010, category: "landforms", prompt: "Poišči prelom svetega Andreja", fact: "Prelom sv. Andreja je primer stika, kjer litosferski plošči drsita ena mimo druge. Pacifiška plošča se ob njem pomika proti severozahodu za nekaj centimetrov na leto.", naturalKey: "landform:San Andreas Fault" },
+  { id: 303011, category: "landforms", prompt: "Poišči polotok Jukatan", fact: "Jukatan je ravna apnenčasta planota s krasom, zato skoraj nima površinskih rek. Vodo dobijo iz cenot, kraških brezen, napolnjenih s podzemno vodo.", naturalKey: "landform:Yucatan Peninsula" },
+  { id: 303012, category: "landforms", prompt: "Poišči Kalifornijski polotok", fact: "Polotok leži na Pacifiški plošči, ki se ob prelomu sv. Andreja pomika proti severozahodu. Zato se je odtrgal od celine in med njima je nastal Kalifornijski zaliv.", naturalKey: "landform:Baja California Peninsula" },
+];
