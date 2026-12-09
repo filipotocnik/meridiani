@@ -30,13 +30,23 @@ RANGES = {
     15490: "German Central Uplands", 12457: "Bohemian Massif",
     # Afrika
     10076: "Atlas Mountains", 11328: "Ethiopian Highlands", 11306: "Drakensberg", 12166: "Cape Fold Mountains",
+    # Azija (Kavkaz je že med evropskimi)
+    11400: "Himalayas",
 }
-# Natural Earth geography_regions_polys: (NAME, ključ), obrezano ob obali
+# Natural Earth geography_regions_polys: (NAME ali več NAME za unijo, ključ), obrezano ob obali
 NE_REGIONS = [
     # Afrika
     ("SAHARA", "Sahara"), ("NAMIB DESERT", "Namib Desert"),
     ("KALAHARI DESERT", "Kalahari Desert"), ("CONGO BASIN", "Congo Basin"),
+    # Azija
+    ("PLATEAU OF TIBET", "Tibetan Plateau"), ("NORTH CHINA PLAIN", "North China Plain"),
+    ("GANGES PLAIN", "Ganges Plain"), ("GOBI DESERT", "Gobi Desert"),
+    (("RUB’ AL KHALI", "An Nafud Desert", "SYRIAN DESERT"), "Arabian Desert"),
+    ("KOREA", "Korean Peninsula"), ("INDOCHINA PENINSULA", "Indochinese Peninsula"),
+    ("MALAY PENINSULA", "Malay Peninsula"),
 ]
+# Območju NE odštejemo gorstvo GMBA, ki ga prekriva (Tibet sega čez Himalajo)
+NE_WITHOUT_RANGES = {"Tibetan Plateau": 11400}
 
 
 def input_file(filename, url, checksum):
@@ -168,11 +178,16 @@ def build():
 
     plateau = next(f for f in regions if f["properties"]["NAME"] == "CENTRAL SIBERIAN PLATEAU")
     add("Central Siberian Plateau", shape(plateau["geometry"]), "natural_earth", neId=plateau["properties"]["NE_ID"])
-    for ne_name, key in NE_REGIONS:
-        region = next(f for f in regions if f["properties"]["NAME"] == ne_name)
-        add(key, shape(region["geometry"]).intersection(all_land), "natural_earth", neId=region["properties"]["NE_ID"])
+    for ne_names, key in NE_REGIONS:
+        rows = [next(f for f in regions if f["properties"]["NAME"] == n)
+                for n in ((ne_names,) if isinstance(ne_names, str) else ne_names)]
+        geom = union_all([shape(f["geometry"]) for f in rows]).intersection(all_land)
+        if key in NE_WITHOUT_RANGES:
+            geom = geom.difference(ranges[NE_WITHOUT_RANGES[key]])
+        ids = [f["properties"]["NE_ID"] for f in rows]
+        add(key, geom, "natural_earth", **({"neId": ids[0]} if len(ids) == 1 else {"neIds": ids}))
     peaks = natural_earth("geography_regions_elevation_points", "f98a16867867146ec4146d6d4b18c823eeedb2825947de666116cf9a4e3f43cb")
-    for name, key in [("Monte Etna", "Mount Etna"), ("Vesuvio", "Mount Vesuvius")]:
+    for name, key in [("Monte Etna", "Mount Etna"), ("Vesuvio", "Mount Vesuvius"), ("Mount Everest", "Mount Everest")]:
         peak = next(f for f in peaks if f["properties"]["name"] == name)
         add(key, shape(peak["geometry"]), "natural_earth", neId=peak["properties"]["ne_id"])
     add("Stromboli", Point(15.213, 38.789), "smithsonian_gvp", volcanoNumber=211040)

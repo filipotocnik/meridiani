@@ -86,6 +86,7 @@ const REGIONS = Object.keys(gameText.regions) as MapRegion[];
 // Načini igre zunaj Evrope; regijo dodaj, ko ima v bazi vprašanja te kategorije
 const REGION_MODES: Partial<Record<MapRegion, QuestionType[]>> = {
   africa: [QuestionType.COUNTRIES, QuestionType.LANDFORMS],
+  asia: [QuestionType.LANDFORMS],
 };
 
 function availableModes(region: MapRegion) {
