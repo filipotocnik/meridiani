@@ -17,7 +17,9 @@ BACKEND = Path(__file__).resolve().parents[1]
 CACHE = BACKEND / ".geo-cache"
 FEATURES = BACKEND / "src/data/features"
 NE = "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/geojson/"
+# GMBA_V2_ID -> ključ. Zunaj Evrope samo sloj Standard: višinski pasovi ETOPO pokrivajo le Evropo.
 RANGES = {
+    # Evropa
     10001: "Alps", 15455: "Julian Alps", 11756: "Pyrenees", 11133: "Apennines",
     11201: "Carpathians", 20323: "Western Carpathians", 11300: "Dinaric Alps",
     11820: "Scandinavian Mountains", 12031: "Ural Mountains", 12686: "Caucasus Mountains",
@@ -26,7 +28,15 @@ RANGES = {
     10028: "Central Eastern Alps", 10029: "Northern Limestone Alps", 10030: "Southern Limestone Alps",
     11729: "Pennines", 11195: "Cambrian Mountains", 12042: "Vosges",
     15490: "German Central Uplands", 12457: "Bohemian Massif",
+    # Afrika
+    10076: "Atlas Mountains", 11328: "Ethiopian Highlands", 11306: "Drakensberg", 12166: "Cape Fold Mountains",
 }
+# Natural Earth geography_regions_polys: (NAME, ključ), obrezano ob obali
+NE_REGIONS = [
+    # Afrika
+    ("SAHARA", "Sahara"), ("NAMIB DESERT", "Namib Desert"),
+    ("KALAHARI DESERT", "Kalahari Desert"), ("CONGO BASIN", "Congo Basin"),
+]
 
 
 def input_file(filename, url, checksum):
@@ -106,7 +116,9 @@ def build():
     countries = {f["properties"]["name"]: make_valid(shape(f["geometry"])) for f in country_rows
                  if f["properties"]["name"] in ("Germany", "Poland", "Romania")}
     land = natural_earth("land", "1ac90796408bc6ad6911d69448485d3c4dbf2190370080368a09976e1c9f7416")
-    mainland = next(p for f in land for p in get_parts(shape(f["geometry"])) if p.covers(Point(14, 48)))
+    land_parts = [p for f in land for p in get_parts(shape(f["geometry"]))]
+    mainland = next(p for p in land_parts if p.covers(Point(14, 48)))
+    all_land = union_all(land_parts)
     outlines = {name: Polygon(ring) for name, ring in
                 json.loads(Path(__file__).with_name("relief-outlines.json").read_text()).items()}
     regions = natural_earth("geography_regions_polys", "b7b26e50ea917d3696aec87f932def2bf5f890f5770e441d59c162c6f4c92a77")
@@ -145,7 +157,8 @@ def build():
         "Wallachian Plain": countries["Romania"],
     }
     for name, outline in outlines.items():
-        geom = outline.intersection(mainland)
+        # Obris obrežemo s kopnim (celina ali otok), ki ga najbolj prekriva
+        geom = outline.intersection(max(land_parts, key=lambda p: p.intersection(outline).area))
         if name.endswith("Peninsula"):
             geom = max(get_parts(geom), key=lambda p: p.area)
         if name in lowland_masks:
@@ -155,6 +168,9 @@ def build():
 
     plateau = next(f for f in regions if f["properties"]["NAME"] == "CENTRAL SIBERIAN PLATEAU")
     add("Central Siberian Plateau", shape(plateau["geometry"]), "natural_earth", neId=plateau["properties"]["NE_ID"])
+    for ne_name, key in NE_REGIONS:
+        region = next(f for f in regions if f["properties"]["NAME"] == ne_name)
+        add(key, shape(region["geometry"]).intersection(all_land), "natural_earth", neId=region["properties"]["NE_ID"])
     peaks = natural_earth("geography_regions_elevation_points", "f98a16867867146ec4146d6d4b18c823eeedb2825947de666116cf9a4e3f43cb")
     for name, key in [("Monte Etna", "Mount Etna"), ("Vesuvio", "Mount Vesuvius")]:
         peak = next(f for f in peaks if f["properties"]["name"] == name)

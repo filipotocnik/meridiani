@@ -83,11 +83,15 @@ const COUNTRY_GUESS_TYPES = [
 
 const REGIONS = Object.keys(gameText.regions) as MapRegion[];
 
+// Načini igre zunaj Evrope; regijo dodaj, ko ima v bazi vprašanja te kategorije
+const REGION_MODES: Partial<Record<MapRegion, QuestionType[]>> = {
+  africa: [QuestionType.COUNTRIES, QuestionType.LANDFORMS],
+};
+
 function availableModes(region: MapRegion) {
-  if (region === 'africa') {
-    return GAME_MODES.filter((mode) => mode.kind === 'map' && mode.type === QuestionType.COUNTRIES);
-  }
-  return region === 'europe' ? GAME_MODES : [];
+  if (region === 'europe') return GAME_MODES;
+  const types = REGION_MODES[region] ?? [];
+  return GAME_MODES.filter((mode) => mode.kind === 'map' && types.includes(mode.type));
 }
 
 const maxPointsPerQuestion = 1000;
