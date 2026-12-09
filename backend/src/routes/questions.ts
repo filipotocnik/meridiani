@@ -1,7 +1,7 @@
 import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
-import { questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
+import { isQuestionRegion, questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
 import { scoreAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -13,9 +13,6 @@ const isPlayableCategory = (value: unknown): value is PlayableCategory =>
 
 // Brez parametra region igra uporablja Evropo, da obstoječi frontend deluje nespremenjen
 const DEFAULT_REGION: QuestionRegion = "europe";
-
-const isRegion = (value: unknown): value is QuestionRegion =>
-  typeof value === "string" && (questionRegion.enumValues as readonly string[]).includes(value);
 
 const isLngLat = (value: unknown): value is LngLat => {
   const { lng, lat } = (value ?? {}) as Record<string, unknown>;
@@ -35,7 +32,7 @@ questionsRouter.get("/", async (req, res) => {
     res.status(400).json({ error: `Parameter type mora biti eden od: ${questionCategory.enumValues.join(", ")}` });
     return;
   }
-  if (!isRegion(region)) {
+  if (!isQuestionRegion(region)) {
     res.status(400).json({ error: `Parameter region mora biti eden od: ${questionRegion.enumValues.join(", ")}` });
     return;
   }

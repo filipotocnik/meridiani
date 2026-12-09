@@ -1,6 +1,6 @@
 # Meridiani
 
-Učna igra iz geografije in zgodovine za 7., 8. in 9. razred osnovne šole. Učenec dobi nalogo, klikne na zemljevid Evrope in vidi pravilni odgovor, točke in zanimivost iz učne snovi.
+Učna igra iz geografije in zgodovine za 7., 8. in 9. razred osnovne šole. Učenec izbere celino in način igre, poišče odgovor na zemljevidu ter vidi točke in zanimivost iz učne snovi.
 
 | Mapa | Vsebina |
 | --- | --- |
