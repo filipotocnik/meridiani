@@ -87,6 +87,8 @@ const REGIONS = Object.keys(gameText.regions) as MapRegion[];
 const REGION_MODES: Partial<Record<MapRegion, QuestionType[]>> = {
   africa: [QuestionType.COUNTRIES, QuestionType.LANDFORMS],
   asia: [QuestionType.LANDFORMS],
+  north_america: [QuestionType.LANDFORMS],
+  south_america: [QuestionType.LANDFORMS],
 };
 
 function availableModes(region: MapRegion) {

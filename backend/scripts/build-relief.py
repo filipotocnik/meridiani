@@ -11,7 +11,7 @@ from urllib.parse import urlencode
 from urllib.request import urlopen
 
 from shapely import from_wkt, get_parts, make_valid, set_precision, union_all
-from shapely.geometry import Point, Polygon, box, mapping, shape
+from shapely.geometry import LineString, Point, Polygon, box, mapping, shape
 
 BACKEND = Path(__file__).resolve().parents[1]
 CACHE = BACKEND / ".geo-cache"
@@ -44,6 +44,18 @@ NE_REGIONS = [
     (("RUB’ AL KHALI", "An Nafud Desert", "SYRIAN DESERT"), "Arabian Desert"),
     ("KOREA", "Korean Peninsula"), ("INDOCHINA PENINSULA", "Indochinese Peninsula"),
     ("MALAY PENINSULA", "Malay Peninsula"),
+    # Severna Amerika
+    ("CANADIAN SHIELD", "Canadian Shield"), ("APPALACHIAN MTS.", "Appalachian Mountains"),
+    ("CENTRAL LOWLAND", "Central Lowland"), (("Ozark Plateau", "Ouachita Mts."), "Interior Highlands"),
+    ("GREAT PLAINS", "Great Plains"), ("ROCKY MOUNTAINS", "Rocky Mountains"),
+    ("GREAT BASIN", "Great Basin"), ("COASTAL PLAIN", "Atlantic and Gulf Coastal Plain"),
+    ("PEN. DE YUCATÁN", "Yucatan Peninsula"), ("BAJA CALIFORNIA", "Baja California Peninsula"),
+    # Južna Amerika
+    ("ANDES", "Andes"), ("AMAZON BASIN", "Amazon Basin"), ("BRAZILIAN HIGHLANDS", "Brazilian Highlands"),
+    ("GUIANA SHIELD", "Guiana Highlands"), ("LLANOS", "Orinoco Lowland"),
+    (("GRAN CHACO", "PAMPAS", "Entre Rios", "PANTANAL"), "La Plata Lowland"),
+    ("GRAN CHACO", "Gran Chaco"), ("PAMPAS", "Pampas"),
+    ("DESIERTO DE ATACAMA", "Atacama Desert"), ("PATAGONIA", "Patagonia"),
 ]
 # Območju NE odštejemo gorstvo GMBA, ki ga prekriva (Tibet sega čez Himalajo)
 NE_WITHOUT_RANGES = {"Tibetan Plateau": 11400}
@@ -113,7 +125,9 @@ def build():
     features = []
 
     def add(name, geometry, source, **metadata):
-        if geometry.geom_type != "Point":
+        if geometry.geom_type == "LineString":
+            geometry = set_precision(geometry, 0.000001)
+        elif geometry.geom_type != "Point":
             parts = [p for p in get_parts(make_valid(geometry)) if p.geom_type in ("MultiPolygon", "Polygon")]
             geometry = set_precision(union_all(parts), 0.000001)
         if geometry.is_empty or not geometry.is_valid:
@@ -174,13 +188,19 @@ def build():
         if name in lowland_masks:
             geom = geom.intersection(lowland_masks[name]).intersection(below250)
         add(name, geom, "school_map", outline=name)
+    # Šolske črte (prelomi), točkovane po oddaljenosti kot reke
+    for name, line in json.loads(Path(__file__).with_name("relief-lines.json").read_text()).items():
+        add(name, LineString(line), "school_map", outline=name)
     add("Slovenian Istria", istria(), "gurs_rpe", sifreObcin=[40, 50, 90, 213])
 
     plateau = next(f for f in regions if f["properties"]["NAME"] == "CENTRAL SIBERIAN PLATEAU")
     add("Central Siberian Plateau", shape(plateau["geometry"]), "natural_earth", neId=plateau["properties"]["NE_ID"])
     for ne_names, key in NE_REGIONS:
-        rows = [next(f for f in regions if f["properties"]["NAME"] == n)
-                for n in ((ne_names,) if isinstance(ne_names, str) else ne_names)]
+        names = {ne_names} if isinstance(ne_names, str) else set(ne_names)
+        # Isto ime ima lahko več zapisov (npr. CANADIAN SHIELD), zato vzamemo vse
+        rows = [f for f in regions if f["properties"]["NAME"] in names]
+        if {f["properties"]["NAME"] for f in rows} != names:
+            raise ValueError(f"Natural Earth region missing: {names}")
         geom = union_all([shape(f["geometry"]) for f in rows]).intersection(all_land)
         if key in NE_WITHOUT_RANGES:
             geom = geom.difference(ranges[NE_WITHOUT_RANGES[key]])
