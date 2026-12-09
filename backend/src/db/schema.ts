@@ -64,6 +64,9 @@ export const questionRegion = pgEnum("question_region", [
   "oceania",
 ]);
 
+export const isQuestionRegion = (value: unknown): value is QuestionRegion =>
+  questionRegion.enumValues.some((region) => region === value);
+
 export const featureKind = pgEnum("feature_kind", ["country", "capital", "river", "lake", "landform", "sea"]);
 
 // Drizzle ima vgrajen tip za točke. Za splošno geometrijo pretvorbo GeoJSON opravi PostGIS.
@@ -107,6 +110,7 @@ export const countryGuessGames = pgTable("country_guess_games", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
   // Igra v vadbi se ne shrani na lestvico
   isPractice: boolean("is_practice").notNull().default(false),
+  region: questionRegion("region").notNull().default("europe"),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   // Nastavljen, dokler je igra začasno ustavljena
   pausedAt: timestamp("paused_at", { withTimezone: true }),
