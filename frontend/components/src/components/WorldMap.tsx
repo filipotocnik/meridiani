@@ -10,7 +10,7 @@ import {
   type ExpressionSpecification,
   type FilterSpecification,
   type LayerSpecification,
-  type LngLat,
+  LngLat,
   type LngLatLike,
   type LngLatBoundsLike,
 } from 'maplibre-gl';
@@ -179,6 +179,18 @@ const updateSymbolVisibility = (map: MapGL, layer: LayerSpecification) => {
   }
 };
 
+// Med Fidžijem in Samoo je krajša pot čez 180. poldnevnik kot čez začetnega.
+const boundsForPositions = (positions: Position[]) => {
+  const bounds = new LngLatBounds();
+  const pacific = new LngLatBounds();
+  for (const [lng, lat] of positions) {
+    bounds.extend([lng, lat]);
+    pacific.extend([lng < 0 ? lng + 360 : lng, lat]);
+  }
+  const span = bounds.getEast() - bounds.getWest();
+  return span > 180 && pacific.getEast() - pacific.getWest() < span ? pacific : bounds;
+};
+
 // Samo največji del države, da čezmorska ozemlja (npr. Francije) ne odmaknejo pogleda iz Evrope
 const countryBounds = (feature: Feature<Geometry, GeoJsonProperties>): LngLatBounds | null => {
   const { geometry } = feature;
@@ -191,12 +203,7 @@ const countryBounds = (feature: Feature<Geometry, GeoJsonProperties>): LngLatBou
     Math.abs(signedRingArea(polygon[0])) > Math.abs(signedRingArea(largest[0])) ? polygon : largest,
   );
 
-  const bounds = new LngLatBounds();
-  for (const [lng, lat] of mainland[0]) {
-    bounds.extend([lng, lat]);
-  }
-
-  return bounds;
+  return boundsForPositions(mainland[0]);
 };
 
 const positionsOf = (geometry: Geometry): Position[] => {
@@ -414,7 +421,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
           relevantFeatures.find((feature) => 'city' in feature.properties || 'country' in feature.properties);
 
         handlersRef.current.onClick?.({
-          lngLat: event.lngLat,
+          lngLat: event.lngLat.wrap(),
           point: event.point,
           city: clickedFeature?.properties.city,
           country: clickedFeature?.properties.country,
@@ -490,7 +497,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         const view = map.getBounds();
         if (view.contains(miss.guess) && view.contains(miss.target)) return;
 
-        const bounds = new LngLatBounds().extend(miss.guess).extend(miss.target);
+        const bounds = boundsForPositions([LngLat.convert(miss.guess).toArray(), LngLat.convert(miss.target).toArray()]);
         map.fitBounds(bounds, { padding: 48, maxZoom: map.getZoom(), duration: 650 });
       },
       showAnswerGeometry: (geometry, guess, labelPoint) => {
@@ -498,16 +505,9 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         if (!map) return;
         void map.getSource<GeoJSONSource>('answer')?.setData(geometry);
         void map.getSource<GeoJSONSource>('answer-connector')?.setData(answerConnector(guess, labelPoint));
-        const bounds = new LngLatBounds().extend(guess);
-        const pacificBounds = new LngLatBounds().extend([guess.lng < 0 ? guess.lng + 360 : guess.lng, guess.lat]);
-        for (const [lng, lat] of positionsOf(geometry)) {
-          bounds.extend([lng, lat]);
-          pacificBounds.extend([lng < 0 ? lng + 360 : lng, lat]);
-        }
-        // Izberi krajši razpon za države na obeh straneh 180. poldnevnika.
-        const crossesDateline = pacificBounds.getEast() - pacificBounds.getWest() < bounds.getEast() - bounds.getWest();
+        const bounds = boundsForPositions([[guess.lng, guess.lat], ...positionsOf(geometry)]);
         const maxZoom = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon' ? 15 : 8;
-        map.fitBounds(crossesDateline ? pacificBounds : bounds, { padding: 48, maxZoom, duration: 650 });
+        map.fitBounds(bounds, { padding: 48, maxZoom, duration: 650 });
       },
       addAnswerPopup: (lngLat, locationName, fact, distance, distanceTier) => {
         const map = mapInstance.current;
@@ -578,11 +578,8 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         const feature = geojsonRef.current.features.find((f) => f.properties?.country === country);
         const bounds = feature && countryBounds(feature);
         if (bounds) {
-          map.easeTo({
-            center: bounds.getCenter(),
-            zoom: Math.min(map.getZoom() + 0.65, 6),
-            duration: 600,
-          });
+          // Tudi otoške države in mikrodržave morajo biti dovolj velike, da se vidi označeni obris.
+          map.fitBounds(bounds, { padding: 48, maxZoom: 9, duration: 600 });
         }
       },
       addPopup: (lngLat, content) => {
