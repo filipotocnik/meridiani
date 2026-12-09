@@ -28,8 +28,8 @@ RANGES = {
     10028: "Central Eastern Alps", 10029: "Northern Limestone Alps", 10030: "Southern Limestone Alps",
     11729: "Pennines", 11195: "Cambrian Mountains", 12042: "Vosges",
     15490: "German Central Uplands", 12457: "Bohemian Massif",
-    # Afrika
-    10076: "Atlas Mountains", 11328: "Ethiopian Highlands", 11306: "Drakensberg", 12166: "Cape Fold Mountains",
+    # Afrika: Atlas, Etiopsko višavje, Kapsko in Zmajevo gorovje so šolski obrisi,
+    # izpeljani iz GMBA 10076, 11328, 12166 in 11306 (relief-outlines.json)
     # Azija (Kavkaz je že med evropskimi)
     11400: "Himalayas",
     # Oceanija
