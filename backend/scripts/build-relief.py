@@ -32,6 +32,8 @@ RANGES = {
     10076: "Atlas Mountains", 11328: "Ethiopian Highlands", 11306: "Drakensberg", 12166: "Cape Fold Mountains",
     # Azija (Kavkaz je že med evropskimi)
     11400: "Himalayas",
+    # Oceanija
+    12193: "Southern Alps",
 }
 # Natural Earth geography_regions_polys: (NAME ali več NAME za unijo, ključ), obrezano ob obali
 NE_REGIONS = [
@@ -56,6 +58,10 @@ NE_REGIONS = [
     (("GRAN CHACO", "PAMPAS", "Entre Rios", "PANTANAL"), "La Plata Lowland"),
     ("GRAN CHACO", "Gran Chaco"), ("PAMPAS", "Pampas"),
     ("DESIERTO DE ATACAMA", "Atacama Desert"), ("PATAGONIA", "Patagonia"),
+    # Oceanija
+    ("GREAT DIVIDING RANGE", "Great Dividing Range"), ("GREAT SANDY DESERT", "Great Sandy Desert"),
+    (("GREAT SANDY DESERT", "Gibson Desert", "GREAT VICTORIA DESERT", "Tanami Desert", "Simpson Desert",
+      "Strzelecki Desert"), "Great Australian Desert"),
 ]
 # Območju NE odštejemo gorstvo GMBA, ki ga prekriva (Tibet sega čez Himalajo)
 NE_WITHOUT_RANGES = {"Tibetan Plateau": 11400}
@@ -207,9 +213,15 @@ def build():
         ids = [f["properties"]["NE_ID"] for f in rows]
         add(key, geom, "natural_earth", **({"neId": ids[0]} if len(ids) == 1 else {"neIds": ids}))
     peaks = natural_earth("geography_regions_elevation_points", "f98a16867867146ec4146d6d4b18c823eeedb2825947de666116cf9a4e3f43cb")
-    for name, key in [("Monte Etna", "Mount Etna"), ("Vesuvio", "Mount Vesuvius"), ("Mount Everest", "Mount Everest")]:
+    for name, key in [("Monte Etna", "Mount Etna"), ("Vesuvio", "Mount Vesuvius"), ("Mount Everest", "Mount Everest"),
+                      ("Uluru (Ayers Rock)", "Uluru")]:
         peak = next(f for f in peaks if f["properties"]["name"] == name)
         add(key, shape(peak["geometry"]), "natural_earth", neId=peak["properties"]["ne_id"])
+    # Greben leži v morju, zato ga ne obrežemo ob obali; vzamemo največji poligon s tem imenom
+    marine = natural_earth("geography_marine_polys", "53f865e8ffa966cdd402145c82c5cd14ee7ce974cd0eb9a3f59f03a4cfd2d66c")
+    reef = max((f for f in marine if f["properties"]["name"] == "Great Barrier Reef"),
+               key=lambda f: shape(f["geometry"]).area)
+    add("Great Barrier Reef", shape(reef["geometry"]), "natural_earth", neId=reef["properties"]["ne_id"])
     add("Stromboli", Point(15.213, 38.789), "smithsonian_gvp", volcanoNumber=211040)
 
     plates_file = input_file("PB2002_plates.json", "https://raw.githubusercontent.com/fraxen/tectonicplates/"

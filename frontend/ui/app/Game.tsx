@@ -89,6 +89,7 @@ const REGION_MODES: Partial<Record<MapRegion, QuestionType[]>> = {
   asia: [QuestionType.LANDFORMS],
   north_america: [QuestionType.LANDFORMS],
   south_america: [QuestionType.LANDFORMS],
+  oceania: [QuestionType.LANDFORMS],
 };
 
 function availableModes(region: MapRegion) {
