@@ -18,7 +18,7 @@ export const gameText = {
   modes: {
     capitalCities: {
       name: 'Glavna mesta',
-      description: 'Razišči glavna mesta Evrope.',
+      description: 'Poišči glavna mesta na zemljevidu.',
       icon: '🏙️',
     },
     countriesAndRegions: {

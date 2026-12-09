@@ -90,6 +90,22 @@ writeFeatures("countries", countries.map(({ properties, geometry }) => {
   return feature(geometry, { naturalKey: `country:${name}`, name, ...codes, regions: regions[name], colorIndex });
 }));
 
+// Dodatna glavna mesta
+const additionalCapitalIds = new Set([
+  1159121947, // Ramallah
+  1159146001, // Gitega
+  1159146343, // Lobamba
+  1159149449, // Juba
+  1159149593, // Sri Jayawardenepura Kotte
+  1159149731, // Dodoma
+  1159150345, // Porto-Novo
+]);
+const wikidataCapitals = [
+  { name: "Ciudad de la Paz", adm0name: "Equatorial Guinea", wikidataId: "Q1140136", coordinates: [10.822222, 1.591667] },
+  { name: "Ngerulmud", adm0name: "Palau", wikidataId: "Q515229", coordinates: [134.624167, 7.500556] },
+  { name: "Yaren", adm0name: "Nauru", wikidataId: "Q31026", coordinates: [166.920867, -0.5477] },
+];
+
 // Različne vode z istim angleškim imenom ločimo z identifikatorjem vira.
 // Pri ostalih imena povezujejo tudi odseke, ki imajo v NE različne rivernum (npr. Donava).
 const riverHomonyms = new Set([
@@ -109,10 +125,12 @@ for (const [kind, layer, checksum] of neLayers) {
   const features = [];
   for (const { properties: p, geometry } of data.features) {
     if (kind === "capitals") {
-      if (p.ADM0CAP !== 1 || p.FEATURECLA !== "Admin-0 capital") continue;
-      const name = p.NAME_EN || p.NAME;
+      const isCapital = p.ADM0CAP === 1 && p.FEATURECLA === "Admin-0 capital";
+      if (!isCapital && !additionalCapitalIds.has(p.NE_ID)) continue;
+      const sourceName = p.NAME_EN || p.NAME;
+      const name = p.NE_ID === 1159150965 ? "Astana" : sourceName;
       features.push(feature(geometry, {
-        naturalKey: `capital:${name}`, name, adm0name: p.ADM0NAME, scaleRank: p.SCALERANK,
+        naturalKey: `capital:${sourceName}`, name, adm0name: p.ADM0NAME, scaleRank: p.SCALERANK,
       }));
       continue;
     }
@@ -140,6 +158,13 @@ for (const [kind, layer, checksum] of neLayers) {
       naturalKey = lakeHomonyms.has(name) ? `lake:${name}:${p.ne_id}` : `lake:${name}`;
     }
     features.push(feature(geometry, { naturalKey, name, scaleRank: p.scalerank }));
+  }
+  if (kind === "capitals") {
+    for (const { name, adm0name, wikidataId, coordinates } of wikidataCapitals) {
+      features.push(feature({ type: "Point", coordinates }, {
+        naturalKey: `capital:${name}`, name, adm0name, source: "wikidata", wikidataId,
+      }));
+    }
   }
   writeFeatures(kind, features);
 }
