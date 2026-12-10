@@ -9,6 +9,7 @@ const layers = [
   ["river", "curriculum-rivers.geojson.gz"], ["river", "rivers.geojson"],
   ["lake", "curriculum-lakes.geojson.gz"], ["lake", "lakes.geojson"],
   ["sea", "seas.geojson.gz"], ["sea", "world-seas.geojson.gz"], ["landform", "landforms.geojson.gz"],
+  ["polar_area", "polar-areas.geojson"],
 ] as const;
 // Stopinje v EPSG:4326; polna geometrija ostane za točkovanje.
 const displayTolerance = 0.02;
@@ -19,8 +20,9 @@ export async function importFeatures(tx: Transaction) {
   for (const [kind, file] of layers) {
     const url = new URL(`../data/features/${file}`, import.meta.url);
     const input = await readFile(url);
-    const prepared = file.endsWith(".gz");
-    const data = JSON.parse((prepared ? gunzipSync(input) : input).toString("utf8"));
+    const compressed = file.endsWith(".gz");
+    const prepared = compressed || kind === "polar_area";
+    const data = JSON.parse((compressed ? gunzipSync(input) : input).toString("utf8"));
     if (data.type !== "FeatureCollection" || !Array.isArray(data.features) || !data.features.length) {
       throw new Error(`Manjkajo objekti v ${file}`);
     }
@@ -46,7 +48,8 @@ export async function importFeatures(tx: Transaction) {
         FROM parts
         GROUP BY properties->>'naturalKey'
       `}), simplified AS MATERIALIZED (
-        SELECT *, ${kind === "sea" ? sql`ST_Simplify(geom, ${tolerance})`
+        SELECT *, ${kind === "polar_area" ? sql`geom`
+        : kind === "sea" ? sql`ST_Simplify(geom, ${tolerance})`
         : sql`ST_SimplifyPreserveTopology(geom, ${tolerance})`} AS display FROM merged
       ), incoming AS MATERIALIZED (
         SELECT natural_key, props->>'name' AS name, props - 'name' - 'naturalKey' - 'source' AS properties,

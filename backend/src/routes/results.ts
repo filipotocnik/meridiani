@@ -2,13 +2,15 @@ import { and, asc, count, desc, eq, max } from "drizzle-orm";
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { db } from "../db/index.js";
+import { polarTerms } from "../db/seedQuestions/polar_areas/terms.js";
 import { gameResults, isQuestionRegion, questionRegion } from "../db/schema.js";
 
 const MAX_QUESTIONS_PER_GAME = 10;
 const MY_RESULTS_SIZE = 10;
+const POLAR_MAP_MODE_ID = 8;
 
 // Največ točk na vprašanje po načinu; id-ji se morajo ujemati z GAME_MODES na frontendu
-// Ugotovi državo (3) shrani rezultat na strežniku ob zaključku zadnje runde.
+// Pri ugibanju imena (3 in 9) rezultat shrani strežnik ob zaključku zadnje runde.
 const MAX_POINTS_PER_QUESTION: Record<number, number> = {
   1: 1000,
   2: 1,
@@ -16,6 +18,7 @@ const MAX_POINTS_PER_QUESTION: Record<number, number> = {
   5: 1000,
   6: 1000,
   7: 1000,
+  [POLAR_MAP_MODE_ID]: 1,
 };
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
@@ -48,6 +51,8 @@ resultsRouter.post("/", requireAuth, async (req, res) => {
     return;
   }
   if (
+    (region === "polar_areas") !== (gameModeId === POLAR_MAP_MODE_ID) ||
+    (region === "polar_areas" && (totalQuestions !== polarTerms.length || points !== correctAnswers)) ||
     totalQuestions < 1 ||
     totalQuestions > MAX_QUESTIONS_PER_GAME ||
     correctAnswers > totalQuestions ||

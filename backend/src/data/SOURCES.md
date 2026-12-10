@@ -4,6 +4,7 @@
 | --- | --- | --- |
 | [Natural Earth](https://www.naturalearthdata.com/) | Obrisi držav (prek [geo-countries](https://github.com/datasets/geo-countries/tree/72f7d8069cbeef76757b3a49a1c38f8a7b5b5fd0)); glavna mesta, reke, jezera in maska oceana v merilu 1 : 10 milijonov | [Vektorski sloji v5.1.2](https://github.com/nvkelso/natural-earth-vector/tree/f1890d9f152c896d250a77557a5751a93d494776/geojson), [javna domena](https://www.naturalearthdata.com/about/terms-of-use/). Različice in SHA-256 preverjata gradilna skripta. |
 | [Flanders Marine Institute (2018). IHO Sea Areas, version 3](https://doi.org/10.14284/323) | Meje 13 morskih območij. Podatki Marine Regions so združeni in obrezani, kot je opisano spodaj. | Sloj WFS `MarineRegions:iho`, izbor 7. 12. 2026; [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Identifikatorji izvornih območij so shranjeni v `features.properties.mrgids`. |
+| [Flanders Marine Institute (2021). Global Oceans and Seas, version 1](https://doi.org/10.14284/542) | `polar-areas.geojson`
 
 Barvni indeks države določa `MAPCOLOR7` iz [sloja Natural Earth Admin 0](https://raw.githubusercontent.com/nvkelso/natural-earth-vector/f1890d9f152c896d250a77557a5751a93d494776/geojson/ne_10m_admin_0_countries.geojson), kjer se `ADMIN` ujema s kanoničnim imenom države.
 

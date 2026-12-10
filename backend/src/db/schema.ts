@@ -52,6 +52,7 @@ export const questionCategory = pgEnum("question_category", [
   "seas",
   "lakes",
   "rivers",
+  "polar_terms",
 ]);
 
 // Celina, ki ji vprašanje pripada; seed jo nastavi iz mape v src/db/seedQuestions
@@ -62,12 +63,13 @@ export const questionRegion = pgEnum("question_region", [
   "north_america",
   "south_america",
   "oceania",
+  "polar_areas",
 ]);
 
 export const isQuestionRegion = (value: unknown): value is QuestionRegion =>
   questionRegion.enumValues.some((region) => region === value);
 
-export const featureKind = pgEnum("feature_kind", ["country", "capital", "river", "lake", "landform", "sea"]);
+export const featureKind = pgEnum("feature_kind", ["country", "capital", "river", "lake", "landform", "sea", "polar_area"]);
 
 // Drizzle ima vgrajen tip za točke. Za splošno geometrijo pretvorbo GeoJSON opravi PostGIS.
 const geometry = customType<{ data: string }>({
