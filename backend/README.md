@@ -145,7 +145,8 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm run dev` | Zažene API in ga ob spremembi kode znova naloži |
 | `npm start` | Zažene API brez samodejnega nalaganja |
 | `npm run geo:build` | Iz virov pripravi štiri datoteke GeoJSON za uvoz |
-| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi geometrije za kategorijo `seas` |
+| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi evropske geometrije za kategorijo `seas` |
+| `npm run geo:build:world-seas` | Iz podatkov Natural Earth pripravi geometrije kategorije `seas` za druge celine |
 | `npm run geo:build:relief` | Pripravi izbrana območja za kategorijo `landforms` |
 | `npm run geo:build:water` | Pripravi dopolnilna sloja rek in jezer iz podatkov DRSV, RiverATLAS in Natural Earth |
 | `npm run db:seed` | Uvozi objekte, vprašanja in države za ugibanje ter jih poveže po ključih |

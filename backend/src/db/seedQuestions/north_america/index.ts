@@ -4,5 +4,6 @@ import { countries } from "./countries.js";
 import { lakes } from "./lakes.js";
 import { landforms } from "./landforms.js";
 import { rivers } from "./rivers.js";
+import { seas } from "./seas.js";
 
-export const northAmerica = withRegion("north_america", [...capitals, ...countries, ...landforms, ...lakes, ...rivers]);
+export const northAmerica = withRegion("north_america", [...capitals, ...countries, ...landforms, ...seas, ...lakes, ...rivers]);
