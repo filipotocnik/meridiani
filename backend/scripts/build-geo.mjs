@@ -120,6 +120,16 @@ const riverNames = {
   "165River": "Tagus", "165Lake Centerline": "Tagus", "255Lake Centerline": "Rhône",
 };
 
+// Jezera, ki v igri obsegajo več zapisov iz sloja jezer (NE ID).
+const lakeGroups = {
+  "Great Lakes": [1159112991, 1159113005, 1159113021, 1159106757, 1159106765], // Superior, Michigan, Huron, Erie, Ontario
+  "Aral Sea": [1159126555, 1729982865], // South, North
+  "Eyre": [1159126091, 1159126189], // North, South
+};
+// Jezera in lagune, ki so v Natural Earth v sloju morij.
+const marineLakes = { "Caspian Sea": 1159115461, "Maracaibo": 1159119215, "Patos Lagoon": 1159119943 };
+const marineChecksum = "53f865e8ffa966cdd402145c82c5cd14ee7ce974cd0eb9a3f59f03a4cfd2d66c";
+
 for (const [kind, layer, checksum] of neLayers) {
   const data = await loadNeLayer(layer, checksum);
   const features = [];
@@ -165,6 +175,18 @@ for (const [kind, layer, checksum] of neLayers) {
         naturalKey: `capital:${name}`, name, adm0name, source: "wikidata", wikidataId,
       }));
     }
+  }
+  if (kind === "lakes") {
+    const addLake = (source, id, name) => {
+      const found = source.features.find(({ properties: p }) => p.ne_id === id);
+      if (!found) throw new Error(`Manjka jezero: ${name} (${id})`);
+      features.push(feature(found.geometry, { naturalKey: `lake:${name}`, name, scaleRank: found.properties.scalerank }));
+    };
+    for (const [name, ids] of Object.entries(lakeGroups)) {
+      for (const id of ids) addLake(data, id, name);
+    }
+    const marine = await loadNeLayer("ne_10m_geography_marine_polys", marineChecksum);
+    for (const [name, id] of Object.entries(marineLakes)) addLake(marine, id, name);
   }
   writeFeatures(kind, features);
 }
