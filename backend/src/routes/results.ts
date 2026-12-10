@@ -2,13 +2,13 @@ import { and, asc, count, desc, eq, max } from "drizzle-orm";
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { db } from "../db/index.js";
-import { gameResults, questionRegion, type QuestionRegion } from "../db/schema.js";
+import { gameResults, isQuestionRegion, questionRegion } from "../db/schema.js";
 
 const MAX_QUESTIONS_PER_GAME = 10;
 const MY_RESULTS_SIZE = 10;
 
 // Največ točk na vprašanje po načinu; id-ji se morajo ujemati z GAME_MODES na frontendu
-// Ugotovi državo (3) se ne shranjuje
+// Ugotovi državo (3) shrani rezultat na strežniku ob zaključku zadnje runde.
 const MAX_POINTS_PER_QUESTION: Record<number, number> = {
   1: 1000,
   2: 1,
@@ -17,9 +17,6 @@ const MAX_POINTS_PER_QUESTION: Record<number, number> = {
   6: 1000,
   7: 1000,
 };
-
-const isRegion = (value: unknown): value is QuestionRegion =>
-  questionRegion.enumValues.includes(value as QuestionRegion);
 
 const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0;
 
@@ -39,7 +36,7 @@ resultsRouter.post("/", requireAuth, async (req, res) => {
     });
     return;
   }
-  if (!isRegion(region)) {
+  if (!isQuestionRegion(region)) {
     res.status(400).json({ error: `Parameter region mora biti eden od: ${questionRegion.enumValues.join(", ")}` });
     return;
   }

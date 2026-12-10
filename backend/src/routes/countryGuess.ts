@@ -2,7 +2,7 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { Router } from "express";
 import { readUserId } from "../auth.js";
 import { db } from "../db/index.js";
-import { countryGuessGames, countryGuessRounds, features, gameResults, guessCountries } from "../db/schema.js";
+import { countryGuessGames, countryGuessRounds, features, gameResults, guessCountries, isQuestionRegion, questionRegion } from "../db/schema.js";
 import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -98,6 +98,7 @@ const endRound = async (
       await tx.insert(gameResults).values({
         userId: game.userId,
         gameModeId: COUNTRY_GUESS_MODE_ID,
+        region: game.region,
         points: rounds.reduce((sum, { points }) => sum + points, 0),
         correctAnswers: rounds.filter(({ status }) => status === "correct").length,
         totalQuestions: rounds.length,
@@ -111,9 +112,13 @@ export const countryGuessRouter = Router();
 
 // Frontend po imenu geografskega objekta označi državo, sprejeta slovenska imena pa ostanejo na strežniku.
 countryGuessRouter.post("/games", async (req, res) => {
-  const { isPractice = false } = (req.body ?? {}) as Record<string, unknown>;
+  const { isPractice = false, region = "europe" } = (req.body ?? {}) as Record<string, unknown>;
   if (typeof isPractice !== "boolean") {
     res.status(400).json({ error: "Parameter isPractice mora biti true ali false" });
+    return;
+  }
+  if (!isQuestionRegion(region)) {
+    res.status(400).json({ error: `Parameter region mora biti eden od: ${questionRegion.enumValues.join(", ")}` });
     return;
   }
   // Brez veljavnega žetona igra gost
@@ -124,15 +129,16 @@ countryGuessRouter.post("/games", async (req, res) => {
       .select({ id: guessCountries.id, mapName: features.name })
       .from(guessCountries)
       .innerJoin(features, eq(guessCountries.featureId, features.id))
+      .where(sql`(${features.properties}->'regions') ? ${region}`)
       .orderBy(sql`random()`)
       .limit(QUESTIONS_PER_GAME);
-    if (countries.length === 0) {
-      throw httpError(503, "V bazi ni držav. Poženi npm run db:seed.");
+    if (countries.length < QUESTIONS_PER_GAME) {
+      throw httpError(503, `Za regijo ${region} ni dovolj držav. Poženi npm run db:seed.`);
     }
 
     const [game] = await tx
       .insert(countryGuessGames)
-      .values({ userId, isPractice })
+      .values({ userId, isPractice, region })
       .returning({ id: countryGuessGames.id });
     await tx.insert(countryGuessRounds).values(
       countries.map(({ id }, position) => ({ gameId: game.id, position, countryId: id })),

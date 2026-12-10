@@ -45,4 +45,6 @@ export const capitals: SeedQuestion[] = [
   { id: 1042, category: "capitals", prompt: "Poišči Vaduz", fact: "Glavno mesto Lihtenštajna; mesto leži ob Renu.", naturalKey: "capital:Vaduz" },
   { id: 1043, category: "capitals", prompt: "Poišči mesto San Marino", fact: "Glavno mesto države San Marino; stoji na pobočju gore Monte Titano.", naturalKey: "capital:San Marino" },
   { id: 1044, category: "capitals", prompt: "Poišči Nikozijo", fact: "Glavno mesto Cipra; mesto je razdeljeno na dva dela.", naturalKey: "capital:Nicosia" },
+  { id: 1045, category: "capitals", prompt: "Poišči mesto Monako", fact: "Glavno mesto in država imata isto ime. Knežja palača stoji na skali nad Sredozemskim morjem.", naturalKey: "capital:Monaco" },
+  { id: 1046, category: "capitals", prompt: "Poišči Vatikan", fact: "Mestna država s Trgom svetega Petra leži v celoti znotraj Rima.", naturalKey: "capital:Vatican City" },
 ];

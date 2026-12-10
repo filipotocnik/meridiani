@@ -54,7 +54,7 @@ API je na voljo na `http://localhost:8080/api`.
 | `GET /api/results/me` | Vrne najboljši rezultat in število iger prijavljenega uporabnika po načinih igre in celinah, potreben je žeton |
 | `GET /api/results/me/latest` | Vrne zadnjih 10 iger prijavljenega uporabnika v vseh načinih, potreben je žeton |
 | `GET /api/results/me/:gameModeId` | Vrne do 10 najboljših iger prijavljenega uporabnika v izbranem načinu na vseh celinah, potreben je žeton |
-| `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 naključnimi državami |
+| `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 različnimi državami iz izbrane celine (`region` v telesu, privzeto `europe`) |
 | `POST /api/country-guess/games/:id/guess` | Preveri odgovor za trenutno državo, ime razkrije šele pri pravilnem odgovoru |
 | `POST /api/country-guess/games/:id/skip` | Preskoči trenutno državo in razkrije njeno ime |
 | `POST /api/country-guess/games/:id/pause`, `/resume` | Ustavi in nadaljuje merjenje časa |
@@ -65,7 +65,7 @@ Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z
 
 ## Geografski podatki
 
-1. **Priprava virov (`npm run geo:build`).** Skript `scripts/build-geo.mjs` prenese določene različice virov v `.geo-cache/`, preveri SHA-256 in zapiše štiri sloje v `src/data/features/`. Meje držav izvirajo iz [datasets/geo-countries](https://github.com/datasets/geo-countries); reke, jezera in glavna mesta iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Za glavna mesta iz sloja `ne_10m_populated_places` izbere zapise z `ADM0CAP = 1` in `FEATURECLA = 'Admin-0 capital'`. Pripravljeni GeoJSON je del repozitorija, zato ta korak ob običajnem zagonu ni potreben.
+1. **Priprava virov (`npm run geo:build`).** Skript `scripts/build-geo.mjs` prenese določene različice virov v `.geo-cache/`, preveri SHA-256 in zapiše štiri sloje v `src/data/features/`. Meje držav izvirajo iz [datasets/geo-countries](https://github.com/datasets/geo-countries); reke, jezera in glavna mesta iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Pripravljeni GeoJSON je del repozitorija, zato ta korak ob običajnem zagonu ni potreben.
 2. **Uvoz v bazo (`npm run db:seed`).** `src/db/importFeatures.ts` združi dele osnovnih slojev z istim ključem v en objekt (`ST_Union`) ter pripravi prikazno geometrijo. Tako so vsi odseki Donave ena reka, deli Cipra iz `src/data/countryParts.json` pa ena država. Seed nato poveže vprašanja in države za ugibanje z objekti. Vse izvede v eni transakciji: neznan ključ izpiše skupaj z ID-jem vnosa in razveljavi uvoz. Ponoven uvoz ohrani ID-je objektov z istim ključem.
 3. **Prikaz zemljevida (`GET /api/geojson`).** API ob zagonu prebere prikazne obrise držav iz baze. Vrne jih kot GeoJSON `FeatureCollection` z lastnostmi `country`, kodama ISO in seznamom `regions`. Regije določa `scripts/regions.json`; država je lahko v več regijah. Po spremembi virov ali regij poženi `geo:build`, nato `db:seed` in ponovno zaženi API. Brskalnik lahko obrise hrani en dan; API podpira gzip in ETag.
 
@@ -176,7 +176,7 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `fact` | text | Zanimivost, prikazana po odgovoru |
 | `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 
-V Evropi sta 202 vprašanji, v Afriki pa je 10 vprašanj o državah. Evropska vprašanja so razdeljena med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
+Vprašanja o državah in glavnih mestih so na voljo za vseh šest naseljenih celin. Nabor zajema članice OZN, Palestino, Vatikan, Kosovo in Tajvan. Severna Amerika vključuje Srednjo Ameriko in Karibe, Oceanija pa tudi Avstralijo. **Ugotovi državo** je ločen način igre; pri vadbi in tekmovanju strežnik izbira po celinah obrisa (`features.properties.regions`), zato je lahko ista država na voljo na več celinah.
 
 Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 37 rek in 14 vprašanj o jezerih.
 
@@ -256,7 +256,7 @@ Strežnik vodi celotno igro: izbere države, preverja odgovore, šteje zadetke i
 | Tabela | Kaj hrani |
 | --- | --- |
 | `guess_countries` | Države za ugibanje: `name`, sprejeta druga imena `aliases` in povezava `feature_id` na državo v `features`. Seznam je v `src/db/seedGuessCountries.ts` |
-| `country_guess_games` | Ena igra: začetek, konec in čas pavz |
+| `country_guess_games` | Ena igra: celina, vrsta igre (vadba ali tekmovanje), začetek, konec in čas pavz. Rezultat končanega tekmovanja prijavljenega igralca se shrani s celino igre. |
 | `country_guess_rounds` | Države posamezne igre po vrsti, njihov status (`pending`, `correct`, `skipped`) in zadnji odgovor |
 
 Pri preverjanju se ne upoštevajo velike črke, strešice in odvečni presledki. Igralec lahko odgovarja samo na trenutno državo, drugače API vrne 409.

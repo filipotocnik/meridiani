@@ -108,13 +108,15 @@ Authorization: Bearer {{accessToken}}
 
 ### Create a country guess game
 # Without a token the game is played as a guest and is not saved to the leaderboard
+# Set region to any playable continent; omitting it keeps the European pool.
 POST {{baseUrl}}/country-guess/games
 Content-Type: application/json
 Accept: application/json
 Authorization: Bearer {{accessToken}}
 
 {
-  "isPractice": false
+  "isPractice": false,
+  "region": "europe"
 }
 
 # Expected response:
