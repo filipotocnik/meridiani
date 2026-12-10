@@ -145,7 +145,8 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm run dev` | Zažene API in ga ob spremembi kode znova naloži |
 | `npm start` | Zažene API brez samodejnega nalaganja |
 | `npm run geo:build` | Iz virov pripravi štiri datoteke GeoJSON za uvoz |
-| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi geometrije za kategorijo `seas` |
+| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi evropske geometrije za kategorijo `seas` |
+| `npm run geo:build:world-seas` | Iz podatkov Natural Earth pripravi geometrije kategorije `seas` za druge celine |
 | `npm run geo:build:relief` | Pripravi izbrana območja za kategorijo `landforms` |
 | `npm run geo:build:water` | Pripravi dopolnilna sloja rek in jezer iz podatkov DRSV, RiverATLAS in Natural Earth |
 | `npm run db:seed` | Uvozi objekte, vprašanja in države za ugibanje ter jih poveže po ključih |
@@ -178,7 +179,7 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 
 Vprašanja o državah in glavnih mestih so na voljo za vseh šest naseljenih celin. Nabor zajema članice OZN, Palestino, Vatikan, Kosovo in Tajvan. Severna Amerika vključuje Srednjo Ameriko in Karibe, Oceanija pa tudi Avstralijo. **Ugotovi državo** je ločen način igre; pri vadbi in tekmovanju strežnik izbira po celinah obrisa (`features.properties.regions`), zato je lahko ista država na voljo na več celinah.
 
-Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 37 rek in 14 vprašanj o jezerih.
+Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 91 rek in 66 vprašanj o jezerih.
 
 PostGIS izračuna razdaljo do celotnega objekta. Pri državah `selectedCountry` določa, kateri obris je igralec izbral; ujemanje z imenom iskane države prinese eno točko. Pri zahtevah brez tega polja velja klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje). Pri morskem ali reliefnem območju klik vanj ali na mejo prinese 1000 točk; zunaj njega točke z razdaljo takoj padajo in odgovor je do 250 km delno pravilen. Pri črtah, točkah in jezerih igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
 

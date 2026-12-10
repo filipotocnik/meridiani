@@ -8,7 +8,7 @@ const layers = [
   ["country", "countries.geojson"], ["capital", "capitals.geojson"],
   ["river", "curriculum-rivers.geojson.gz"], ["river", "rivers.geojson"],
   ["lake", "curriculum-lakes.geojson.gz"], ["lake", "lakes.geojson"],
-  ["sea", "seas.geojson.gz"], ["landform", "landforms.geojson.gz"],
+  ["sea", "seas.geojson.gz"], ["sea", "world-seas.geojson.gz"], ["landform", "landforms.geojson.gz"],
 ] as const;
 // Stopinje v EPSG:4326; polna geometrija ostane za točkovanje.
 const displayTolerance = 0.02;

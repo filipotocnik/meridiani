@@ -84,12 +84,8 @@ const COUNTRY_GUESS_TYPES = [
 
 const REGIONS = Object.keys(gameText.regions) as MapRegion[];
 
-const REGIONAL_MAP_TYPES = [QuestionType.CAPITALS, QuestionType.COUNTRIES, QuestionType.LANDFORMS];
-
 function availableModes(region: MapRegion) {
-  if (region === 'europe') return GAME_MODES;
-  if (region === 'antarctica') return [];
-  return GAME_MODES.filter((mode) => mode.kind === 'countryGuess' || REGIONAL_MAP_TYPES.includes(mode.type));
+  return region === 'antarctica' ? [] : GAME_MODES;
 }
 
 const maxPointsPerQuestion = 1000;
