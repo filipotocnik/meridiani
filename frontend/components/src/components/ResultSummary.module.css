@@ -4,7 +4,7 @@
   max-height: calc(100dvh - 2rem);
   flex-direction: column;
   overflow: hidden;
-  color: #141414;
+  color: var(--color-text);
 }
 
 .header {
@@ -15,7 +15,7 @@
 .eyebrow {
   composes: eyebrow from '../shared.module.css';
 
-  --eyebrow-color: #606875;
+  --eyebrow-color: var(--color-muted);
   --eyebrow-size: 0.68rem;
   --eyebrow-weight: 850;
   --eyebrow-spacing: 0.15em;
@@ -24,7 +24,7 @@
 
 .points {
   margin: 0.9rem 0 0;
-  color: #111;
+  color: var(--color-text);
   font-size: clamp(4rem, 11vw, 6.5rem);
   font-weight: 900;
   letter-spacing: -0.07em;
@@ -33,7 +33,7 @@
 
 .pointsLabel {
   margin: 0.7rem 0 0;
-  color: #626873;
+  color: var(--color-muted);
   font-size: 0.95rem;
 }
 
@@ -44,13 +44,13 @@
   margin: 1rem 0 0;
   padding: 0.45rem 1rem;
   border-radius: 999px;
-  background: rgb(40 45 55 / 8%);
-  color: #626873;
+  background: color-mix(in srgb, var(--color-text) 8%, transparent);
+  color: var(--color-muted);
   font-size: 0.85rem;
 }
 
 .stat strong {
-  color: #111;
+  color: var(--color-text);
   font-size: 1.25rem;
   font-weight: 850;
   font-variant-numeric: tabular-nums;
@@ -58,7 +58,7 @@
 
 .resultMessage {
   margin: 1.4rem 0 0;
-  color: #424a56;
+  color: var(--color-text-strong);
   font-size: 1rem;
   font-weight: 650;
 }
@@ -76,7 +76,7 @@
   gap: 0.15rem;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(40 45 55 / 12%);
+  background: color-mix(in srgb, var(--color-text) 12%, transparent);
 }
 
 .progress span {
@@ -104,7 +104,7 @@
 }
 
 .emptySegment {
-  background: #d7d9de;
+  background: var(--color-border);
 }
 
 .legend {
@@ -112,7 +112,7 @@
   justify-content: center;
   gap: 1.2rem;
   margin-top: 0.6rem;
-  color: #424a56;
+  color: var(--color-text-strong);
   font-size: 0.75rem;
 }
 
@@ -156,9 +156,9 @@
   min-width: 0;
   flex-direction: column;
   padding: 0.9rem;
-  border: 1px solid rgb(30 40 55 / 12%);
+  border: 1px solid var(--color-border);
   border-radius: 1rem;
-  background: rgb(255 255 255 / 84%);
+  background: color-mix(in srgb, var(--color-surface) 84%, transparent);
   text-align: left;
   text-shadow: none;
 }
@@ -189,9 +189,9 @@
 .questionNumber {
   padding: 0.3rem 0.5rem;
   border-radius: 0.4rem;
-  border: 1px solid #d5dae0;
-  background: #edf0f2;
-  color: #414953;
+  border: 1px solid var(--color-input-border);
+  background: var(--color-card);
+  color: var(--color-text-strong);
   font-size: 0.67rem;
   font-weight: 800;
 }
@@ -206,15 +206,15 @@
 }
 
 .goodLabel {
-  color: #16845b;
+  color: var(--color-success);
 }
 
 .mediumLabel {
-  color: #a8750e;
+  color: var(--color-warning);
 }
 
 .badLabel {
-  color: #c13d3d;
+  color: var(--color-danger);
 }
 
 .skippedLabel {
@@ -223,7 +223,7 @@
 
 .prompt {
   margin: 0.85rem 0 0;
-  color: #17191e;
+  color: var(--color-text);
   font-size: 0.86rem;
   font-weight: 750;
   line-height: 1.35;
@@ -232,14 +232,14 @@
 .submittedAnswer,
 .correctAnswer {
   margin: 0.35rem 0 0;
-  color: #16845b;
+  color: var(--color-success);
   font-size: 0.78rem;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
 
 .correctAnswer {
-  color: #176b3a;
+  color: var(--color-success);
   font-weight: 650;
 }
 
@@ -255,15 +255,15 @@
 }
 
 .distanceGood {
-  color: #16845b;
+  color: var(--color-success);
 }
 
 .distanceMedium {
-  color: #a8750e;
+  color: var(--color-warning);
 }
 
 .distanceBad {
-  color: #c13d3d;
+  color: var(--color-danger);
 }
 
 .cardScore {
@@ -273,20 +273,20 @@
   gap: 0.5rem;
   margin-top: auto;
   padding-top: 1rem;
-  color: #596477;
+  color: var(--color-muted);
   font-size: 0.68rem;
 }
 
 .questionGood .cardScore strong {
-  color: #16845b;
+  color: var(--color-success);
 }
 
 .questionMedium .cardScore strong {
-  color: #a8750e;
+  color: var(--color-warning);
 }
 
 .questionBad .cardScore strong {
-  color: #c13d3d;
+  color: var(--color-danger);
 }
 
 .questionSkipped .cardScore strong,
@@ -299,7 +299,7 @@
   margin-top: 0.55rem;
   overflow: hidden;
   border-radius: 999px;
-  background: #ececef;
+  background: var(--color-divider);
 }
 
 .cardProgress span {
@@ -330,13 +330,13 @@
 
 .actions button {
   padding: 0.8rem 1.25rem;
-  background: #111;
+  background: var(--color-dark-button);
   box-shadow: none;
   font-size: 0.85rem;
 }
 
 .actions button:hover {
-  background: #303030;
+  background: var(--color-dark-button-hover);
 }
 
 @media (max-width: 800px) {
