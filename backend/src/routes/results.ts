@@ -1,12 +1,14 @@
+import { and, asc, count, desc, eq, max } from "drizzle-orm";
 import { Router } from "express";
 import { requireAuth } from "../auth.js";
 import { db } from "../db/index.js";
-import { gameResults } from "../db/schema.js";
+import { gameResults, isQuestionRegion, questionRegion } from "../db/schema.js";
 
 const MAX_QUESTIONS_PER_GAME = 10;
+const MY_RESULTS_SIZE = 10;
 
 // Največ točk na vprašanje po načinu; id-ji se morajo ujemati z GAME_MODES na frontendu
-// Ugotovi državo (3) se ne shranjuje
+// Ugotovi državo (3) shrani rezultat na strežniku ob zaključku zadnje runde.
 const MAX_POINTS_PER_QUESTION: Record<number, number> = {
   1: 1000,
   2: 1,
@@ -21,11 +23,21 @@ const isCount = (value: unknown): value is number => Number.isInteger(value) && 
 export const resultsRouter = Router();
 
 resultsRouter.post("/", requireAuth, async (req, res) => {
-  const { gameModeId, points, correctAnswers, totalQuestions } = (req.body ?? {}) as Record<string, unknown>;
+  const {
+    gameModeId,
+    region = "europe",
+    points,
+    correctAnswers,
+    totalQuestions,
+  } = (req.body ?? {}) as Record<string, unknown>;
   if (!isCount(gameModeId) || !(gameModeId in MAX_POINTS_PER_QUESTION)) {
     res.status(400).json({
       error: `Parameter gameModeId mora biti eden od: ${Object.keys(MAX_POINTS_PER_QUESTION).join(", ")}`,
     });
+    return;
+  }
+  if (!isQuestionRegion(region)) {
+    res.status(400).json({ error: `Parameter region mora biti eden od: ${questionRegion.enumValues.join(", ")}` });
     return;
   }
   const maxPointsPerQuestion = MAX_POINTS_PER_QUESTION[gameModeId];
@@ -47,8 +59,63 @@ resultsRouter.post("/", requireAuth, async (req, res) => {
 
   const [result] = await db
     .insert(gameResults)
-    .values({ userId: res.locals.userId, gameModeId, points, correctAnswers, totalQuestions })
+    .values({ userId: res.locals.userId, gameModeId, region, points, correctAnswers, totalQuestions })
     .returning({ id: gameResults.id });
 
   res.status(201).json({ id: result.id });
+});
+
+// Najboljši rezultat in število iger prijavljenega igralca po načinih igre in celinah
+resultsRouter.get("/me", requireAuth, async (_req, res) => {
+  const bestPoints = max(gameResults.points);
+  const rows = await db
+    .select({ gameModeId: gameResults.gameModeId, region: gameResults.region, bestPoints, games: count() })
+    .from(gameResults)
+    .where(eq(gameResults.userId, res.locals.userId))
+    .groupBy(gameResults.gameModeId, gameResults.region)
+    .orderBy(asc(gameResults.gameModeId), asc(gameResults.region));
+
+  res.json(rows.map((row) => ({ ...row, bestPoints: row.bestPoints ?? 0 })));
+});
+
+// Zadnje igre prijavljenega igralca v vseh načinih
+resultsRouter.get("/me/latest", requireAuth, async (_req, res) => {
+  const rows = await db
+    .select({
+      gameModeId: gameResults.gameModeId,
+      region: gameResults.region,
+      points: gameResults.points,
+      correctAnswers: gameResults.correctAnswers,
+      totalQuestions: gameResults.totalQuestions,
+      createdAt: gameResults.createdAt,
+    })
+    .from(gameResults)
+    .where(eq(gameResults.userId, res.locals.userId))
+    .orderBy(desc(gameResults.createdAt))
+    .limit(MY_RESULTS_SIZE);
+
+  res.json(rows);
+});
+
+// Najboljše igre prijavljenega igralca v enem načinu na vseh celinah
+resultsRouter.get("/me/:gameModeId", requireAuth, async (req, res) => {
+  const gameModeId = String(req.params.gameModeId);
+  if (!/^\d+$/.test(gameModeId)) {
+    res.status(400).json({ error: "Parameter gameModeId mora biti število" });
+    return;
+  }
+  const rows = await db
+    .select({
+      region: gameResults.region,
+      points: gameResults.points,
+      correctAnswers: gameResults.correctAnswers,
+      totalQuestions: gameResults.totalQuestions,
+      createdAt: gameResults.createdAt,
+    })
+    .from(gameResults)
+    .where(and(eq(gameResults.userId, res.locals.userId), eq(gameResults.gameModeId, Number(gameModeId))))
+    .orderBy(desc(gameResults.points), desc(gameResults.createdAt))
+    .limit(MY_RESULTS_SIZE);
+
+  res.json(rows);
 });

@@ -4,7 +4,7 @@
 .form input { min-width: 0; padding: .6rem .8rem; color: var(--color-text); border: 1px solid var(--color-muted); border-radius: .8rem; font: inherit; }
 .form input[aria-invalid=true] { border-color: #a12547; }
 .form p { grid-column: 1 / -1; grid-row: 3; color: #89203c; background: #ffe4e9; padding: .4rem .8rem; border-radius: .6rem; font-weight: 700; }
-.submit { padding: .65rem 1rem; min-height: 44px; background: var(--color-primary); color: white; font: inherit; font-weight: 700; border: 0; border-radius: .9rem; }
+.submit { padding: .65rem 1rem; min-height: 44px; background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: 700; border: 0; border-radius: .9rem; }
 .submit:disabled { color: var(--color-muted); background: var(--color-card); }
 @media(max-width: 640px) {
   .panel .form { grid-column: 1; grid-template-columns: 1fr; }

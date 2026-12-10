@@ -16,6 +16,7 @@
     "db:seed": "tsx src/db/seed.ts",
     "geo:build": "node scripts/build-geo.mjs",
     "geo:build:seas": "python3 scripts/build-seas.py",
+    "geo:build:world-seas": "python3 scripts/build-world-seas.py",
     "geo:build:relief": "python3 scripts/build-relief.py",
     "geo:build:water": "python3 scripts/build-water.py",
     "typecheck": "tsc --noEmit"

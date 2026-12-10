@@ -1,0 +1,27 @@
+import type { SeedQuestion } from "../types.js";
+
+export const capitals: SeedQuestion[] = [
+  { id: 301001, category: "capitals", prompt: "Poišči Ottawo", fact: "Kanadska prestolnica leži v Ontariu. Na drugem bregu reke Ottawa je že provinca Québec.", naturalKey: "capital:Ottawa" },
+  { id: 301002, category: "capitals", prompt: "Poišči Washington, D. C.", fact: "Prestolnica ZDA leži ob reki Potomac v posebnem zveznem okrožju, ki ne pripada nobeni zvezni državi.", naturalKey: "capital:Washington" },
+  { id: 301003, category: "capitals", prompt: "Poišči Ciudad de México", fact: "Mehiška prestolnica je zrasla na območju nekdanje azteške prestolnice Tenochtitlán.", naturalKey: "capital:Mexico City" },
+  { id: 301004, category: "capitals", prompt: "Poišči Belmopan", fact: "Prestolnico Belizeja so po uničujočem orkanu v obalnem Belize Cityju zgradili v notranjosti države.", naturalKey: "capital:Belmopan" },
+  { id: 301005, category: "capitals", prompt: "Poišči mesto Gvatemala", fact: "Sedanja gvatemalska prestolnica je nadomestila Antiguo, ki so jo v 18. stoletju prizadeli potresi.", naturalKey: "capital:Guatemala City" },
+  { id: 301006, category: "capitals", prompt: "Poišči San Salvador", fact: "Prestolnico Salvadorja na zahodu obroblja istoimenski vulkan.", naturalKey: "capital:San Salvador" },
+  { id: 301007, category: "capitals", prompt: "Poišči Tegucigalpo", fact: "Honduraška prestolnica leži v gorski kotlini ob reki Choluteca.", naturalKey: "capital:Tegucigalpa" },
+  { id: 301008, category: "capitals", prompt: "Poišči Managvo", fact: "Glavno mesto Nikaragve stoji na južnem bregu jezera Managua.", naturalKey: "capital:Managua" },
+  { id: 301009, category: "capitals", prompt: "Poišči San José", fact: "Prestolnica Kostarike leži v osrednji dolini med vulkanskimi gorami.", naturalKey: "capital:San José" },
+  { id: 301010, category: "capitals", prompt: "Poišči mesto Panama", fact: "Glavno mesto Paname stoji ob pacifiškem vhodu v Panamski prekop.", naturalKey: "capital:Panama City" },
+  { id: 301011, category: "capitals", prompt: "Poišči Nassau", fact: "Prestolnica Bahamov leži na otoku New Providence.", naturalKey: "capital:Nassau" },
+  { id: 301012, category: "capitals", prompt: "Poišči Havano", fact: "Kubanska prestolnica stoji ob naravnem pristanišču na severozahodu otoka.", naturalKey: "capital:Havana" },
+  { id: 301013, category: "capitals", prompt: "Poišči Kingston", fact: "Prestolnica Jamajke ima na južni obali otoka pristanišče, ki ga pred odprtim morjem varuje ozek polotok.", naturalKey: "capital:Kingston" },
+  { id: 301014, category: "capitals", prompt: "Poišči Port-au-Prince", fact: "Haitijska prestolnica leži ob zalivu Gonâve na otoku Hispaniola.", naturalKey: "capital:Port-au-Prince" },
+  { id: 301015, category: "capitals", prompt: "Poišči Santo Domingo", fact: "Glavno mesto Dominikanske republike leži tam, kjer se reka Ozama izliva v Karibsko morje.", naturalKey: "capital:Santo Domingo" },
+  { id: 301016, category: "capitals", prompt: "Poišči Basseterre", fact: "Prestolnica države Saint Kitts in Nevis leži na večjem od obeh glavnih otokov, Saint Kittsu.", naturalKey: "capital:Basseterre" },
+  { id: 301017, category: "capitals", prompt: "Poišči Saint John's", fact: "Glavno mesto Antigve in Barbude stoji ob zalivu na severozahodu Antigve.", naturalKey: "capital:Saint John's" },
+  { id: 301018, category: "capitals", prompt: "Poišči Roseau", fact: "Prestolnica Dominike leži ob izlivu reke Roseau na zahodni obali otoka.", naturalKey: "capital:Roseau" },
+  { id: 301019, category: "capitals", prompt: "Poišči Castries", fact: "Glavno mesto Svete Lucije je zraslo ob zaščitenem pristanišču na severozahodu otoka.", naturalKey: "capital:Castries" },
+  { id: 301020, category: "capitals", prompt: "Poišči Kingstown", fact: "Prestolnica države Saint Vincent in Grenadine leži na otoku Saint Vincent. Kingston brez črke w je na Jamajki.", naturalKey: "capital:Kingstown" },
+  { id: 301021, category: "capitals", prompt: "Poišči Bridgetown", fact: "Prestolnica Barbadosa leži na jugozahodni obali ob zalivu Carlisle.", naturalKey: "capital:Bridgetown" },
+  { id: 301022, category: "capitals", prompt: "Poišči Saint George's", fact: "Prestolnica Grenade se razprostira okrog pristanišča v obliki podkve.", naturalKey: "capital:St. George's" },
+  { id: 301023, category: "capitals", prompt: "Poišči Port of Spain", fact: "Prestolnica Trinidada in Tobaga stoji na otoku Trinidad ob zalivu Paria.", naturalKey: "capital:Port of Spain" },
+];

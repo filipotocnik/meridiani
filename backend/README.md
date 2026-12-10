@@ -42,13 +42,19 @@ API je na voljo na `http://localhost:8080/api`.
 
 | Endpoint | Kaj naredi |
 | --- | --- |
-| `POST /api/auth/register` | Ustvari račun in vrne žeton ter uporabnika |
+| `POST /api/auth/register` | Ustvari račun in vrne žeton ter uporabnika. Ime in priimek sta obvezna, šola, letnik (1–4) in oddelek (A–H) neobvezni, a vpisani vsi trije ali noben |
 | `POST /api/auth/login` | Preveri e-pošto in geslo ter vrne žeton in uporabnika |
 | `GET /api/auth/me` | Vrne prijavljenega uporabnika, potreben je žeton |
+| `PATCH /api/auth/me` | Spremeni ime, priimek, šolo, letnik in oddelek prijavljenega uporabnika z enakimi pravili kot pri registraciji. Brez šole se izbrišeta tudi letnik in oddelek |
+| `PUT /api/auth/me/password` | Spremeni geslo, potrebna sta žeton in trenutno geslo (`currentPassword`, `newPassword`) |
+| `DELETE /api/auth/me` | Izbriše račun z vsemi rezultati in igrami, potrebna sta žeton in geslo (`password`) |
 | `GET /api/questions?type=capitals\|countries\|landforms\|seas\|lakes\|rivers&region=europe` | Vrne 10 naključnih vprašanj izbrane kategorije in celine brez pravilnega odgovora. `type` je ime kategorije. `region` je neobvezen, privzeto `europe`, dovoljene vrednosti so v enumu `question_region` |
 | `POST /api/questions/check` | Preveri odgovor ter vrne pravilni odgovor in točke |
-| `GET /api/leaderboard?gameModeId=1` | Vrne do 10 igralcev po njihovem najboljšem rezultatu v izbranem načinu v zadnjih 7 dneh |
-| `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 naključnimi državami |
+| `GET /api/leaderboard?gameModeId=1&scope=all\|class` | Vrne do 10 igralcev po njihovem najboljšem rezultatu v izbranem načinu v zadnjih 7 dneh. `scope=class` vrne samo igralce iz razreda prijavljenega uporabnika in potrebuje žeton |
+| `GET /api/results/me` | Vrne najboljši rezultat in število iger prijavljenega uporabnika po načinih igre in celinah, potreben je žeton |
+| `GET /api/results/me/latest` | Vrne zadnjih 10 iger prijavljenega uporabnika v vseh načinih, potreben je žeton |
+| `GET /api/results/me/:gameModeId` | Vrne do 10 najboljših iger prijavljenega uporabnika v izbranem načinu na vseh celinah, potreben je žeton |
+| `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 različnimi državami iz izbrane celine (`region` v telesu, privzeto `europe`) |
 | `POST /api/country-guess/games/:id/guess` | Preveri odgovor za trenutno državo, ime razkrije šele pri pravilnem odgovoru |
 | `POST /api/country-guess/games/:id/skip` | Preskoči trenutno državo in razkrije njeno ime |
 | `POST /api/country-guess/games/:id/pause`, `/resume` | Ustavi in nadaljuje merjenje časa |
@@ -61,7 +67,7 @@ Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z
 
 ## Geografski podatki
 
-1. **Priprava virov (`npm run geo:build`).** Skript `scripts/build-geo.mjs` prenese določene različice virov v `.geo-cache/`, preveri SHA-256 in zapiše štiri sloje v `src/data/features/`. Meje držav izvirajo iz [datasets/geo-countries](https://github.com/datasets/geo-countries); reke, jezera in glavna mesta iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Za glavna mesta iz sloja `ne_10m_populated_places` izbere zapise z `ADM0CAP = 1` in `FEATURECLA = 'Admin-0 capital'`. Pripravljeni GeoJSON je del repozitorija, zato ta korak ob običajnem zagonu ni potreben.
+1. **Priprava virov (`npm run geo:build`).** Skript `scripts/build-geo.mjs` prenese določene različice virov v `.geo-cache/`, preveri SHA-256 in zapiše štiri sloje v `src/data/features/`. Meje držav izvirajo iz [datasets/geo-countries](https://github.com/datasets/geo-countries); reke, jezera in glavna mesta iz [Natural Earth 1:10m](https://github.com/nvkelso/natural-earth-vector/tree/v5.1.2/geojson). Pripravljeni GeoJSON je del repozitorija, zato ta korak ob običajnem zagonu ni potreben.
 2. **Uvoz v bazo (`npm run db:seed`).** `src/db/importFeatures.ts` združi dele osnovnih slojev z istim ključem v en objekt (`ST_Union`) ter pripravi prikazno geometrijo. Tako so vsi odseki Donave ena reka, deli Cipra iz `src/data/countryParts.json` pa ena država. Seed nato poveže vprašanja in države za ugibanje z objekti. Vse izvede v eni transakciji: neznan ključ izpiše skupaj z ID-jem vnosa in razveljavi uvoz. Ponoven uvoz ohrani ID-je objektov z istim ključem.
 3. **Prikaz zemljevida (`GET /api/geojson`).** API ob zagonu prebere prikazne obrise držav iz baze. Vrne jih kot GeoJSON `FeatureCollection` z lastnostmi `country`, kodama ISO in seznamom `regions`. Regije določa `scripts/regions.json`; država je lahko v več regijah. Po spremembi virov ali regij poženi `geo:build`, nato `db:seed` in ponovno zaženi API. Brskalnik lahko obrise hrani en dan; API podpira gzip in ETag.
 
@@ -89,13 +95,13 @@ FROM features WHERE natural_key IN ('country:Cyprus', 'river:Danube', 'capital:L
 
 ## Prijava in registracija
 
-Registracija sprejme e-pošto, uporabniško ime in geslo. Pri registraciji lahko pošlješ tudi `firstName` in `lastName` (vsako polje največ 80 znakov).
+Registracija zahteva e-pošto, uporabniško ime, geslo, ime in priimek (do 100 znakov). Podatki za razredno lestvico (`school`, `grade`, `classLetter`) so neobvezni, a jih moraš poslati skupaj.
 
 ```http
 POST /api/auth/register
 Content-Type: application/json
 
-{ "email": "ucenec@primer.si", "username": "ucenec", "password": "dolgogeslo" }
+{ "email": "ucenec@primer.si", "username": "ucenec", "password": "dolgogeslo", "firstName": "Ana", "lastName": "Novak" }
 ```
 
 Prijava sprejme samo `email` in `password`. Oba endpointa vrneta enak odgovor:
@@ -141,7 +147,8 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `npm run dev` | Zažene API in ga ob spremembi kode znova naloži |
 | `npm start` | Zažene API brez samodejnega nalaganja |
 | `npm run geo:build` | Iz virov pripravi štiri datoteke GeoJSON za uvoz |
-| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi geometrije za kategorijo `seas` |
+| `npm run geo:build:seas` | Iz podatkov IHO in Natural Earth pripravi evropske geometrije za kategorijo `seas` |
+| `npm run geo:build:world-seas` | Iz podatkov Natural Earth pripravi geometrije kategorije `seas` za druge celine |
 | `npm run geo:build:relief` | Pripravi izbrana območja za kategorijo `landforms` |
 | `npm run geo:build:water` | Pripravi dopolnilna sloja rek in jezer iz podatkov DRSV, RiverATLAS in Natural Earth |
 | `npm run db:seed` | Uvozi objekte, vprašanja in države za ugibanje ter jih poveže po ključih |
@@ -172,9 +179,9 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `fact` | text | Zanimivost, prikazana po odgovoru |
 | `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
 
-V Evropi sta 202 vprašanji, v Afriki pa je 10 vprašanj o državah. Evropska vprašanja so razdeljena med `capitals`, `countries`, `landforms`, `seas`, `lakes` in `rivers`. **Ugotovi državo** je ločen način igre s 43 državami iz `guess_countries`.
+Vprašanja o državah in glavnih mestih so na voljo za vseh šest naseljenih celin. Nabor zajema članice OZN, Palestino, Vatikan, Kosovo in Tajvan. Severna Amerika vključuje Srednjo Ameriko in Karibe, Oceanija pa tudi Avstralijo. **Ugotovi državo** je ločen način igre; pri vadbi in tekmovanju strežnik izbira po celinah obrisa (`features.properties.regions`), zato je lahko ista država na voljo na več celinah.
 
-Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 37 rek in 14 vprašanj o jezerih.
+Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 91 rek in 66 vprašanj o jezerih.
 
 PostGIS izračuna razdaljo do celotnega objekta. Pri državah `selectedCountry` določa, kateri obris je igralec izbral; ujemanje z imenom iskane države prinese eno točko. Pri zahtevah brez tega polja velja klik v notranjost ali na mejo (pri Vatikanu tudi do 1 km od meje). Pri morskem ali reliefnem območju klik vanj ali na mejo prinese 1000 točk; zunaj njega točke z razdaljo takoj padajo in odgovor je do 250 km delno pravilen. Pri črtah, točkah in jezerih igralec do 25 km prejme vseh 1000 točk; do 50 km je odgovor pravilen, do 250 km delno pravilen. `POST /api/questions/check` vrne prikazno geometrijo (`correctAnswer`), ime, točko za oznako na zemljevidu (`labelPoint`), oceno, točke in razdaljo v kilometrih.
 
@@ -252,7 +259,7 @@ Strežnik vodi celotno igro: izbere države, preverja odgovore, šteje zadetke i
 | Tabela | Kaj hrani |
 | --- | --- |
 | `guess_countries` | Države za ugibanje: `name`, sprejeta druga imena `aliases` in povezava `feature_id` na državo v `features`. Seznam je v `src/db/seedGuessCountries.ts` |
-| `country_guess_games` | Ena igra: začetek, konec in čas pavz |
+| `country_guess_games` | Ena igra: celina, vrsta igre (vadba ali tekmovanje), začetek, konec in čas pavz. Rezultat končanega tekmovanja prijavljenega igralca se shrani s celino igre. |
 | `country_guess_rounds` | Države posamezne igre po vrsti, njihov status (`pending`, `correct`, `skipped`) in zadnji odgovor |
 
 Pri preverjanju se ne upoštevajo velike črke, strešice in odvečni presledki. Igralec lahko odgovarja samo na trenutno državo, drugače API vrne 409.

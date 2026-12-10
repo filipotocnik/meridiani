@@ -1,3 +1,4 @@
+import type { MapRegion } from '@meridiani/components';
 import { requestJson } from './api';
 import type {
   CheckCountryGuess,
@@ -42,8 +43,8 @@ const postJson = (path: string, body?: unknown) =>
     body: JSON.stringify(body ?? {}),
   });
 
-export const createCountryGuessGame = async (isPractice: boolean): Promise<CountryGuessGame> => {
-  const data = await postJson('/country-guess/games', { isPractice });
+export const createCountryGuessGame = async (isPractice: boolean, region: MapRegion = 'europe'): Promise<CountryGuessGame> => {
+  const data = await postJson('/country-guess/games', { isPractice, region });
 
   if (
     !isRecord(data) ||

@@ -6,7 +6,6 @@
   font-family: Rubik; font-style: normal; font-weight: 800; font-display: swap;
   src: url('/fonts/rubik-800-latin.woff2') format('woff2'); unicode-range: U+0000-00FF,U+0152-0153,U+02BB-02BC,U+2000-206F;
 }
-:root { color-scheme: light; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--color-surface); color: var(--color-text); font: 1rem/1.5 system-ui,sans-serif; }
 button, input, select { font: inherit; }

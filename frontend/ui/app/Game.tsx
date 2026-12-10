@@ -36,10 +36,12 @@ import { checkQuestionAnswer, getQuestionsForType, saveGameResult } from '@/api/
 import { formatCoordinates, formatDistance, formatTime, gameText } from './gameText';
 import { GAME_MODES, type GameMode, type GamePhase, type QuestionResult, useGame } from './useGame';
 import { useAuth } from './useAuth';
+import { useTheme } from './useTheme';
 import { areaName } from './areaSelection';
 import AccountControls from './AccountControls';
 import ScoreboardDialog, { Scoreboard } from './ScoreboardDialog';
 import AuthDialog from './AuthDialog';
+import ProfileDialog from './ProfileDialog';
 import styles from './page.module.css';
 
 import { LngLat as MapLngLat, Marker, setWorkerUrl } from 'maplibre-gl';
@@ -62,7 +64,9 @@ function Game() {
   const [game, dispatch] = useGame();
   const [region, setRegion] = useState<MapRegion>('europe');
   const auth = useAuth();
-  const currentPlayer = auth.user?.username ?? '';
+  const { theme, toggleTheme } = useTheme();
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const boardProps = { user: auth.user, onLogin: () => { setBoardOpen(false); setIsAuthOpen(true); } };
   const mapRef = useRef<WorldMapRefHandle>(null);
   const selectedMarker = useRef<Marker | null>(null);
   const checkingAnswer = useRef(false);
@@ -160,7 +164,7 @@ function Game() {
     const requestId = ++modeRequestId.current;
     dispatch({ type: 'loading', modeId: mode.id });
     try {
-      const countryGuessGame = mode.kind === 'countryGuess' ? await createCountryGuessGame(isPractice) : null;
+      const countryGuessGame = mode.kind === 'countryGuess' ? await createCountryGuessGame(isPractice, region) : null;
       const questions = mode.kind === 'countryGuess' ? (countryGuessGame?.questions ?? []) : await getQuestionsForType(mode.type, region);
       if (requestId !== modeRequestId.current) return;
       if (questions.length === 0) {
@@ -309,6 +313,7 @@ function Game() {
         const requestId = answerRequestId.current;
         void saveGameResult({
           gameModeId: mode.id,
+          region,
           points: game.points,
           correctAnswers: game.correctAnswers,
           totalQuestions: game.questions.length,
@@ -520,14 +525,17 @@ function Game() {
             </button>}
           </div>
         </> : <nav className={styles.tools} aria-label="Glavni meni">
+          <button className={styles.themeButton} type="button" onClick={toggleTheme} title={theme === 'dark' ? 'Svetli način' : 'Temni način'} aria-label={theme === 'dark' ? 'Svetli način' : 'Temni način'}>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">{theme === 'dark' ? <><circle cx="12" cy="12" r="4" /><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2" /></> : <path d="M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10Z" />}</svg>
+          </button>
           <button className={styles.navButton} onClick={() => setIsHelpOpen(true)}>Kako igrati</button>
           {gameState !== 'ready' && <button className={styles.navButton} onClick={() => setBoardOpen(true)}>Lestvica</button>}
-          <AccountControls user={auth.user} onLogin={() => setIsAuthOpen(true)} onLogout={auth.logout} />
+          <AccountControls user={auth.user} onLogin={() => setIsAuthOpen(true)} onLogout={auth.logout} onProfile={() => setIsProfileOpen(true)} />
         </nav>}
       </header>
 
       <section className={styles.mapPage} aria-label="Zemljevid" data-paused={isPaused || undefined}>
-        {geojson && <WorldMap ref={mapRef} geojson={geojson} region={region} display={display}
+        {geojson && <WorldMap ref={mapRef} geojson={geojson} region={region} theme={theme} display={display}
           style={{ width: '100%', height: '100%' }} onClick={selectMapLocation} onLoaded={() => { setIsMapLoaded(true); setMapError(null); }} onLoadError={() => setMapError(gameText.errors.loadMap())} />}
       </section>
 
@@ -543,7 +551,7 @@ function Game() {
         {mapError && <p className={styles.error} role="alert">{mapError} <button className={styles.secondary} onClick={() => location.reload()}>Poskusi znova</button></p>}
         </section>
         <aside className={styles.homeBoard} aria-label={gameText.leaderboard.title}>
-          <Scoreboard currentPlayer={currentPlayer} initialMode={leaderboardModeId} />
+          <Scoreboard {...boardProps} initialMode={leaderboardModeId} />
         </aside>
       </div>}
 
@@ -579,7 +587,11 @@ function Game() {
           <li>Preveri rešitev in preberi zanimivost. Pri igri Ugotovi državo namesto klika vpiši ime označene države.</li></ol>
         <button className={styles.secondary} onClick={() => setIsHelpOpen(false)}>Zapri navodila</button>
       </Modal>
-      {boardOpen && <ScoreboardDialog initialMode={leaderboardModeId} currentPlayer={currentPlayer} onClose={() => setBoardOpen(false)} />}
+      {boardOpen && <ScoreboardDialog {...boardProps} initialMode={leaderboardModeId} onClose={() => setBoardOpen(false)} />}
+      {isProfileOpen && auth.user && <ProfileDialog user={auth.user} onClose={() => setIsProfileOpen(false)}
+        onSave={auth.updateProfile} onChangePassword={auth.changePassword}
+        onDelete={async password => { await auth.deleteAccount(password); setIsProfileOpen(false); }}
+        onLogout={() => { auth.logout(); setIsProfileOpen(false); }} />}
       {isAuthOpen && <AuthDialog onClose={() => setIsAuthOpen(false)} onLogin={auth.login} onRegister={auth.register} />}
       <Modal isOpen={playing && (confirmQuit || isPaused)} label={confirmQuit ? 'Končaš igro?' : 'Premor'}
         onCancel={() => { if (!busy) { if (confirmQuit) setConfirmQuit(false); else void togglePause(false); } }}>

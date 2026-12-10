@@ -1,13 +1,11 @@
 import Image from 'next/image';
 import { Card, type MapRegion } from '@meridiani/components';
-import { QuestionType } from '@/api/types';
 import { GAME_MODES, type GameMode } from './useGame';
 import { gameText } from './gameText';
 import styles from './page.module.css';
 
 function availableModes(region: MapRegion) {
-  if (region === 'africa') return GAME_MODES.filter(mode => mode.kind === 'map' && mode.type === QuestionType.COUNTRIES);
-  return region === 'europe' ? GAME_MODES : [];
+  return region === 'antarctica' ? [] : GAME_MODES;
 }
 
 type PickerProps = {
@@ -28,7 +26,7 @@ export default function ChallengePicker({ pickingRegion, region, guessMode, busy
       {regions.filter(id => availableModes(id).length).map(id => (
         <Card key={id} onClick={() => selectRegion(id)}>
           <Image src={`/regions/${id}.svg`} alt="" width={132} height={112} />
-          <span><strong>{gameText.regions[id]}</strong><small>{id === 'africa' ? 'Države in regije' : `${availableModes(id).length} iger`}</small></span>
+          <span><strong>{gameText.regions[id]}</strong><small>{availableModes(id).length} iger</small></span>
           <span className={styles.arrow} aria-hidden="true">→</span>
         </Card>
       ))}

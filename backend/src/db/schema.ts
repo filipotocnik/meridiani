@@ -9,6 +9,7 @@ import {
   pgTable,
   primaryKey,
   serial,
+  smallint,
   text,
   timestamp,
   uniqueIndex,
@@ -22,10 +23,15 @@ export const users = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     email: varchar("email", { length: 255 }).notNull(),
     username: varchar("username", { length: 50 }).notNull(),
-    firstName: varchar("first_name", { length: 80 }),
-    lastName: varchar("last_name", { length: 80 }),
     // Nikoli gesla, samo hash (bcrypt ali argon2), ki ga naredi API ob registraciji
     passwordHash: text("password_hash").notNull(),
+    // Prazno pri računih, ustvarjenih pred vpisom imena
+    firstName: varchar("first_name", { length: 100 }),
+    lastName: varchar("last_name", { length: 100 }),
+    // Šola, letnik in oddelek so neobvezni, vpisani so vsi trije ali noben
+    school: varchar("school", { length: 150 }),
+    grade: smallint("grade"),
+    classLetter: varchar("class_letter", { length: 1 }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -57,6 +63,9 @@ export const questionRegion = pgEnum("question_region", [
   "south_america",
   "oceania",
 ]);
+
+export const isQuestionRegion = (value: unknown): value is QuestionRegion =>
+  questionRegion.enumValues.some((region) => region === value);
 
 export const featureKind = pgEnum("feature_kind", ["country", "capital", "river", "lake", "landform", "sea"]);
 
@@ -101,6 +110,7 @@ export const countryGuessGames = pgTable("country_guess_games", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
   // Igra v vadbi se ne shrani na lestvico
   isPractice: boolean("is_practice").notNull().default(false),
+  region: questionRegion("region").notNull().default("europe"),
   startedAt: timestamp("started_at", { withTimezone: true }).notNull().defaultNow(),
   // Nastavljen, dokler je igra začasno ustavljena
   pausedAt: timestamp("paused_at", { withTimezone: true }),
@@ -141,6 +151,8 @@ export const gameResults = pgTable(
       .references(() => users.id, { onDelete: "cascade" }),
     // Id načina iz GAME_MODES na frontendu
     gameModeId: integer("game_mode_id").notNull(),
+    // Celina, na kateri je bila igra odigrana
+    region: questionRegion("region").notNull().default("europe"),
     points: integer("points").notNull(),
     correctAnswers: integer("correct_answers").notNull(),
     totalQuestions: integer("total_questions").notNull(),

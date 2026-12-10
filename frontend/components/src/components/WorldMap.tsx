@@ -10,7 +10,7 @@ import {
   type ExpressionSpecification,
   type FilterSpecification,
   type LayerSpecification,
-  type LngLat,
+  LngLat,
   type LngLatLike,
   type LngLatBoundsLike,
 } from 'maplibre-gl';
@@ -127,6 +127,8 @@ export type WorldMapClickEvent = {
   lngLat: LngLat;
 };
 
+export type MapTheme = 'light' | 'dark';
+
 export type WorldMapDisplay = {
   country?: boolean;
   city?: boolean;
@@ -138,6 +140,8 @@ type MapProps = {
   geojson: FeatureCollection<Geometry, GeoJsonProperties>;
   // Obarvane so samo države te regije (properties.regions), ostale imajo le obris. Privzeto europe.
   region?: MapRegion;
+  // Barve podlage zemljevida, privzeto light
+  theme?: MapTheme;
 
   onLoaded?: () => void;
   onLoadError?: () => void;
@@ -174,6 +178,62 @@ const updateSymbolVisibility = (map: MapGL, layer: LayerSpecification) => {
   }
 };
 
+type PaintProperty = Parameters<MapGL['setPaintProperty']>[1];
+type PaintValue = Parameters<MapGL['setPaintProperty']>[2];
+
+const DARK_BASE_COLORS: Record<string, [PaintProperty, string]> = {
+  background: ['background-color', '#1b2335'],
+  water: ['fill-color', '#0f2a44'],
+};
+const LIGHT_WATER_COLOR = '#a8dcec';
+const DARK_LAND_OPACITY = 0.12;
+
+// Prvotne vrednosti stila, da jih ob vrnitvi v svetli način obnovimo
+const originalPaint = new WeakMap<MapGL, Map<string, PaintValue>>();
+
+const setThemedPaint = (
+  map: MapGL,
+  layerId: string,
+  property: PaintProperty,
+  darkValue: PaintValue,
+  theme: MapTheme,
+) => {
+  const originals = originalPaint.get(map) ?? new Map<string, PaintValue>();
+  originalPaint.set(map, originals);
+  const key = `${layerId}|${property}`;
+  if (!originals.has(key)) originals.set(key, map.getPaintProperty(layerId, property));
+  map.setPaintProperty(layerId, property, theme === 'dark' ? darkValue : originals.get(key));
+};
+
+const applyMapTheme = (map: MapGL, theme: MapTheme) => {
+  map.getStyle().layers.forEach((layer) => {
+    const darkColor = DARK_BASE_COLORS[layer.id];
+    if (darkColor) {
+      setThemedPaint(map, layer.id, darkColor[0], darkColor[1], theme);
+    } else if (layer.type === 'fill' && /^(landcover|landuse)/.test(layer.id)) {
+      setThemedPaint(map, layer.id, 'fill-opacity', DARK_LAND_OPACITY, theme);
+    } else if (layer.type === 'line' && layer.id.startsWith('waterway')) {
+      setThemedPaint(map, layer.id, 'line-color', DARK_BASE_COLORS.water[1], theme);
+    }
+  });
+
+  if (map.getLayer('water') && theme === 'light') {
+    map.setPaintProperty('water', 'fill-color', LIGHT_WATER_COLOR);
+  }
+};
+
+// Med Fidžijem in Samoo je krajša pot čez 180. poldnevnik kot čez začetnega.
+const boundsForPositions = (positions: Position[]) => {
+  const bounds = new LngLatBounds();
+  const pacific = new LngLatBounds();
+  for (const [lng, lat] of positions) {
+    bounds.extend([lng, lat]);
+    pacific.extend([lng < 0 ? lng + 360 : lng, lat]);
+  }
+  const span = bounds.getEast() - bounds.getWest();
+  return span > 180 && pacific.getEast() - pacific.getWest() < span ? pacific : bounds;
+};
+
 // Samo največji del države, da čezmorska ozemlja (npr. Francije) ne odmaknejo pogleda iz Evrope
 const countryBounds = (feature: Feature<Geometry, GeoJsonProperties>): LngLatBounds | null => {
   const { geometry } = feature;
@@ -186,12 +246,7 @@ const countryBounds = (feature: Feature<Geometry, GeoJsonProperties>): LngLatBou
     Math.abs(signedRingArea(polygon[0])) > Math.abs(signedRingArea(largest[0])) ? polygon : largest,
   );
 
-  const bounds = new LngLatBounds();
-  for (const [lng, lat] of mainland[0]) {
-    bounds.extend([lng, lat]);
-  }
-
-  return bounds;
+  return boundsForPositions(mainland[0]);
 };
 
 const positionsOf = (geometry: Geometry): Position[] => {
@@ -259,10 +314,6 @@ const createMap = (
 
       updateSymbolVisibility(map, layer);
     });
-
-    if (map.getLayer('water')) {
-      map.setPaintProperty('water', 'fill-color', '#a8dcec');
-    }
 
     map.addSource('data', {
       type: 'geojson',
@@ -384,7 +435,7 @@ const createMap = (
 };
 
 const WorldMap = ({ ref, ...props }: WorldMapProps) => {
-  const { display, geojson, region = DEFAULT_REGION, onClick, onLoaded, onLoadError, ...rest } = props;
+  const { display, geojson, region = DEFAULT_REGION, theme = 'light', onClick, onLoaded, onLoadError, ...rest } = props;
   const displayGeojson = useMemo(() => withVisibleVatican(geojson), [geojson]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -440,7 +491,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
           relevantFeatures.find((feature) => 'city' in feature.properties || 'country' in feature.properties);
 
         handlersRef.current.onClick?.({
-          lngLat: event.lngLat,
+          lngLat: event.lngLat.wrap(),
           point: event.point,
           city: clickedFeature?.properties.city,
           country: clickedFeature?.properties.country,
@@ -477,6 +528,17 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
     else map.once('load', applyRegion);
     return () => { map.off('load', applyRegion); };
   }, [region]);
+
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map) return;
+    const applyTheme = () => applyMapTheme(map, theme);
+    if (map.getLayer('data-layer')) applyTheme();
+    else map.once('load', applyTheme);
+    return () => {
+      map.off('load', applyTheme);
+    };
+  }, [theme]);
 
   useImperativeHandle(
     ref,
@@ -524,7 +586,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         const view = map.getBounds();
         if (view.contains(miss.guess) && view.contains(miss.target)) return;
 
-        const bounds = new LngLatBounds().extend(miss.guess).extend(miss.target);
+        const bounds = boundsForPositions([LngLat.convert(miss.guess).toArray(), LngLat.convert(miss.target).toArray()]);
         map.fitBounds(bounds, { padding: 48, maxZoom: map.getZoom(), duration: 650 });
       },
       showAnswerGeometry: (geometry, guess, labelPoint) => {
@@ -532,16 +594,9 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         if (!map) return;
         void map.getSource<GeoJSONSource>('answer')?.setData(geometry);
         void map.getSource<GeoJSONSource>('answer-connector')?.setData(answerConnector(guess, labelPoint));
-        const bounds = new LngLatBounds().extend(guess);
-        const pacificBounds = new LngLatBounds().extend([guess.lng < 0 ? guess.lng + 360 : guess.lng, guess.lat]);
-        for (const [lng, lat] of positionsOf(geometry)) {
-          bounds.extend([lng, lat]);
-          pacificBounds.extend([lng < 0 ? lng + 360 : lng, lat]);
-        }
-        // Izberi krajši razpon za države na obeh straneh 180. poldnevnika.
-        const crossesDateline = pacificBounds.getEast() - pacificBounds.getWest() < bounds.getEast() - bounds.getWest();
+        const bounds = boundsForPositions([[guess.lng, guess.lat], ...positionsOf(geometry)]);
         const maxZoom = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon' ? 15 : 8;
-        map.fitBounds(crossesDateline ? pacificBounds : bounds, { padding: 48, maxZoom, duration: 650 });
+        map.fitBounds(bounds, { padding: 48, maxZoom, duration: 650 });
       },
       addAnswerPopup: (lngLat, label) => {
         if (!mapInstance.current) return null;
@@ -564,11 +619,8 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         const feature = geojsonRef.current.features.find((f) => f.properties?.country === country);
         const bounds = feature && countryBounds(feature);
         if (bounds) {
-          map.easeTo({
-            center: bounds.getCenter(),
-            zoom: Math.min(map.getZoom() + 0.65, 6),
-            duration: 600,
-          });
+          // Tudi otoške države in mikrodržave morajo biti dovolj velike, da se vidi označeni obris.
+          map.fitBounds(bounds, { padding: 48, maxZoom: 9, duration: 600 });
         }
       },
       addPopup: (lngLat, content) => {

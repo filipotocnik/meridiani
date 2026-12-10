@@ -12,6 +12,7 @@ export type {
   WorldMapDisplay,
   WorldMapProps,
   MapRegion,
+  MapTheme,
   WorldMapRefHandle,
 } from './components/WorldMap';
 export { default as FloatingPanel } from './components/FloatingPanel';
@@ -27,6 +28,8 @@ export { default as Leaderboards } from './components/Leaderboards';
 export type {
   LeaderboardContent,
   LeaderboardEntry,
+  LeaderboardNotice,
+  LeaderboardScopes,
   LeaderboardTab,
   LeaderboardsProps,
 } from './components/Leaderboards';

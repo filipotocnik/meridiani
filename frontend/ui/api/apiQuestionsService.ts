@@ -4,6 +4,9 @@ import { isGeometry } from './apiGeoService';
 import type {
   CheckQuestionAnswer,
   LeaderboardEntry,
+  LeaderboardScope,
+  MyGameResult,
+  MyResult,
   Question,
   QuestionAnswerFeedback,
   QuestionType,
@@ -79,8 +82,9 @@ export const getQuestionsForType = async (type: QuestionType, region: MapRegion)
 
 export const getLeaderboard = async (
   gameModeId: number,
+  scope: LeaderboardScope = 'all',
 ): Promise<LeaderboardEntry[]> => {
-  const query = new URLSearchParams({ gameModeId: String(gameModeId) });
+  const query = new URLSearchParams({ gameModeId: String(gameModeId), scope });
   const data = await requestJson(`/leaderboard?${query}`);
 
   if (!Array.isArray(data) || !data.every(isLeaderboardEntry)) {
@@ -97,3 +101,38 @@ export const saveGameResult = async (result: SaveGameResult): Promise<void> => {
     body: JSON.stringify(result),
   });
 };
+
+const isMyResult = (value: unknown): value is MyResult =>
+  isRecord(value) &&
+  typeof value.gameModeId === 'number' &&
+  typeof value.region === 'string' &&
+  typeof value.bestPoints === 'number' &&
+  typeof value.games === 'number';
+
+export const getMyResults = async (): Promise<MyResult[]> => {
+  const data = await requestJson('/results/me');
+  if (!Array.isArray(data) || !data.every(isMyResult)) {
+    throw new Error('Invalid results response from API');
+  }
+  return data;
+};
+
+const isMyGameResult = (value: unknown): value is MyGameResult =>
+  isRecord(value) &&
+  typeof value.region === 'string' &&
+  typeof value.points === 'number' &&
+  typeof value.correctAnswers === 'number' &&
+  typeof value.totalQuestions === 'number' &&
+  typeof value.createdAt === 'string';
+
+const toMyGameResults = (data: unknown): MyGameResult[] => {
+  if (!Array.isArray(data) || !data.every(isMyGameResult)) {
+    throw new Error('Invalid results response from API');
+  }
+  return data;
+};
+
+export const getMyGameResults = async (gameModeId: number) =>
+  toMyGameResults(await requestJson(`/results/me/${gameModeId}`));
+
+export const getMyLatestResults = async () => toMyGameResults(await requestJson('/results/me/latest'));

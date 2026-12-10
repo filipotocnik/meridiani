@@ -5,6 +5,7 @@ import { Modal } from '@meridiani/components';
 import { ApiError } from '@/api/api';
 import type { LoginData, RegistrationData } from '@/api/types';
 import { gameText } from './gameText';
+import { CLASS_LETTERS, GRADES, toProfileData, validateProfile } from './profileForm';
 import styles from './AuthDialog.module.css';
 
 const text = gameText.auth;
@@ -16,26 +17,58 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 type Mode = 'login' | 'register';
-type Field = 'email' | 'username' | 'password' | 'confirmation';
+type Field =
+  | 'firstName'
+  | 'lastName'
+  | 'email'
+  | 'username'
+  | 'password'
+  | 'passwordConfirm'
+  | 'school'
+  | 'grade'
+  | 'classLetter';
+type Values = Record<Field, string>;
 type FieldErrors = Partial<Record<Field, string>>;
 
-const validate = (mode: Mode, email: string, username: string, password: string) => {
+const EMPTY_VALUES: Values = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  username: '',
+  password: '',
+  passwordConfirm: '',
+  school: '',
+  grade: '',
+  classLetter: '',
+};
+
+const validate = (mode: Mode, values: Values) => {
   const errors: FieldErrors = {};
-  if (!EMAIL_PATTERN.test(email.trim())) {
+  if (!EMAIL_PATTERN.test(values.email.trim())) {
     errors.email = text.errors.email;
   }
   if (mode === 'login') {
-    if (!password) errors.password = text.errors.passwordRequired;
+    if (!values.password) errors.password = text.errors.passwordRequired;
     return errors;
   }
-  if (!USERNAME_PATTERN.test(username.trim())) {
+  if (!USERNAME_PATTERN.test(values.username.trim())) {
     errors.username = text.errors.username;
   }
-  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+  if (values.password.length < MIN_PASSWORD_LENGTH || values.password.length > MAX_PASSWORD_LENGTH) {
     errors.password = text.errors.passwordLength;
   }
-  return errors;
+  if (values.passwordConfirm !== values.password) {
+    errors.passwordConfirm = text.errors.passwordConfirm;
+  }
+  return { ...errors, ...validateProfile(values) };
 };
+
+const toRegistration = (values: Values): RegistrationData => ({
+  email: values.email,
+  username: values.username,
+  password: values.password,
+  ...toProfileData(values),
+});
 
 type AuthDialogProps = {
   onClose: () => void;
@@ -45,31 +78,25 @@ type AuthDialogProps = {
 
 function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
   const [mode, setMode] = useState<Mode>('login');
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [confirmation, setConfirmation] = useState('');
+  const [values, setValues] = useState<Values>(EMPTY_VALUES);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const emailRef = useRef<HTMLInputElement>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const content = text[mode];
   const titleId = `${id}-title`;
 
   useEffect(() => {
-    emailRef.current?.focus();
+    firstFieldRef.current?.focus();
   }, [mode]);
 
   const switchMode = () => {
     setMode(mode === 'login' ? 'register' : 'login');
-    setFieldErrors({});
-    setConfirmation('');
-    setPassword('');
+    setValues(EMPTY_VALUES);
     setIsPasswordVisible(false);
+    setFieldErrors({});
     setFormError(null);
   };
 
@@ -77,8 +104,7 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
     event.preventDefault();
     if (isSubmitting) return;
 
-    const errors = validate(mode, email, username, password);
-    if (mode === 'register' && password !== confirmation) errors.confirmation = 'Gesli se ne ujemata.';
+    const errors = validate(mode, values);
     setFieldErrors(errors);
     setFormError(null);
     const firstError = Object.keys(errors)[0];
@@ -90,9 +116,9 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
     setIsSubmitting(true);
     try {
       if (mode === 'login') {
-        await onLogin({ email, password });
+        await onLogin({ email: values.email, password: values.password });
       } else {
-        await onRegister({ email, username, password, firstName, lastName });
+        await onRegister(toRegistration(values));
       }
       onClose();
     } catch (error) {
@@ -104,6 +130,9 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
   const fieldProps = (field: Field) => ({
     id: `${id}-${field}`,
     className: styles.input,
+    value: values[field],
+    onChange: (event: { target: { value: string } }) =>
+      setValues((current) => ({ ...current, [field]: event.target.value })),
     'aria-invalid': fieldErrors[field] !== undefined,
     'aria-describedby': fieldErrors[field] ? `${id}-${field}-error` : undefined,
   });
@@ -114,6 +143,8 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
         {fieldErrors[field]}
       </p>
     );
+
+  const passwordType = isPasswordVisible ? 'text' : 'password';
 
   return (
     <Modal isOpen className={styles.dialog} labelledBy={titleId} onCancel={onClose}>
@@ -130,15 +161,28 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
         <p className={styles.description}>{content.description}</p>
 
         <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
+          {mode === 'register' && (
+            <div className={styles.row}>
+              <div className={styles.field}>
+                <label htmlFor={`${id}-firstName`}>{text.firstNameLabel}</label>
+                <input {...fieldProps('firstName')} ref={firstFieldRef} type="text" autoComplete="given-name" />
+                {fieldError('firstName')}
+              </div>
+              <div className={styles.field}>
+                <label htmlFor={`${id}-lastName`}>{text.lastNameLabel}</label>
+                <input {...fieldProps('lastName')} type="text" autoComplete="family-name" />
+                {fieldError('lastName')}
+              </div>
+            </div>
+          )}
+
           <div className={styles.field}>
             <label htmlFor={`${id}-email`}>{text.emailLabel}</label>
             <input
               {...fieldProps('email')}
-              ref={emailRef}
+              ref={mode === 'login' ? firstFieldRef : undefined}
               type="email"
               autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
             />
             {fieldError('email')}
           </div>
@@ -146,14 +190,8 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
           {mode === 'register' && (
             <div className={styles.field}>
               <label htmlFor={`${id}-username`}>{text.usernameLabel}</label>
-              <input
-                {...fieldProps('username')}
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-              />
-              {fieldError('username')}
+              <input {...fieldProps('username')} type="text" autoComplete="username" />
+              {fieldError('username') ?? <p className={styles.hint}>{text.usernameHint}</p>}
             </div>
           )}
 
@@ -162,10 +200,8 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
             <div className={styles.passwordInput}>
               <input
                 {...fieldProps('password')}
-                type={isPasswordVisible ? 'text' : 'password'}
+                type={passwordType}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
               />
               <button
                 type="button"
@@ -181,26 +217,60 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
                 </svg>
               </button>
             </div>
-            {fieldError('password') ??
-              (mode === 'register' && <p className={styles.hint}>{text.passwordHint}</p>)}
+            {fieldError('password') ?? (mode === 'register' && <p className={styles.hint}>{text.passwordHint}</p>)}
           </div>
 
-          {mode === 'register' && <>
-            <div className={styles.field}>
-              <label htmlFor={`${id}-confirmation`}>Ponovi geslo</label>
-              <input {...fieldProps('confirmation')} type={isPasswordVisible ? 'text' : 'password'} autoComplete="new-password"
-                value={confirmation} onChange={event => setConfirmation(event.target.value)} />
-              {fieldError('confirmation')}
-            </div>
-            <div className={styles.names}>
-              <label className={styles.field}>Ime (neobvezno)
-                <input className={styles.input} autoComplete="given-name" maxLength={80} value={firstName} onChange={event => setFirstName(event.target.value)} />
-              </label>
-              <label className={styles.field}>Priimek (neobvezno)
-                <input className={styles.input} autoComplete="family-name" maxLength={80} value={lastName} onChange={event => setLastName(event.target.value)} />
-              </label>
-            </div>
-          </>}
+          {mode === 'register' && (
+            <>
+              <div className={styles.field}>
+                <label htmlFor={`${id}-passwordConfirm`}>{text.passwordConfirmLabel}</label>
+                <input {...fieldProps('passwordConfirm')} type={passwordType} autoComplete="new-password" />
+                {fieldError('passwordConfirm')}
+              </div>
+
+              <fieldset className={styles.fieldset}>
+                <legend>{text.schoolClassLegend}</legend>
+                <p className={styles.hint}>{text.schoolClassHint}</p>
+                <div className={styles.field}>
+                  <label htmlFor={`${id}-school`}>{text.schoolLabel}</label>
+                  <input
+                    {...fieldProps('school')}
+                    type="text"
+                    autoComplete="organization"
+                    placeholder={text.schoolPlaceholder}
+                  />
+                  {fieldError('school')}
+                </div>
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label htmlFor={`${id}-grade`}>{text.gradeLabel}</label>
+                    <select {...fieldProps('grade')}>
+                      <option value="">{text.emptyOption}</option>
+                      {GRADES.map((grade) => (
+                        <option key={grade} value={grade}>
+                          {text.gradeOption(grade)}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldError('grade')}
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor={`${id}-classLetter`}>{text.classLetterLabel}</label>
+                    <select {...fieldProps('classLetter')}>
+                      <option value="">{text.emptyOption}</option>
+                      {CLASS_LETTERS.map((letter) => (
+                        <option key={letter} value={letter}>
+                          {letter}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldError('classLetter')}
+                  </div>
+                </div>
+              </fieldset>
+            </>
+          )}
+
           {formError && (
             <p className={styles.formError} role="alert">
               {formError}

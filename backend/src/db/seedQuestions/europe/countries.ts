@@ -47,4 +47,7 @@ export const countries: SeedQuestion[] = [
   { id: 2044, category: "countries", prompt: "Poišči Kosovo", fact: "Neodvisnost je razglasilo leta 2008; priznavajo jo številne države, ne pa vse, med njimi Srbija.", naturalKey: "country:Kosovo" },
   { id: 2045, category: "countries", prompt: "Poišči Andoro", fact: "Državna poglavarja sta dva kneza: francoski predsednik in urgelski škof.", naturalKey: "country:Andorra" },
   { id: 2046, category: "countries", prompt: "Poišči Ciper", fact: "Je tretji največji otok v Sredozemskem morju; geografsko leži bliže Aziji, politično pa je članica EU.", naturalKey: "country:Cyprus" },
+  { id: 2047, category: "countries", prompt: "Poišči Turčijo", fact: "Bospor in Dardanele ločujejo njen evropski del od Anatolije.", naturalKey: "country:Turkey" },
+  { id: 2048, category: "countries", prompt: "Poišči Gruzijo", fact: "Ob grebenu Velikega Kavkaza poteka del njene severne meje z Rusijo.", naturalKey: "country:Georgia" },
+  { id: 2049, category: "countries", prompt: "Poišči Azerbajdžan", fact: "Na severu države se Kavkaz spušča proti obali Kaspijskega jezera.", naturalKey: "country:Azerbaijan" },
 ];

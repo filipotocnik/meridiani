@@ -1,4 +1,4 @@
 .card { color: var(--color-text); background: var(--color-card); border: 2px solid transparent; border-radius: var(--radius-card);
   padding: .95rem 1.1rem; width: 100%; display: flex; align-items: center; gap: .8rem; text-align: left; font: inherit; cursor: pointer; }
-.card:hover:not(:disabled) { background: #e9e7ff; border-color: var(--color-primary); }
+.card:hover:not(:disabled) { background: var(--color-accent-soft); border-color: var(--color-primary); }
 .card:disabled { cursor: wait; }
