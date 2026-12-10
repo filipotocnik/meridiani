@@ -118,7 +118,36 @@ const lakeHomonyms = new Set(["Khantayskoye", "Mille Lacs", "Murray", "Ozero Yam
 const riverNames = {
   "303Thjrs": "Þjórsá", "303Drau": "Drava",
   "165River": "Tagus", "165Lake Centerline": "Tagus", "255Lake Centerline": "Rhône",
+  "65River": "Euphrates", "65Lake Centerline": "Euphrates", "69River": "Euphrates", "69Lake Centerline": "Euphrates",
+  "120River": "Tigris", "95River": "Huang", "47River": "Brahmaputra",
 };
+// Odseki, ki so v viru del napačne reke ali tečejo čez jezero. Vrne pare [ime reke, črte].
+const riverSplits = {
+  "36River": ([paraguay, ...parana]) => [["Paraguay", [paraguay]], ["Paraná", parana]],
+  "103River": ([columbia, ...snake]) => [["Columbia", [columbia]], ["Snake", snake]],
+  // Uele se pri sotočju z Bomujem preimenuje v Ubangi.
+  "83River": ([line]) => {
+    const distance = ([lng, lat]) => Math.hypot(lng - 22.42, lat - 4.13);
+    const junction = line.reduce((best, point, i) => distance(point) < distance(line[best]) ? i : best, 0);
+    return [["Uele", [line.slice(0, junction + 1)]], ["Ubangi", [line.slice(junction)]]];
+  },
+  "275Lake Centerline": (lines) => [["Nelson", lines.slice(0, -1)]], // brez Winnipeškega jezera
+  "34Lake Centerline": () => [], // Mackenzie čez Veliko suženjsko jezero
+  "5Lake Centerline": (lines) => [["Victoria Nile", lines.slice(0, -1)]], // brez Viktorijinega jezera
+};
+// Beli Nil v igri sega do Viktorijinega jezera, Nil pa vključuje še Beli Nil in delto.
+const upperNile = ["5River", "5Lake Centerline", "9River", "9Lake Centerline", "14River"];
+const riverGroups = {
+  "White Nile": upperNile,
+  "Nile": [...upperNile, "16River", "17River", "19River", "20River"],
+};
+// Reke iz avstralskega sloja: ime v viru -> ime v ključu (Cooper je tudi reka v ZDA)
+const australianRivers = {
+  Murrumbidgee: "Murrumbidgee", Gascoyne: "Gascoyne", Flinders: "Flinders", Cooper: "Cooper Creek", Diamantina: "Diamantina",
+};
+const australianChecksum = "2ea77b867b1ff0440e996f5fab369af6a74fc2da6ebf4006654a96430c171ea7";
+// Približki spodnjih tokov, ki jih v sloju rek ni
+const riverOutlets = JSON.parse(readFileSync(new URL("river-outlets.json", import.meta.url), "utf8"));
 
 // Jezera, ki v igri obsegajo več zapisov iz sloja jezer (NE ID).
 const lakeGroups = {
@@ -152,6 +181,19 @@ for (const [kind, layer, checksum] of neLayers) {
     if (!name || !geometry.coordinates.length) continue;
     let naturalKey;
     if (kind === "rivers") {
+      const split = riverSplits[p.dissolve]?.(geometry.coordinates);
+      const groups = Object.keys(riverGroups).filter((group) => riverGroups[group].includes(p.dissolve));
+      if (split || groups.length) {
+        const parts = split ?? [[name, geometry.coordinates]];
+        for (const [river, coordinates] of parts) {
+          for (const key of [river, ...groups]) {
+            features.push(feature({ type: "MultiLineString", coordinates }, {
+              naturalKey: `river:${key}`, name: key, scaleRank: p.scalerank,
+            }));
+          }
+        }
+        continue;
+      }
       name = riverNames[p.dissolve] ?? (name === "Rhein" ? "Rhine" : name);
       naturalKey = riverHomonyms.has(name) ? `river:${name}:${p.rivernum}` : `river:${name}`;
       // V viru se črta Mure po sotočju nadaljuje po Dravi vse do Donave.
@@ -174,6 +216,16 @@ for (const [kind, layer, checksum] of neLayers) {
       features.push(feature({ type: "Point", coordinates }, {
         naturalKey: `capital:${name}`, name, adm0name, source: "wikidata", wikidataId,
       }));
+    }
+  }
+  if (kind === "rivers") {
+    const australia = await loadNeLayer("ne_10m_rivers_australia", australianChecksum);
+    for (const { properties: p, geometry } of australia.features) {
+      const name = australianRivers[p.name];
+      if (name) features.push(feature(geometry, { naturalKey: `river:${name}`, name, scaleRank: p.scalerank }));
+    }
+    for (const [name, coordinates] of Object.entries(riverOutlets)) {
+      features.push(feature({ type: "LineString", coordinates }, { naturalKey: `river:${name}`, name, scaleRank: 10 }));
     }
   }
   if (kind === "lakes") {

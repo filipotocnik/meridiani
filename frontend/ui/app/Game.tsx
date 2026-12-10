@@ -84,7 +84,7 @@ const COUNTRY_GUESS_TYPES = [
 
 const REGIONS = Object.keys(gameText.regions) as MapRegion[];
 
-const REGIONAL_MAP_TYPES = [QuestionType.CAPITALS, QuestionType.COUNTRIES, QuestionType.LANDFORMS, QuestionType.LAKES];
+const REGIONAL_MAP_TYPES = [QuestionType.CAPITALS, QuestionType.COUNTRIES, QuestionType.LANDFORMS, QuestionType.LAKES, QuestionType.RIVERS];
 
 function availableModes(region: MapRegion) {
   if (region === 'europe') return GAME_MODES;
