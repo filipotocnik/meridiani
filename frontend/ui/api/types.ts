@@ -31,6 +31,8 @@ export interface LoginData {
 
 export interface RegistrationData extends LoginData {
   username: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 export interface LeaderboardEntry {
@@ -92,6 +94,7 @@ export interface CountryGuessFeedback {
   correctAnswer: string | null;
   finished: boolean;
   pointsEarned: number;
+  elapsedMs?: number;
 }
 
 export interface CountryGuessResult {

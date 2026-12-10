@@ -1,33 +1,25 @@
 import type { ReactNode } from 'react';
+import AnswerOutcome from './AnswerOutcome';
 import GameButton from './GameButton';
 import styles from './ResultSummary.module.css';
 
-export type QuestionResult = {
-  prompt: ReactNode;
-  submittedAnswer: ReactNode;
-  correctAnswer: ReactNode;
-  isCorrect: boolean;
-  pointsEarned?: number;
-  quality: 'good' | 'medium' | 'bad';
-  distanceKm?: number;
-  // Igralec ni odgovoril, kartica je siva namesto rdeče
-  skipped?: boolean;
-};
+import { resultLabelKey, type QuestionResult } from './answerFeedback';
 
 export type ResultSummaryContent = {
   heading: ReactNode;
-  pointsLabel: (maximumPoints: number) => ReactNode;
-  resultMessage: (correctAnswers: number, totalQuestions: number, percentage: number) => ReactNode;
+  playedLabel: (played: number, total: number) => ReactNode;
+  scoreLabel: ReactNode;
+  selectionLabel: ReactNode;
+  distanceLabel: ReactNode;
+  factLabel: ReactNode;
   correctLabel: ReactNode;
   partiallyCorrectLabel: ReactNode;
   incorrectLabel: ReactNode;
   // Potreben samo, ko je kakšno vprašanje preskočeno
   skippedLabel?: ReactNode;
-  reviewLabel: ReactNode;
   answersHeading: ReactNode;
-  questionLabel: (questionNumber: number) => ReactNode;
   correctAnswerLabel: (answer: ReactNode) => ReactNode;
-  pointsUnit: ReactNode;
+  correctCountLabel: ReactNode;
   replayLabel: ReactNode;
 };
 
@@ -55,172 +47,50 @@ const ResultSummary = ({
   stat,
   showPoints = true,
 }: ResultSummaryProps) => {
-  const percentage = totalQuestions === 0 ? 0 : Math.round((correctAnswers / totalQuestions) * 100);
-  const maximumPoints = totalQuestions * maxPointsPerQuestion;
-
+  const played = questionResults.length;
+  const hasSeparateScore = showPoints && maxPointsPerQuestion > 1;
   return (
     <section className={styles.summary}>
-      <header className={styles.header}>
-        <p className={styles.eyebrow}>{content.heading}</p>
-        {showPoints && (
-          <>
-            <h1 className={styles.points}>{points}</h1>
-            <p className={styles.pointsLabel}>{content.pointsLabel(maximumPoints)}</p>
-          </>
-        )}
-
-        {stat && (
-          <p className={styles.stat}>
-            <span>{stat.label}</span>
-            <strong>{stat.value}</strong>
-          </p>
-        )}
-
-        <p className={styles.resultMessage}>
-          {content.resultMessage(correctAnswers, totalQuestions, percentage)}
-        </p>
-      </header>
-
-      <div className={styles.progressSection}>
-        <div className={styles.progress}>
-          {questionResults.map((result, index) => (
-            <span
-              key={index}
-              className={
-                result.skipped
-                  ? styles.skippedSegment
-                  : result.quality === 'good'
-                    ? styles.goodSegment
-                    : result.quality === 'medium'
-                      ? styles.mediumSegment
-                      : styles.badSegment
-              }
-            />
-          ))}
-          {questionResults.length === 0 && <span className={styles.emptySegment} />}
+      <header className={styles.heading}>
+        {totalQuestions > 0 && played === totalQuestions && <svg className={styles.finish} aria-hidden="true" viewBox="0 0 132 36" fill="none">
+          <path d="M5 26c12-12 21 9 34-1s22-9 30-3" stroke="#847bdc" strokeWidth="3" strokeLinecap="round" strokeDasharray="1 6" />
+          <circle cx="5" cy="26" r="3" fill="#ffb57d" />
+          <path d="m75 30 4-25 23 4-9 5 7 7-23-4" fill="var(--lime)" stroke="var(--night)" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+          <path d="m111 8 4-4m-2 12 7-1m-9 9 5 3" stroke="#796dd2" strokeWidth="3" strokeLinecap="round" />
+        </svg>}
+        <h2>{content.heading}</h2>
+        <dl className={styles.tally}>
+          <dt>{hasSeparateScore ? content.scoreLabel : content.correctCountLabel}</dt>
+          <dd>{(hasSeparateScore ? points : correctAnswers).toLocaleString('sl-SI')}</dd>
+        </dl>
+        <div>
+          <p>{content.playedLabel(played, totalQuestions)}</p>
+          {(hasSeparateScore || stat) && <dl className={styles.details}>
+            {hasSeparateScore && <div><dt>{content.correctCountLabel}</dt><dd>{correctAnswers}</dd></div>}
+            {stat && <div><dt>{stat.label}</dt><dd>{stat.value}</dd></div>}
+          </dl>}
         </div>
-
-        <div className={styles.legend}>
-          <span><i className={styles.goodDot} /> {content.correctLabel}</span>
-          {questionResults.some((result) => result.quality === 'medium') && (
-            <span><i className={styles.mediumDot} /> {content.partiallyCorrectLabel}</span>
-          )}
-          <span><i className={styles.badDot} /> {content.incorrectLabel}</span>
-          {questionResults.some((result) => result.skipped) && (
-            <span><i className={styles.skippedDot} /> {content.skippedLabel}</span>
-          )}
-        </div>
-      </div>
-
-      <div className={styles.review}>
-        <h2 className={styles.reviewTitle}>{content.answersHeading}</h2>
-
-        <div className={styles.answers}>
-          {questionResults.map((result, index) => {
-            const qualityClass = result.skipped
-              ? styles.questionSkipped
-              : result.quality === 'good'
-                ? styles.questionGood
-                : result.quality === 'medium'
-                  ? styles.questionMedium
-                  : styles.questionBad;
-
-            const statusClass = result.skipped
-              ? styles.skippedLabel
-              : result.quality === 'good'
-                ? styles.goodLabel
-                : result.quality === 'medium'
-                  ? styles.mediumLabel
-                  : styles.badLabel;
-
-            const statusLabel = result.skipped
-              ? content.skippedLabel
-              : result.quality === 'good'
-                ? content.correctLabel
-                : result.quality === 'medium'
-                  ? content.partiallyCorrectLabel
-                  : content.incorrectLabel;
-
-            const earnedPoints =
-              result.pointsEarned ?? (result.isCorrect ? maxPointsPerQuestion : 0);
-
-            const progressPercentage =
-              maxPointsPerQuestion > 0
-                ? Math.min(100, Math.max(0, (earnedPoints / maxPointsPerQuestion) * 100))
-                : 0;
-
-            const distanceClass =
-              result.quality === 'good'
-                ? styles.distanceGood
-                : result.quality === 'medium'
-                  ? styles.distanceMedium
-                  : styles.distanceBad;
-
-            const progressClass =
-              result.quality === 'good'
-                ? styles.cardProgressGood
-                : result.quality === 'medium'
-                  ? styles.cardProgressMedium
-                  : styles.cardProgressBad;
-
-            return (
-              <article className={`${styles.questionResult} ${qualityClass}`} key={index}>
-                <div className={styles.cardHeader}>
-                  <span className={styles.questionNumber}>
-                    {content.questionLabel(index + 1)}
-                  </span>
-                  <span className={statusClass}>{statusLabel}</span>
-                </div>
-
-                <p className={styles.prompt}>{result.prompt}</p>
-
-                {typeof result.distanceKm === 'number' ? (
-                  <p className={`${styles.distance} ${distanceClass}`}>
-                    {result.quality === 'good' ? 'Razdalja:' : 'Zgrešil si za:'}{' '}
-                    <strong>
-                      {result.distanceKm.toLocaleString('sl-SI', {
-                        maximumFractionDigits: 1,
-                      })}{' '}
-                      km
-                    </strong>
-                  </p>
-                ) : (
-                  <>
-                    <p className={styles.submittedAnswer}>{result.submittedAnswer}</p>
-                    {!result.isCorrect && result.correctAnswer !== '' && (
-                      <p className={styles.correctAnswer}>
-                        {content.correctAnswerLabel(result.correctAnswer)}
-                      </p>
-                    )}
-                  </>
-                )}
-
-                {showPoints && (
-                  <>
-                    <div className={styles.cardScore}>
-                      <strong>{earnedPoints}</strong>
-                      <span>{content.pointsUnit}</span>
-                    </div>
-
-                    <div className={styles.cardProgress}>
-                      <span
-                        className={progressClass}
-                        style={{ width: `${progressPercentage}%` }}
-                      />
-                    </div>
-                  </>
-                )}
-              </article>
-            );
-          })}
-        </div>
-      </div>
-
-      <div className={styles.actions}>
         <GameButton type="new-game" label={content.replayLabel} onClick={onReplay} />
-      </div>
+      </header>
+      {played > 0 && <section className={styles.review}>
+        <h3>{content.answersHeading}</h3>
+        <ol>{questionResults.map((result, index) => {
+          const label = content[resultLabelKey(result)];
+          return <li key={index} data-outcome={result.skipped ? 'skipped' : result.quality}>
+            <details><summary>
+              <span>{index + 1}. {result.prompt}</span>
+              <AnswerOutcome result={result}>{label}</AnswerOutcome>
+            </summary>
+            {hasSeparateScore && <p>{content.scoreLabel}: {result.pointsEarned ?? (result.isCorrect ? maxPointsPerQuestion : 0)}</p>}
+            {result.distanceLabel && <p>{content.distanceLabel}: {result.distanceLabel}</p>}
+            {result.submittedAnswer && !result.skipped && <p>{content.selectionLabel}: {result.submittedAnswer}</p>}
+            {result.correctAnswer && <p>{content.correctAnswerLabel(result.correctAnswer)}</p>}
+            {result.fact && <p><b>{content.factLabel}</b> {result.fact}</p>}
+            </details>
+          </li>;
+        })}</ol>
+      </section>}
     </section>
   );
 };
-
 export default ResultSummary;

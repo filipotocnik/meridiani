@@ -40,10 +40,15 @@ const registrationError = (email: unknown, username: unknown, password: unknown)
 export const authRouter = Router();
 
 authRouter.post("/register", async (req, res) => {
-  const { email, username, password } = (req.body ?? {}) as Record<string, string>;
+  const { email, username, password, firstName, lastName } = (req.body ?? {}) as Record<string, string>;
   const error = registrationError(email, username, password);
   if (error) {
     res.status(400).json({ error });
+    return;
+  }
+
+  if ([firstName, lastName].some(name => name !== undefined && (typeof name !== "string" || name.trim().length > 80))) {
+    res.status(400).json({ error: "Ime in priimek imata lahko največ 80 znakov." });
     return;
   }
 
@@ -53,6 +58,8 @@ authRouter.post("/register", async (req, res) => {
       .values({
         email: normalizeEmail(email),
         username: username.trim(),
+        firstName: firstName?.trim() || null,
+        lastName: lastName?.trim() || null,
         passwordHash: await hashPassword(password),
       })
       .returning();

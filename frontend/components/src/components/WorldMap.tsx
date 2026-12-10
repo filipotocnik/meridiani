@@ -20,7 +20,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
 
 const REGION_BOUNDS = {
-  europe: [[-25, 34], [44, 71]],
+  europe: [[-14, 35], [39, 64]],
   africa: [[-26, -36], [58, 38]],
   asia: [[27, -11], [179, 76]],
   north_america: [[-168, 7], [-12, 80]],
@@ -42,18 +42,18 @@ const regionFilter = (region: MapRegion): FilterSpecification =>
 
 const COUNTRY_FILL_COLOR: ExpressionSpecification = [
   'match', ['get', 'colorIndex'],
-  1, '#4bd472',
-  2, '#da0468',
-  3, '#d22a04',
-  4, '#3807dc',
-  5, '#d89206',
-  6, '#009eaa',
-  7, '#9062bd',
+  1, '#87c969',
+  2, '#fa9586',
+  3, '#f4b65d',
+  4, '#a299e2',
+  5, '#d7cf64',
+  6, '#52bba9',
+  7, '#c88dc1',
   'transparent',
 ];
-const COUNTRY_OUTLINE_COLOR = '#f5f5f5';
+const COUNTRY_OUTLINE_COLOR = '#fff9ef';
 
-const ANSWER_COLOR = '#901457';
+const ANSWER_COLOR = '#5a278e';
 
 // Vatikan je tudi pri največji povečavi manjši od piksla, zato ga za prikaz zamenja krog
 const VATICAN_CENTER: Position = [12.4534, 41.9033];
@@ -117,13 +117,7 @@ export interface WorldMapRefHandle {
   setAnswerCountries: (countries: readonly string[] | null, miss?: { guess: LngLatLike; target: LngLatLike }) => void;
   highlightCountry: (country: string | null) => void;
   showAnswerGeometry: (geometry: Geometry, guess: Pick<LngLat, 'lng' | 'lat'>, labelPoint: LngLat) => void;
-  addAnswerPopup: (
-    lngLat: LngLat,
-    locationName: string,
-    fact: string,
-    distance: string,
-    distanceTier: 'good' | 'medium' | 'far',
-  ) => Popup | null;
+  addAnswerPopup: (lngLat: LngLat, label: string) => Popup | null;
 }
 
 export type WorldMapClickEvent = {
@@ -146,6 +140,7 @@ type MapProps = {
   region?: MapRegion;
 
   onLoaded?: () => void;
+  onLoadError?: () => void;
   onClick?: (data: WorldMapClickEvent) => void;
 };
 
@@ -235,17 +230,20 @@ const createMap = (
     scrollZoom: true,
     boxZoom: false,
     doubleClickZoom: false,
-    keyboard: false,
-    touchZoomRotate: false,
+    keyboard: true,
+    locale: { 'Map.Title': 'Zemljevid', 'NavigationControl.ZoomIn': 'Približaj', 'NavigationControl.ZoomOut': 'Oddalji', 'AttributionControl.ToggleAttribution': 'Viri zemljevida' },
+    touchZoomRotate: true,
     dragRotate: false,
   });
 
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
   map.once('style.load', () => {
     map.setProjection({ type: 'globe' });
   });
 
   if (display?.navigation) {
-    map.addControl(new NavigationControl(), 'top-right');
+    map.addControl(new NavigationControl({ showCompass: false }), 'top-right');
   }
 
   map.once('load', () => {
@@ -263,7 +261,7 @@ const createMap = (
     });
 
     if (map.getLayer('water')) {
-      map.setPaintProperty('water', 'fill-color', '#b9ddf0bf');
+      map.setPaintProperty('water', 'fill-color', '#a8dcec');
     }
 
     map.addSource('data', {
@@ -279,7 +277,7 @@ const createMap = (
       filter: regionFilter(region),
       paint: {
         'fill-color': COUNTRY_FILL_COLOR,
-        'fill-opacity': 0.38,
+        'fill-opacity': 0.7,
       },
     }, 'water');
 
@@ -300,8 +298,8 @@ const createMap = (
       source: 'data',
       filter: NOTHING_FILTER,
       paint: {
-        'fill-color': COUNTRY_FILL_COLOR,
-        'fill-opacity': 0.73,
+        'fill-color': '#453dba',
+        'fill-opacity': 0.89,
       },
     });
 
@@ -386,28 +384,56 @@ const createMap = (
 };
 
 const WorldMap = ({ ref, ...props }: WorldMapProps) => {
-  const { display, geojson, region = DEFAULT_REGION, onClick, onLoaded, ...rest } = props;
+  const { display, geojson, region = DEFAULT_REGION, onClick, onLoaded, onLoadError, ...rest } = props;
   const displayGeojson = useMemo(() => withVisibleVatican(geojson), [geojson]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<MapGL>(null);
   const markers = useRef<Marker[]>([]);
   const popups = useRef<Popup[]>([]);
-  const handlersRef = useRef({ onClick, onLoaded });
+  const handlersRef = useRef({ onClick, onLoaded, onLoadError });
+  const initialMap = useRef({ display, geojson: displayGeojson, region });
   const geojsonRef = useRef(displayGeojson);
 
   useEffect(() => {
     handlersRef.current.onClick = onClick;
     handlersRef.current.onLoaded = onLoaded;
+    handlersRef.current.onLoadError = onLoadError;
     geojsonRef.current = displayGeojson;
-  }, [onClick, onLoaded, displayGeojson]);
+  }, [onClick, onLoaded, onLoadError, displayGeojson]);
 
   useEffect(() => {
+    let observer: ResizeObserver | undefined;
     if (mapContainer.current && !mapInstance.current) {
-      const instance = createMap(mapContainer.current, { display, geojson: displayGeojson, region });
+      let instance: MapGL;
+      try {
+        instance = createMap(mapContainer.current, initialMap.current);
+      } catch {
+        handlersRef.current.onLoadError?.();
+        return;
+      }
+      let loaded = false;
+      instance.on('error', () => { if (!loaded) handlersRef.current.onLoadError?.(); });
 
-      instance.on('idle', () => handlersRef.current.onLoaded?.());
-      instance.on('click', (event) => {
+      let wasNarrow = false;
+      const resize = () => {
+        instance.resize();
+        const canvas = instance.getContainer();
+        const narrow = canvas.clientWidth <= 640;
+        if (loaded && narrow && !wasNarrow) {
+          canvas.querySelector<HTMLElement>('.maplibregl-compact-show summary')?.click();
+        }
+        wasNarrow = loaded && narrow;
+      };
+      observer = new ResizeObserver(resize);
+      observer.observe(mapContainer.current);
+      instance.once('load', () => {
+        loaded = true;
+        resize();
+        handlersRef.current.onLoaded?.();
+      });
+      const choosePoint = (event: { point: Point; lngLat: LngLat }) => {
+        if (!loaded) return;
         const relevantFeatures = instance.queryRenderedFeatures(event.point, { layers: ['data-layer'] });
         const clickedFeature =
           relevantFeatures.find((feature) => 'city' in feature.properties && 'country' in feature.properties) ??
@@ -419,12 +445,20 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
           city: clickedFeature?.properties.city,
           country: clickedFeature?.properties.country,
         });
+      };
+      instance.on('click', choosePoint);
+      instance.getCanvas().addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.repeat) return;
+        event.preventDefault();
+        const lngLat = instance.getCenter();
+        choosePoint({ point: instance.project(lngLat), lngLat });
       });
 
       mapInstance.current = instance;
     }
 
     return () => {
+      observer?.disconnect();
       if (mapInstance.current) {
         mapInstance.current.remove();
         mapInstance.current = null;
@@ -509,58 +543,10 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         const maxZoom = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon' ? 15 : 8;
         map.fitBounds(crossesDateline ? pacificBounds : bounds, { padding: 48, maxZoom, duration: 650 });
       },
-      addAnswerPopup: (lngLat, locationName, fact, distance, distanceTier) => {
-        const map = mapInstance.current;
-        if (!map) return null;
-
-        const card = document.createElement('div');
-        card.className = styles.answerPopup;
-
-        const header = document.createElement('div');
-        header.className = styles.answerPopupHeader;
-
-        const titleGroup = document.createElement('div');
-        titleGroup.className = styles.answerPopupTitleGroup;
-
-        const dot = document.createElement('span');
-        dot.className = styles.answerPopupDot;
-        dot.style.backgroundColor = ANSWER_COLOR;
-
-        const title = document.createElement('strong');
-        title.className = styles.answerPopupTitle;
-        title.textContent = locationName;
-
-        titleGroup.append(dot, title);
-
-        const distanceLabel = document.createElement('span');
-        distanceLabel.className = `${styles.answerPopupDistance} ${styles[`answerPopupDistance_${distanceTier}`]}`;
-        distanceLabel.textContent = distance;
-
-        header.append(titleGroup, distanceLabel);
-
-        const eyebrow = document.createElement('div');
-        eyebrow.className = styles.answerPopupEyebrow;
-        eyebrow.style.color = ANSWER_COLOR;
-        eyebrow.textContent = 'ALI VEŠ?';
-
-        const factText = document.createElement('p');
-        factText.className = styles.answerPopupFact;
-        factText.textContent = fact;
-
-        card.append(header, eyebrow, factText);
-
-        const popup = new Popup({
-          closeButton: false,
-          closeOnClick: false,
-          closeOnMove: false,
-          offset: 14,
-          maxWidth: '340px',
-          className: styles.answerPopupRoot,
-        })
-          .setLngLat(lngLat)
-          .setDOMContent(card)
-          .addTo(map);
-
+      addAnswerPopup: (lngLat, label) => {
+        if (!mapInstance.current) return null;
+        const popup = new Popup({ closeButton: false, closeOnClick: false, focusAfterOpen: false, offset: 10, maxWidth: '180px', className: styles.answerPopup })
+          .setLngLat(lngLat).setText(label).addTo(mapInstance.current);
         popups.current.push(popup);
         return popup;
       },

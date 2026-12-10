@@ -1,7 +1,6 @@
-import { useRef, useState, type ReactNode } from 'react';
-import GameButton from './GameButton';
-import questionStyles from './QuestionPanel.module.css';
+import { useState, type ReactNode } from 'react';
 import styles from './CountryGuessPanel.module.css';
+import questionStyles from './QuestionPanel.module.css';
 
 export type CountryGuessPanelProps = {
   prompt: ReactNode;
@@ -10,88 +9,34 @@ export type CountryGuessPanelProps = {
   placeholder?: string;
   submitLabel?: ReactNode;
   skipLabel?: ReactNode;
-  // Zadnji napačen odgovor; panel je rdeč, dokler je ta odgovor še vpisan
-  wrongAnswer?: string | null;
   wrongAnswerMessage?: ReactNode;
-  previousResult?: { message: ReactNode; isCorrect: boolean } | null;
-  onSubmit: (answer: string) => void;
+  onSubmit: (answer: string) => Promise<boolean | undefined>;
   onSkip: () => void;
+  busy?: boolean;
 };
 
-const CountryGuessPanel = ({
-  prompt,
-  questionLabel,
-  inputLabel,
-  placeholder,
-  submitLabel,
-  skipLabel,
-  wrongAnswer,
-  wrongAnswerMessage,
-  previousResult,
-  onSubmit,
-  onSkip,
-}: CountryGuessPanelProps) => {
+const CountryGuessPanel = ({ prompt, questionLabel, inputLabel, placeholder, submitLabel, skipLabel, wrongAnswerMessage, onSubmit, onSkip, busy }: CountryGuessPanelProps) => {
   const [answer, setAnswer] = useState('');
-  const inputRef = useRef<HTMLInputElement>(null);
-  const trimmedAnswer = answer.trim();
-  const isWrong = Boolean(wrongAnswer) && wrongAnswer === trimmedAnswer;
-
-  const submit = () => {
-    if (!trimmedAnswer) return;
-    onSubmit(trimmedAnswer);
-    // Po napačnem odgovoru lahko igralec takoj tipka naprej čez staro besedilo
-    inputRef.current?.focus();
-    inputRef.current?.select();
-  };
-
+  const [wrong, setWrong] = useState(false);
   return (
-    <section className={`${questionStyles.panel} ${styles.panel} ${isWrong ? questionStyles.incorrect : ''}`}>
-      <div className={questionStyles.content}>
-        {questionLabel && <span className={questionStyles.eyebrow}>{questionLabel}</span>}
+    <section className={questionStyles.panel + ' ' + styles.panel}>
+      <div className={questionStyles.prompt}>
+        <span className={questionStyles.eyebrow}>{questionLabel}</span>
         <h2 className={questionStyles.question}>{prompt}</h2>
-        {isWrong ? (
-          <p className={`${styles.message} ${styles.wrong}`} role="status">{wrongAnswerMessage}</p>
-        ) : (
-          previousResult && (
-            <p className={`${styles.message} ${previousResult.isCorrect ? styles.right : styles.wrong}`} role="status">
-              {previousResult.message}
-            </p>
-          )
-        )}
       </div>
-      <form
-        className={styles.form}
-        onSubmit={(event) => {
-          event.preventDefault();
-          submit();
-        }}
-      >
-        <input
-          ref={inputRef}
-          className={styles.input}
-          type="text"
-          value={answer}
-          onChange={(event) => setAnswer(event.target.value)}
-          aria-label={inputLabel}
-          placeholder={placeholder}
-          autoComplete="off"
-          autoCorrect="off"
-          spellCheck={false}
-          autoFocus
-          onKeyDown={(event) => {
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              submit();
-            }
-          }}
-        />
-        <GameButton type="submit" disabled={!trimmedAnswer} onClick={submit} label={submitLabel} />
-        <button className={questionStyles.skipButton} type="button" onClick={onSkip}>
-          {skipLabel}
-        </button>
+      <form className={styles.form} onSubmit={async event => {
+        event.preventDefault();
+        if (answer.trim() && !busy) setWrong(await onSubmit(answer.trim()) === false);
+      }}>
+        <label htmlFor="guess-country">{inputLabel}</label>
+        <input id="guess-country" placeholder={placeholder} value={answer} autoComplete="off" maxLength={100}
+          spellCheck={false} readOnly={busy} aria-invalid={wrong} aria-describedby={wrong ? 'guess-error' : undefined}
+          onChange={event => { setAnswer(event.target.value); setWrong(false); }} />
+        {wrong && <p id="guess-error" role="status">{wrongAnswerMessage}</p>}
+        <div><button className={styles.submit} disabled={busy || !answer.trim()}>{submitLabel}</button>
+          <button type="button" className={questionStyles.skipButton} disabled={busy} onClick={onSkip}>{skipLabel}</button></div>
       </form>
     </section>
   );
 };
-
 export default CountryGuessPanel;

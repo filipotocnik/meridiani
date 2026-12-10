@@ -53,8 +53,7 @@ Positions are `top-left`, `top-right`, `bottom-center`, and `bottom-right`. Use
 `mobilePosition` to change position on small screens and `size="wide"` for wider
 content.
 
-`PlayerScore` and `Leaderboards` position themselves and should not be wrapped in an
-additional `FloatingPanel`.
+`PlayerScore` positions itself. `Leaderboards` renders in normal document flow; its parent controls placement.
 
 Text displayed by `GameplayInstructions`, `QuestionPanel`, and `ResultSummary` is
 provided by the consuming application. Supply `GameplayInstructions` with its heading,

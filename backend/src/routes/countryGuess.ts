@@ -67,6 +67,7 @@ const endRound = async (
   game: Game,
   pending: PendingRound[],
   status: "correct" | "skipped",
+  pauseForReview: boolean,
   lastAnswer?: string,
 ) => {
   const [round, ...remaining] = pending;
@@ -104,7 +105,10 @@ const endRound = async (
       });
     }
   }
-  return { isCorrect: status === "correct", correctAnswer: round.name, finished, pointsEarned: points };
+  if (!finished && !game.isPractice && pauseForReview) {
+    await tx.update(countryGuessGames).set({ pausedAt: now }).where(eq(countryGuessGames.id, game.id));
+  }
+  return { isCorrect: status === "correct", correctAnswer: round.name, finished, pointsEarned: points, elapsedMs };
 };
 
 export const countryGuessRouter = Router();
@@ -171,7 +175,7 @@ countryGuessRouter.post("/games/:gameId/guess", async (req, res) => {
     const round = requireCurrentRound(pending, questionId);
 
     if (isAcceptedCountryName(answer, [round.name, ...round.aliases])) {
-      return endRound(tx, game, pending, "correct", answer);
+      return endRound(tx, game, pending, "correct", req.body.pauseForReview === true, answer);
     }
 
     await tx
@@ -197,7 +201,7 @@ countryGuessRouter.post("/games/:gameId/skip", async (req, res) => {
     const game = await lockRunningGame(tx, gameId);
     const pending = await pendingRounds(tx, gameId);
     requireCurrentRound(pending, questionId);
-    return endRound(tx, game, pending, "skipped");
+    return endRound(tx, game, pending, "skipped", req.body.pauseForReview === true);
   });
 
   res.json(result);

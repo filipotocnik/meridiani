@@ -14,6 +14,7 @@ export type LeaderboardContent = {
   periodLabel: ReactNode;
   scoreNote: ReactNode;
   youLabel: ReactNode;
+  playerLabel: ReactNode;
   pointsLabel: ReactNode;
   emptyState: ReactNode;
   currentPlayerSummary: (rank: number) => ReactNode;
@@ -30,6 +31,7 @@ type LeaderboardsBaseProps = {
   currentPlayerName: string;
   content: LeaderboardContent;
   isLoading?: boolean;
+  error?: string | null;
   loadingLabel?: ReactNode;
 };
 

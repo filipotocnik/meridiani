@@ -55,6 +55,8 @@ API je na voljo na `http://localhost:8080/api`.
 | `POST /api/country-guess/games/:id/finish` | Konča igro, tudi predčasno, in vrne zadetke, čas in odigrane države |
 | `GET /api/geojson` | Vrne poenostavljene obrise vseh držav za prikaz na zemljevidu (GeoJSON, stisnjen z gzip, v predpomnilniku brskalnika en dan) |
 
+V tekmovalni igri lahko pri `/guess` ali `/skip` pošlješ `pauseForReview: true`. Če po pravilnem odgovoru ali preskoku ostanejo vprašanja, se čas ustavi. Pred naslednjim vprašanjem pokliči `/resume`. Napačen odgovor časa ne ustavi.
+
 Primeri zahtev so v `frontend/ui/api-examples.http`. Frontend lahko API kliče z naslova v `CORS_ORIGIN`, privzeto `http://localhost:3000`.
 
 ## Geografski podatki
@@ -87,7 +89,7 @@ FROM features WHERE natural_key IN ('country:Cyprus', 'river:Danube', 'capital:L
 
 ## Prijava in registracija
 
-Registracija sprejme e-pošto, uporabniško ime in geslo:
+Registracija sprejme e-pošto, uporabniško ime in geslo. Pri registraciji lahko pošlješ tudi `firstName` in `lastName` (vsako polje največ 80 znakov).
 
 ```http
 POST /api/auth/register

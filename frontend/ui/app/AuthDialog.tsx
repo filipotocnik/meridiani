@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Modal } from '@meridiani/components';
 import { ApiError } from '@/api/api';
 import type { LoginData, RegistrationData } from '@/api/types';
@@ -16,7 +16,7 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 type Mode = 'login' | 'register';
-type Field = 'email' | 'username' | 'password';
+type Field = 'email' | 'username' | 'password' | 'confirmation';
 type FieldErrors = Partial<Record<Field, string>>;
 
 const validate = (mode: Mode, email: string, username: string, password: string) => {
@@ -48,6 +48,9 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
   const [email, setEmail] = useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [confirmation, setConfirmation] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -64,6 +67,9 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
   const switchMode = () => {
     setMode(mode === 'login' ? 'register' : 'login');
     setFieldErrors({});
+    setConfirmation('');
+    setPassword('');
+    setIsPasswordVisible(false);
     setFormError(null);
   };
 
@@ -72,26 +78,27 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
     if (isSubmitting) return;
 
     const errors = validate(mode, email, username, password);
+    if (mode === 'register' && password !== confirmation) errors.confirmation = 'Gesli se ne ujemata.';
     setFieldErrors(errors);
     setFormError(null);
-    if (Object.keys(errors).length > 0) return;
+    const firstError = Object.keys(errors)[0];
+    if (firstError) {
+      document.getElementById(`${id}-${firstError}`)?.focus();
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       if (mode === 'login') {
         await onLogin({ email, password });
       } else {
-        await onRegister({ email, username, password });
+        await onRegister({ email, username, password, firstName, lastName });
       }
       onClose();
     } catch (error) {
       setFormError(error instanceof ApiError ? error.message : text.errors.unavailable);
       setIsSubmitting(false);
     }
-  };
-
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') onClose();
   };
 
   const fieldProps = (field: Field) => ({
@@ -109,15 +116,14 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
     );
 
   return (
-    <Modal isOpen className={styles.dialog}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={closeOnEscape}>
+    <Modal isOpen className={styles.dialog} labelledBy={titleId} onCancel={onClose}>
+      <div>
         <button type="button" className={styles.close} aria-label={text.closeLabel} onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
 
-        <p className={styles.eyebrow}>{text.eyebrow}</p>
         <h1 id={titleId} className={styles.title}>
           {content.title}
         </h1>
@@ -179,6 +185,22 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
               (mode === 'register' && <p className={styles.hint}>{text.passwordHint}</p>)}
           </div>
 
+          {mode === 'register' && <>
+            <div className={styles.field}>
+              <label htmlFor={`${id}-confirmation`}>Ponovi geslo</label>
+              <input {...fieldProps('confirmation')} type={isPasswordVisible ? 'text' : 'password'} autoComplete="new-password"
+                value={confirmation} onChange={event => setConfirmation(event.target.value)} />
+              {fieldError('confirmation')}
+            </div>
+            <div className={styles.names}>
+              <label className={styles.field}>Ime (neobvezno)
+                <input className={styles.input} autoComplete="given-name" maxLength={80} value={firstName} onChange={event => setFirstName(event.target.value)} />
+              </label>
+              <label className={styles.field}>Priimek (neobvezno)
+                <input className={styles.input} autoComplete="family-name" maxLength={80} value={lastName} onChange={event => setLastName(event.target.value)} />
+              </label>
+            </div>
+          </>}
           {formError && (
             <p className={styles.formError} role="alert">
               {formError}
@@ -193,7 +215,7 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
 
         <p className={styles.switch}>
           {content.switchQuestion}{' '}
-          <button type="button" onClick={switchMode}>
+          <button type="button" disabled={isSubmitting} onClick={switchMode}>
             {content.switchAction}
           </button>
         </p>
