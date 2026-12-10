@@ -133,6 +133,8 @@ export type WorldMapClickEvent = {
   lngLat: LngLat;
 };
 
+export type MapTheme = 'light' | 'dark';
+
 export type WorldMapDisplay = {
   country?: boolean;
   city?: boolean;
@@ -144,6 +146,8 @@ type MapProps = {
   geojson: FeatureCollection<Geometry, GeoJsonProperties>;
   // Obarvane so samo države te regije (properties.regions), ostale imajo le obris. Privzeto europe.
   region?: MapRegion;
+  // Barve podlage zemljevida, privzeto light
+  theme?: MapTheme;
 
   onLoaded?: () => void;
   onClick?: (data: WorldMapClickEvent) => void;
@@ -176,6 +180,50 @@ const updateSymbolVisibility = (map: MapGL, layer: LayerSpecification) => {
 
   if (shouldHide) {
     map.setLayoutProperty(id, 'visibility', 'none');
+  }
+};
+
+type PaintProperty = Parameters<MapGL['setPaintProperty']>[1];
+type PaintValue = Parameters<MapGL['setPaintProperty']>[2];
+
+const DARK_BASE_COLORS: Record<string, [PaintProperty, string]> = {
+  background: ['background-color', '#1b2335'],
+  water: ['fill-color', '#0f2a44'],
+};
+const LIGHT_WATER_COLOR = '#b9ddf0bf';
+const DARK_LAND_OPACITY = 0.12;
+
+// Prvotne vrednosti stila, da jih ob vrnitvi v svetli način obnovimo
+const originalPaint = new WeakMap<MapGL, Map<string, PaintValue>>();
+
+const setThemedPaint = (
+  map: MapGL,
+  layerId: string,
+  property: PaintProperty,
+  darkValue: PaintValue,
+  theme: MapTheme,
+) => {
+  const originals = originalPaint.get(map) ?? new Map<string, PaintValue>();
+  originalPaint.set(map, originals);
+  const key = `${layerId}|${property}`;
+  if (!originals.has(key)) originals.set(key, map.getPaintProperty(layerId, property));
+  map.setPaintProperty(layerId, property, theme === 'dark' ? darkValue : originals.get(key));
+};
+
+const applyMapTheme = (map: MapGL, theme: MapTheme) => {
+  map.getStyle().layers.forEach((layer) => {
+    const darkColor = DARK_BASE_COLORS[layer.id];
+    if (darkColor) {
+      setThemedPaint(map, layer.id, darkColor[0], darkColor[1], theme);
+    } else if (layer.type === 'fill' && /^(landcover|landuse)/.test(layer.id)) {
+      setThemedPaint(map, layer.id, 'fill-opacity', DARK_LAND_OPACITY, theme);
+    } else if (layer.type === 'line' && layer.id.startsWith('waterway')) {
+      setThemedPaint(map, layer.id, 'line-color', DARK_BASE_COLORS.water[1], theme);
+    }
+  });
+
+  if (map.getLayer('water') && theme === 'light') {
+    map.setPaintProperty('water', 'fill-color', LIGHT_WATER_COLOR);
   }
 };
 
@@ -268,10 +316,6 @@ const createMap = (
 
       updateSymbolVisibility(map, layer);
     });
-
-    if (map.getLayer('water')) {
-      map.setPaintProperty('water', 'fill-color', '#b9ddf0bf');
-    }
 
     map.addSource('data', {
       type: 'geojson',
@@ -393,7 +437,7 @@ const createMap = (
 };
 
 const WorldMap = ({ ref, ...props }: WorldMapProps) => {
-  const { display, geojson, region = DEFAULT_REGION, onClick, onLoaded, ...rest } = props;
+  const { display, geojson, region = DEFAULT_REGION, theme = 'light', onClick, onLoaded, ...rest } = props;
   const displayGeojson = useMemo(() => withVisibleVatican(geojson), [geojson]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -450,6 +494,17 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
     else map.once('load', applyRegion);
     return () => { map.off('load', applyRegion); };
   }, [region]);
+
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map) return;
+    const applyTheme = () => applyMapTheme(map, theme);
+    if (map.getLayer('data-layer')) applyTheme();
+    else map.once('load', applyTheme);
+    return () => {
+      map.off('load', applyTheme);
+    };
+  }, [theme]);
 
   useImperativeHandle(
     ref,
@@ -540,7 +595,6 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
 
         const eyebrow = document.createElement('div');
         eyebrow.className = styles.answerPopupEyebrow;
-        eyebrow.style.color = ANSWER_COLOR;
         eyebrow.textContent = 'ALI VEŠ?';
 
         const factText = document.createElement('p');

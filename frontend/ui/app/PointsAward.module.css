@@ -3,7 +3,7 @@
   color: var(--color-success, #16803c);
   font-size: 1rem;
   font-weight: 850;
-  text-shadow: 0 1px 3px rgb(255 255 255 / 75%);
+  text-shadow: 0 1px 3px var(--color-text-glow);
   animation: points-float 1.2s ease-out forwards;
 }
 

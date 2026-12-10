@@ -43,6 +43,7 @@ import { checkQuestionAnswer, getLeaderboard, getQuestionsForType, saveGameResul
 import { formatPlaceName, formatTime, gameText } from './gameText';
 import { GAME_MODES, type GameMode, type GamePhase, type QuestionResult, useGame } from './useGame';
 import { useAuth } from './useAuth';
+import { useTheme } from './useTheme';
 import { areaName } from './areaSelection';
 import AccountControls from './AccountControls';
 import AppLoadingSpinner from './AppLoadingSpinner';
@@ -104,6 +105,7 @@ function Game() {
   const [game, dispatch] = useGame();
   const [region, setRegion] = useState<MapRegion>('europe');
   const auth = useAuth();
+  const { theme, toggleTheme } = useTheme();
   const currentPlayer = auth.user?.username ?? gameText.playerName;
   const mapRef = useRef<WorldMapRefHandle>(null);
   const selectedMarker = useRef<Marker | null>(null);
@@ -587,6 +589,7 @@ function Game() {
             ref={mapRef}
             geojson={geojson}
             region={region}
+            theme={theme}
             display={display}
             style={{ width: '100vw', height: '100vh' }}
             onClick={selectMapLocation}
@@ -659,6 +662,12 @@ function Game() {
             label={gameText.instructions.eyebrow}
             hover
             onClick={() => setIsHelpOpen(true)}
+          />
+          <GameButton
+            type={theme === 'dark' ? 'light' : 'dark'}
+            label={theme === 'dark' ? gameText.controls.lightTheme : gameText.controls.darkTheme}
+            hover
+            onClick={toggleTheme}
           />
           <AccountControls
             user={auth.user}

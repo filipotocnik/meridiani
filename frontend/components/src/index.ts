@@ -12,6 +12,7 @@ export type {
   WorldMapDisplay,
   WorldMapProps,
   MapRegion,
+  MapTheme,
   WorldMapRefHandle,
 } from './components/WorldMap';
 export { default as FloatingPanel } from './components/FloatingPanel';

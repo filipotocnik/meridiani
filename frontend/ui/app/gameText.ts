@@ -187,6 +187,8 @@ export const gameText = {
     noModes: 'Za to regijo še ni načinov igre.',
     resume: 'Nadaljuj igro',
     newGame: 'Začni novo igro',
+    darkTheme: 'Temni način',
+    lightTheme: 'Svetli način',
   },
   auth: {
     eyebrow: 'MERIDIANI',
