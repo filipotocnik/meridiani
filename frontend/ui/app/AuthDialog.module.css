@@ -107,8 +107,13 @@
 }
 
 select.input {
+  background: var(--dropdown-fill);
+  color: var(--dropdown-text);
+  border-color: var(--dropdown-border);
   cursor: pointer;
 }
+
+select.input:hover { background: var(--dropdown-hover); }
 
 .input::placeholder {
   color: var(--color-muted);
@@ -280,6 +285,6 @@ select.input {
   }
 
   .spinner {
-    animation-duration: 2s;
+    animation: none;
   }
 }

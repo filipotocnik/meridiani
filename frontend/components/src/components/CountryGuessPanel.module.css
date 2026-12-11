@@ -6,6 +6,11 @@
 .form p { grid-column: 1 / -1; grid-row: 3; color: #89203c; background: #ffe4e9; padding: .4rem .8rem; border-radius: .6rem; font-weight: 700; }
 .submit { padding: .65rem 1rem; min-height: 44px; background: var(--color-primary); color: var(--color-on-primary); font: inherit; font-weight: 700; border: 0; border-radius: .9rem; }
 .submit:disabled { color: var(--color-muted); background: var(--color-card); }
+@media (min-width: 641px) {
+  .panel .form { grid-template-columns: subgrid; column-gap: inherit; }
+  .form label, .form input, .form p { grid-column: 1; }
+  .form > div { grid-area: 1 / 2 / span 3; align-self: center; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+}
 @media(max-width: 640px) {
   .panel .form { grid-column: 1; grid-template-columns: 1fr; }
   .form p { grid-row: auto; }

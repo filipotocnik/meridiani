@@ -19,7 +19,7 @@ const UserIcon = () => (
 function AccountControls({ user, onLogin, onLogout, onProfile }: AccountControlsProps) {
   if (!user) {
     return (
-      <button type="button" className={styles.account} onClick={onLogin}>
+      <button type="button" className={styles.navButton} onClick={onLogin}>
         <UserIcon />
         {gameText.auth.openLabel}
       </button>
@@ -27,15 +27,15 @@ function AccountControls({ user, onLogin, onLogout, onProfile }: AccountControls
   }
 
   return (
-    <div className={styles.account}>
-      <button type="button" className={styles.profile} aria-label={gameText.profile.openLabel} onClick={onProfile}>
+    <>
+      <button type="button" className={styles.navButton} aria-label={gameText.profile.openLabel} onClick={onProfile}>
         <UserIcon />
         <span className={styles.accountName}>{user.username}</span>
       </button>
-      <button type="button" className={styles.logout} onClick={onLogout}>
+      <button type="button" className={styles.navButton} onClick={onLogout}>
         {gameText.auth.logoutLabel}
       </button>
-    </div>
+    </>
   );
 }
 

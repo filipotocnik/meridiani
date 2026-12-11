@@ -13,3 +13,18 @@ button:not(:disabled), select { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--color-focus); outline-offset: 3px; }
 ::selection { color: #fff; background: #4337a9; }
 h1,h2,h3,p { margin: 0; }
+
+select option { background: var(--dropdown-fill); color: var(--dropdown-text); }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:active-view-transition-type(atlas-theme)::view-transition { pointer-events: none; }
+  :root:active-view-transition-type(atlas-theme)::view-transition-old(root) { animation: none; }
+  :root:active-view-transition-type(atlas-theme)::view-transition-new(root) {
+    mix-blend-mode: normal;
+    animation: meridian-reveal 440ms cubic-bezier(.32,.08,.28,1) both;
+  }
+  @keyframes meridian-reveal {
+    from { clip-path: ellipse(0% 85% at 100% 50%); }
+    to { clip-path: ellipse(120% 110% at 100% 50%); }
+  }
+}

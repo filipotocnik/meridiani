@@ -50,11 +50,12 @@ API je na voljo na `http://localhost:8080/api`.
 | `DELETE /api/auth/me` | Izbriše račun z vsemi rezultati in igrami, potrebna sta žeton in geslo (`password`) |
 | `GET /api/questions?type=capitals\|countries\|landforms\|seas\|lakes\|rivers&region=europe` | Vrne 10 naključnih vprašanj izbrane kategorije in celine brez pravilnega odgovora. `type` je ime kategorije. `region` je neobvezen, privzeto `europe`, dovoljene vrednosti so v enumu `question_region` |
 | `POST /api/questions/check` | Preveri odgovor ter vrne pravilni odgovor in točke |
+| `POST /api/questions/skip` | Za `questionId` vrne ime in geometrijo rešitve brez točkovanja |
 | `GET /api/leaderboard?gameModeId=1&scope=all\|class` | Vrne do 10 igralcev po njihovem najboljšem rezultatu v izbranem načinu v zadnjih 7 dneh. `scope=class` vrne samo igralce iz razreda prijavljenega uporabnika in potrebuje žeton |
 | `GET /api/results/me` | Vrne najboljši rezultat in število iger prijavljenega uporabnika po načinih igre in celinah, potreben je žeton |
 | `GET /api/results/me/latest` | Vrne zadnjih 10 iger prijavljenega uporabnika v vseh načinih, potreben je žeton |
 | `GET /api/results/me/:gameModeId` | Vrne do 10 najboljših iger prijavljenega uporabnika v izbranem načinu na vseh celinah, potreben je žeton |
-| `POST /api/country-guess/games` | Ustvari igro Ugotovi državo z 10 različnimi državami iz izbrane celine (`region` v telesu, privzeto `europe`) |
+| `POST /api/country-guess/games` | Ustvari igro Prepoznaj državo z 10 različnimi državami iz izbrane celine (`region` v telesu, privzeto `europe`) |
 | `POST /api/country-guess/games/:id/guess` | Preveri odgovor za trenutno državo, ime razkrije šele pri pravilnem odgovoru |
 | `POST /api/country-guess/games/:id/skip` | Preskoči trenutno državo in razkrije njeno ime |
 | `POST /api/country-guess/games/:id/pause`, `/resume` | Ustavi in nadaljuje merjenje časa |
@@ -177,9 +178,9 @@ Za podpisovanje žetonov je potrebna nastavitev `JWT_SECRET` z vsaj 32 znaki, br
 | `region` | enum | Celina (`question_region`), nastavi jo `index.ts` mape celine z `withRegion` |
 | `prompt` | text | Besedilo vprašanja |
 | `fact` | text | Zanimivost, prikazana po odgovoru |
-| `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji |
+| `feature_id` | integer | Obvezna povezava na `features.id`; geometrijo API razkrije šele po oddaji ali preskoku |
 
-Vprašanja o državah in glavnih mestih so na voljo za vseh šest naseljenih celin. Nabor zajema članice OZN, Palestino, Vatikan, Kosovo in Tajvan. Severna Amerika vključuje Srednjo Ameriko in Karibe, Oceanija pa tudi Avstralijo. **Ugotovi državo** je ločen način igre; pri vadbi in tekmovanju strežnik izbira po celinah obrisa (`features.properties.regions`), zato je lahko ista država na voljo na več celinah.
+Vprašanja o državah in glavnih mestih so na voljo za vseh šest naseljenih celin. Nabor zajema članice OZN, Palestino, Vatikan, Kosovo in Tajvan. Severna Amerika vključuje Srednjo Ameriko in Karibe, Oceanija pa tudi Avstralijo. **Prepoznaj državo** je ločen način igre; pri vadbi in tekmovanju strežnik izbira po celinah obrisa (`features.properties.regions`), zato je lahko ista država na voljo na več celinah.
 
 Države, morja, relief in jezera imajo poligone, reke črte, glavna mesta in vulkanski vrhovi pa točke. Vodovje obsega 91 rek in 66 vprašanj o jezerih.
 
@@ -252,7 +253,7 @@ Primeri: Alpe (Evropa, relief) imajo ID `3001`, Himalaja (Azija, relief) bi imel
 - ID celino samo nakazuje. Koda naj jo bere iz stolpca `region`, ne iz ID-ja.
 - Obstoječih ID-jev ne spreminjaj. Seed izbriše vprašanja, katerih ID-ja ni več v seznamu, in jih vstavi kot nova.
 
-## Igra Ugotovi državo
+## Igra Prepoznaj državo
 
 Strežnik vodi celotno igro: izbere države, preverja odgovore, šteje zadetke in meri čas brez pavz. Štoparica na frontendu je samo prikaz, končni čas pride iz `finish`.
 

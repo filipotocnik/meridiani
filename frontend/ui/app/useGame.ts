@@ -14,7 +14,7 @@ export const GAME_MODES = [
   {
     id: 2,
     kind: "map",
-    ...gameText.modes.countriesAndRegions,
+    ...gameText.modes.findCountry,
     type: QuestionType.COUNTRIES,
     display: { city: true },
   },
@@ -89,7 +89,7 @@ export type GameData = {
   error: string | null;
   elapsedMs: number;
   countryGuessGameId: string | null;
-  // Vadba v Ugotovi državo, brez časa in točk
+  // Vadba je brez časa in točk
   isPractice: boolean;
 };
 

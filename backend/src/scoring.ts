@@ -7,12 +7,23 @@ export interface LngLat {
   lat: number;
 }
 
+const solutionFields = {
+  name: features.name,
+  correctAnswer: sql`ST_AsGeoJSON(${features.geomDisplay})::json`,
+};
+
+export async function getQuestionSolution(questionId: number) {
+  const [solution] = await db.select(solutionFields).from(questions)
+    .innerJoin(features, eq(questions.featureId, features.id))
+    .where(eq(questions.id, questionId));
+  return solution;
+}
+
 export async function scoreAnswer(questionId: number, answer: LngLat, selectedCountry?: string) {
   const click = sql`ST_SetSRID(ST_MakePoint(${answer.lng}, ${answer.lat}), 4326)`;
   const [feature] = await db.select({
     kind: features.kind,
-    name: features.name,
-    correctAnswer: sql`ST_AsGeoJSON(${features.geomDisplay})::json`,
+    ...solutionFields,
     // Mesto oznake na prikazani obliki. Za točkovanje vedno uporabimo nepoenostavljeno geometrijo.
     labelPoint: sql`ST_AsGeoJSON(ST_ClosestPoint(${features.geomDisplay}, ${click}))::json`,
     meters: sql<number>`ST_Distance(${features.geom}::geography, ${click}::geography)`,

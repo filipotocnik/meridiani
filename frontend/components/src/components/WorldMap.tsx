@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useImperativeHandle } from 'react';
 import {
   Map as MapGL,
+  AttributionControl,
   NavigationControl,
   Marker,
   Popup,
@@ -15,6 +16,7 @@ import {
   type LngLatBoundsLike,
 } from 'maplibre-gl';
 import { answerConnector, EMPTY_ANSWER } from './answerConnector';
+import { createMapCamera } from './mapCamera';
 import styles from './WorldMap.module.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
@@ -116,7 +118,7 @@ export interface WorldMapRefHandle {
   setSelectedCountries: (countries: readonly string[] | null) => void;
   setAnswerCountries: (countries: readonly string[] | null, miss?: { guess: LngLatLike; target: LngLatLike }) => void;
   highlightCountry: (country: string | null) => void;
-  showAnswerGeometry: (geometry: Geometry, guess: Pick<LngLat, 'lng' | 'lat'>, labelPoint: LngLat) => void;
+  showAnswerGeometry: (geometry: Geometry, guess?: Pick<LngLat, 'lng' | 'lat'>, labelPoint?: LngLat) => void;
   addAnswerPopup: (lngLat: LngLat, label: string) => Popup | null;
 }
 
@@ -142,6 +144,8 @@ type MapProps = {
   region?: MapRegion;
   // Barve podlage zemljevida, privzeto light
   theme?: MapTheme;
+  viewportRef?: React.RefObject<HTMLElement | null>;
+  attributionHostRef?: React.RefObject<HTMLElement | null>;
 
   onLoaded?: () => void;
   onLoadError?: () => void;
@@ -184,6 +188,8 @@ type PaintValue = Parameters<MapGL['setPaintProperty']>[2];
 const DARK_BASE_COLORS: Record<string, [PaintProperty, string]> = {
   background: ['background-color', '#1b2335'],
   water: ['fill-color', '#0f2a44'],
+  'country-outlines': ['line-color', '#303044'],
+  'highlight-line': ['line-color', '#aaa0dc'],
 };
 const LIGHT_WATER_COLOR = '#a8dcec';
 const DARK_LAND_OPACITY = 0.12;
@@ -273,9 +279,11 @@ const setCountryOverlay = (map: MapGL, role: 'selected' | 'answer', countries: r
 const createMap = (
   container: HTMLDivElement,
   { display, geojson, region = DEFAULT_REGION }: MapProps,
+  externalAttribution: boolean,
 ): MapGL => {
   const map = new MapGL({
     container,
+    ...(externalAttribution && { attributionControl: false }),
     style: 'https://tiles.openfreemap.org/styles/liberty',
     bounds: REGION_BOUNDS[region],
     fitBoundsOptions: { padding: 20 },
@@ -435,7 +443,7 @@ const createMap = (
 };
 
 const WorldMap = ({ ref, ...props }: WorldMapProps) => {
-  const { display, geojson, region = DEFAULT_REGION, theme = 'light', onClick, onLoaded, onLoadError, ...rest } = props;
+  const { display, geojson, region = DEFAULT_REGION, theme = 'light', viewportRef, attributionHostRef, onClick, onLoaded, onLoadError, ...rest } = props;
   const displayGeojson = useMemo(() => withVisibleVatican(geojson), [geojson]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -443,44 +451,39 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
   const markers = useRef<Marker[]>([]);
   const popups = useRef<Popup[]>([]);
   const handlersRef = useRef({ onClick, onLoaded, onLoadError });
-  const initialMap = useRef({ display, geojson: displayGeojson, region });
-  const geojsonRef = useRef(displayGeojson);
+  const mapData = useRef({ display, geojson: displayGeojson, region });
+  const camera = useRef<ReturnType<typeof createMapCamera> | null>(null);
 
   useEffect(() => {
     handlersRef.current.onClick = onClick;
     handlersRef.current.onLoaded = onLoaded;
     handlersRef.current.onLoadError = onLoadError;
-    geojsonRef.current = displayGeojson;
-  }, [onClick, onLoaded, onLoadError, displayGeojson]);
+    mapData.current = { display, geojson: displayGeojson, region };
+  }, [onClick, onLoaded, onLoadError, display, displayGeojson, region]);
 
   useEffect(() => {
-    let observer: ResizeObserver | undefined;
+    let attribution: AttributionControl | undefined;
+    const attributionHost = attributionHostRef?.current;
     if (mapContainer.current && !mapInstance.current) {
       let instance: MapGL;
       try {
-        instance = createMap(mapContainer.current, initialMap.current);
+        instance = createMap(mapContainer.current, mapData.current, !!attributionHost);
       } catch {
         handlersRef.current.onLoadError?.();
         return;
       }
+      if (attributionHost) {
+        attribution = new AttributionControl();
+        attributionHost.append(attribution.onAdd(instance));
+      }
+      if (attributionHost || instance.getContainer().clientWidth <= 640) {
+        (attributionHost ?? instance.getContainer()).querySelector<HTMLElement>('.maplibregl-compact-show summary')?.click();
+      }
+      camera.current = createMapCamera(instance, viewportRef?.current);
       let loaded = false;
       instance.on('error', () => { if (!loaded) handlersRef.current.onLoadError?.(); });
-
-      let wasNarrow = false;
-      const resize = () => {
-        instance.resize();
-        const canvas = instance.getContainer();
-        const narrow = canvas.clientWidth <= 640;
-        if (loaded && narrow && !wasNarrow) {
-          canvas.querySelector<HTMLElement>('.maplibregl-compact-show summary')?.click();
-        }
-        wasNarrow = loaded && narrow;
-      };
-      observer = new ResizeObserver(resize);
-      observer.observe(mapContainer.current);
       instance.once('load', () => {
         loaded = true;
-        resize();
         handlersRef.current.onLoaded?.();
       });
       const choosePoint = (event: { point: Point; lngLat: LngLat }) => {
@@ -509,25 +512,27 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
     }
 
     return () => {
-      observer?.disconnect();
+      camera.current?.remove();
+      camera.current = null;
+      attribution?.onRemove();
       if (mapInstance.current) {
         mapInstance.current.remove();
         mapInstance.current = null;
       }
     };
-  }, []);
+  }, [viewportRef, attributionHostRef]);
 
   useEffect(() => {
     const map = mapInstance.current;
     if (!map) return;
     const applyRegion = () => {
       map.setFilter('data-layer', regionFilter(region));
-      map.fitBounds(REGION_BOUNDS[region], { padding: 20, duration: 500 });
+      camera.current?.fit(REGION_BOUNDS[region], { padding: 20, duration: 500 });
     };
     if (map.getLayer('data-layer')) applyRegion();
     else map.once('load', applyRegion);
     return () => { map.off('load', applyRegion); };
-  }, [region]);
+  }, [region, viewportRef, attributionHostRef]);
 
   useEffect(() => {
     const map = mapInstance.current;
@@ -538,7 +543,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
     return () => {
       map.off('load', applyTheme);
     };
-  }, [theme]);
+  }, [theme, viewportRef, attributionHostRef]);
 
   useImperativeHandle(
     ref,
@@ -570,7 +575,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         if (map) {
           setCountryOverlay(map, 'selected', null);
           setCountryOverlay(map, 'answer', null);
-          map.fitBounds(REGION_BOUNDS[region], { padding: 20, duration: 650 });
+          camera.current?.afterLayout(fit => fit(REGION_BOUNDS[region], { padding: 20, duration: 650 }));
         }
       },
       setSelectedCountries: (countries) => {
@@ -583,20 +588,29 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         setCountryOverlay(map, 'answer', countries);
         if (!countries?.length || !miss) return;
 
-        const view = map.getBounds();
-        if (view.contains(miss.guess) && view.contains(miss.target)) return;
+        camera.current?.afterLayout(fit => {
+          const view = map.getBounds();
+          const padding = map.getPadding();
+          const visibleBottom = map.getContainer().clientHeight - (padding.bottom ?? 0);
+          if ([miss.guess, miss.target].every(point => {
+            const { x, y } = map.project(point);
+            return view.contains(point) && x >= 0 && x < map.getContainer().clientWidth && y >= (padding.top ?? 0) && y < visibleBottom;
+          })) return;
 
-        const bounds = boundsForPositions([LngLat.convert(miss.guess).toArray(), LngLat.convert(miss.target).toArray()]);
-        map.fitBounds(bounds, { padding: 48, maxZoom: map.getZoom(), duration: 650 });
+          const bounds = boundsForPositions([LngLat.convert(miss.guess).toArray(), LngLat.convert(miss.target).toArray()]);
+          fit(bounds, { padding: 48, maxZoom: map.getZoom(), duration: 650, linear: true });
+        });
       },
       showAnswerGeometry: (geometry, guess, labelPoint) => {
         const map = mapInstance.current;
         if (!map) return;
         void map.getSource<GeoJSONSource>('answer')?.setData(geometry);
-        void map.getSource<GeoJSONSource>('answer-connector')?.setData(answerConnector(guess, labelPoint));
-        const bounds = boundsForPositions([[guess.lng, guess.lat], ...positionsOf(geometry)]);
+        void map.getSource<GeoJSONSource>('answer-connector')?.setData(guess && labelPoint ? answerConnector(guess, labelPoint) : EMPTY_ANSWER);
+        const positions = positionsOf(geometry);
+        if (!positions.length) return;
+        const bounds = boundsForPositions(guess ? [[guess.lng, guess.lat], ...positions] : positions);
         const maxZoom = geometry.type === 'Polygon' || geometry.type === 'MultiPolygon' ? 15 : 8;
-        map.fitBounds(bounds, { padding: 48, maxZoom, duration: 650 });
+        camera.current?.afterLayout(fit => fit(bounds, { padding: 48, maxZoom, duration: 650, linear: true }));
       },
       addAnswerPopup: (lngLat, label) => {
         if (!mapInstance.current) return null;
@@ -616,11 +630,11 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         map.setFilter('highlight-fill', filter);
         map.setFilter('highlight-line', filter);
 
-        const feature = geojsonRef.current.features.find((f) => f.properties?.country === country);
+        const feature = mapData.current.geojson.features.find((f) => f.properties?.country === country);
         const bounds = feature && countryBounds(feature);
         if (bounds) {
           // Tudi otoške države in mikrodržave morajo biti dovolj velike, da se vidi označeni obris.
-          map.fitBounds(bounds, { padding: 48, maxZoom: 9, duration: 600 });
+          camera.current?.afterLayout(fit => fit(bounds, { padding: 48, maxZoom: 9, duration: 600 }));
         }
       },
       addPopup: (lngLat, content) => {

@@ -1,4 +1,5 @@
 import Image from 'next/image';
+import ModeSymbol from './ModeSymbol';
 import { Card, type MapRegion } from '@meridiani/components';
 import { GAME_MODES, type GameMode } from './useGame';
 import { gameText } from './gameText';
@@ -41,6 +42,7 @@ export default function ChallengePicker({ pickingRegion, region, guessMode, busy
       </Card>
     ) : availableModes(region).map(mode =>
       <Card key={mode.id} disabled={busy} onClick={() => mode.kind === 'countryGuess' ? selectGuessType(mode) : selectMode(mode)}>
+        <ModeSymbol type={mode.kind === 'countryGuess' ? mode.kind : mode.type} />
         <span><strong>{mode.name}</strong><small>{mode.description}</small></span><span className={styles.arrow} aria-hidden="true">→</span>
       </Card>
     )}

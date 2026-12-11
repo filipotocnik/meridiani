@@ -24,20 +24,6 @@ export type QuestionPanelProps = {
   skipLabel?: ReactNode;
 };
 
-type QuestionContentProps = Pick<QuestionPanelProps, 'question' | 'questionLabel'> & {
-  footer?: ReactNode;
-};
-
-const QuestionContent = ({ question, questionLabel, footer }: QuestionContentProps) => (
-  <div className={styles.content}>
-    <div className={styles.prompt}>
-      {questionLabel && <span className={styles.eyebrow}>{questionLabel}</span>}
-      <h2 className={styles.question}>{question?.prompt}</h2>
-    </div>
-    {footer}
-  </div>
-);
-
 const QuestionPanel = ({
   question,
   selectedAnswer,
@@ -56,24 +42,30 @@ const QuestionPanel = ({
 
   return (
     <section className={styles.panel}>
-      <QuestionContent question={question} questionLabel={questionLabel} footer={feedbackDetail} />
-      {isAnswerSubmitted ? (
-        onNext && <GameButton disabled={busy} type="next" onClick={onNext} label={nextLabel} />
-      ) : (
-        <div className={styles.actions}>
-          <GameButton
-            type="submit"
-            disabled={!selectedAnswer || !question}
-            onClick={() => question && selectedAnswer && onSubmit(selectedAnswer)}
-            label={submitLabel}
-          />
-          {onSkip && (
-            <button className={styles.skipButton} type="button" disabled={busy} onClick={onSkip}>
-              {skipLabel}
-            </button>
-          )}
-        </div>
-      )}
+      <div className={styles.prompt}>
+        {questionLabel && <span className={styles.eyebrow}>{questionLabel}</span>}
+        <h2 className={styles.question}>{question?.prompt}</h2>
+      </div>
+      <div className={styles.response}>
+        {feedbackDetail}
+        {isAnswerSubmitted ? (
+          onNext && <GameButton disabled={busy} type="next" onClick={onNext} label={nextLabel} />
+        ) : (
+          <div className={styles.actions}>
+            <GameButton
+              type="submit"
+              disabled={busy || !selectedAnswer || !question}
+              onClick={() => question && selectedAnswer && onSubmit(selectedAnswer)}
+              label={submitLabel}
+            />
+            {onSkip && (
+              <button className={styles.skipButton} type="button" disabled={busy} onClick={onSkip}>
+                {skipLabel}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 };

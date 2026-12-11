@@ -6,7 +6,7 @@ import { countryGuessGames, countryGuessRounds, features, gameResults, guessCoun
 import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
-// Id načina Ugotovi državo v GAME_MODES na frontendu
+// Id načina Prepoznaj državo v GAME_MODES na frontendu
 const COUNTRY_GUESS_MODE_ID = 3;
 const MAX_ANSWER_LENGTH = 100;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -152,7 +152,7 @@ countryGuessRouter.post("/games", async (req, res) => {
       id: game.id,
       questions: countries.map(({ id, mapName }) => ({
         id,
-        prompt: "Katera država je označena?",
+        prompt: "Vpiši ime označene države.",
         fact: "",
         mapName,
       })),

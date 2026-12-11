@@ -8,7 +8,7 @@ const MAX_QUESTIONS_PER_GAME = 10;
 const MY_RESULTS_SIZE = 10;
 
 // Največ točk na vprašanje po načinu; id-ji se morajo ujemati z GAME_MODES na frontendu
-// Ugotovi državo (3) shrani rezultat na strežniku ob zaključku zadnje runde.
+// Prepoznaj državo (3) shrani rezultat na strežniku ob zaključku zadnje runde.
 const MAX_POINTS_PER_QUESTION: Record<number, number> = {
   1: 1000,
   2: 1,

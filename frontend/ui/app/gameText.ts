@@ -16,13 +16,13 @@ export const gameText = {
     antarctica: 'Antarktika',
   } satisfies Record<MapRegion, string>,
   modes: {
-    capitalCities: { name: 'Glavna mesta', description: 'Označi mesto na zemljevidu.' },
-    countriesAndRegions: { name: 'Države in regije', description: 'Izberi pravi obris.' },
-    guessCountry: { name: 'Ugotovi državo', description: 'Po obrisu prepoznaj označeno državo.' },
-    landforms: { name: 'Relief', description: 'Poišči gorstva, nižine in vrhove.' },
-    seas: { name: 'Morja', description: 'Označi morje, zaliv ali ožino.' },
+    capitalCities: { name: 'Glavna mesta', description: 'Poišči glavno mesto.' },
+    findCountry: { name: 'Poišči državo', description: 'Izberi obris iskane države.' },
+    guessCountry: { name: 'Prepoznaj državo', description: 'Vpiši ime označene države.' },
+    landforms: { name: 'Relief', description: 'Poišči gorstvo, nižino ali vrh.' },
+    seas: { name: 'Morja', description: 'Poišči morje, zaliv ali ožino.' },
     lakes: { name: 'Jezera', description: 'Poišči jezero.' },
-    rivers: { name: 'Reke', description: 'Označi točko na reki.' },
+    rivers: { name: 'Reke', description: 'Poišči reko.' },
   },
   leaderboard: {
     scopesLabel: 'Katere igralce prikaže lestvica',
@@ -49,7 +49,7 @@ export const gameText = {
     label: (n: number, total: number) => `Vprašanje ${n} od ${total}`, skippedAnswer: 'Brez odgovora',
   },
   countryGuess: {
-    prompt: 'Katera država je označena?', inputLabel: 'Ime države', placeholder: 'Vpiši ime države',
+    inputLabel: 'Ime države',
     wrongAnswer: 'To ni prava država. Poskusi znova ali izberi Preskoči.',
     practice: { name: 'Vadba', description: 'Brez časa in točk. Rezultat ne šteje za lestvico.' },
     competition: { name: 'Tekmovanje', description: 'Hitrejši pravilni odgovori prinesejo več točk. Za lestvico igraj s prijavo.' },
