@@ -2,25 +2,24 @@ import { LngLat, LngLatBounds, type LngLatBoundsLike, type Map as WorldMap } fro
 
 type FitOptions = { padding: number; duration: number; maxZoom?: number; linear?: boolean };
 
-function fitVisibleHeight(map: WorldMap, bounds: LngLatBounds, margin: number) {
-  const { top = 0, bottom = 0 } = map.getPadding();
-  const halfHeight = (map.getContainer().clientHeight - top - bottom) / 2;
-  const space = halfHeight - margin;
-  if (space <= 0) return;
-
+function zoomForVisibleHeight(map: WorldMap, bounds: LngLatBounds, center: LngLat, zoom: number, space: number) {
+  const target = map._camera.transform.clone();
+  target.setZoom(zoom);
+  target.setCenter(center);
+  target.setBearing(0);
   const { lng, lat } = bounds.getCenter();
   const points = [bounds.getNorthWest(), bounds.getNorthEast(), bounds.getSouthWest(), bounds.getSouthEast(),
     new LngLat(lng, bounds.getNorth()), new LngLat(lng, bounds.getSouth()),
     new LngLat(bounds.getWest(), lat), new LngLat(bounds.getEast(), lat)];
-  const extent = Math.max(...points.map(point => Math.abs(map.project(point).y - top - halfHeight)));
-  if (extent > space + 2) map.zoomTo(map.getZoom() + Math.log2(space / extent), { duration: 0 });
+  const extent = Math.max(...points.map(point => Math.abs(target.locationToScreenPoint(point).y - target.centerPoint.y)));
+  return extent > space + 2 ? target.zoom + Math.log2(space / extent) : zoom;
 }
 
 export function createMapCamera(map: WorldMap, viewport?: HTMLElement | null) {
   const container = map.getContainer();
   let frame: number | undefined;
   let refit: (() => void) | undefined;
-  let onFitEnd: (() => void) | undefined;
+  const clearRefit = () => { refit = undefined; };
 
   function syncPadding() {
     if (!viewport) return;
@@ -46,18 +45,15 @@ export function createMapCamera(map: WorldMap, viewport?: HTMLElement | null) {
     const bounds = LngLatBounds.convert(area);
     const point = bounds.getWest() === bounds.getEast() && bounds.getNorth() === bounds.getSouth();
     const camera = point ? { center: bounds.getCenter(), zoom: maxZoom } : map.cameraForBounds(bounds, { padding, maxZoom });
-    if (!camera?.center) return;
+    if (!camera?.center || camera.zoom === undefined) return;
 
-    const center = LngLat.convert(camera.center);
+    const zoom = !point && viewport && (top || bottom)
+      ? zoomForVisibleHeight(map, bounds, LngLat.convert(camera.center), camera.zoom, height / 2 - padding)
+      : camera.zoom;
     map.stop();
     refit = () => fit(area, options);
-    onFitEnd = () => {
-      refit = undefined;
-      onFitEnd = undefined;
-      if (!point && viewport && map.getCenter().distanceTo(center) <= 10) fitVisibleHeight(map, bounds, padding);
-    };
-    map.once('moveend', onFitEnd);
-    const destination = { ...camera, duration: options.duration };
+    map.once('moveend', clearRefit);
+    const destination = { ...camera, zoom, duration: options.duration };
     if (options.linear) map.easeTo(destination);
     else map.flyTo(destination);
   }
@@ -81,7 +77,7 @@ export function createMapCamera(map: WorldMap, viewport?: HTMLElement | null) {
     },
     remove() {
       if (frame !== undefined) cancelAnimationFrame(frame);
-      if (onFitEnd) map.off('moveend', onFitEnd);
+      map.off('moveend', clearRefit);
       observer?.disconnect();
     },
   };

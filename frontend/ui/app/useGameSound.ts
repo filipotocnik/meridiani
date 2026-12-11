@@ -16,7 +16,7 @@ type Cue = keyof typeof cues;
 
 function playNotes(audio: AudioContext, cue: Cue) {
   const output = audio.createGain();
-  output.gain.value = cue === 'select' || cue === 'next' ? .045 : .095;
+  output.gain.value = cue === 'select' || cue === 'next' ? .180 : .385;
   output.connect(audio.destination);
 
   const now = audio.currentTime;
