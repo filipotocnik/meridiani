@@ -69,7 +69,7 @@ const parseMapGeoData = (value: unknown): MapGeoData => {
 };
 
 export const getMapGeoData = async (signal?: AbortSignal): Promise<MapGeoData> => {
-  const data = await requestJson('/geojson?v=3', { signal });
+  const data = await requestJson('/geojson?v=4', { signal });
   return parseMapGeoData(data);
 };
 
