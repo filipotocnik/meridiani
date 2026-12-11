@@ -13,12 +13,14 @@ export const gameText = {
     north_america: 'Severna Amerika',
     south_america: 'Južna Amerika',
     oceania: 'Oceanija',
-    antarctica: 'Antarktika',
+    polar_areas: 'Polarna območja',
   } satisfies Record<MapRegion, string>,
   modes: {
     capitalCities: { name: 'Glavna mesta', description: 'Poišči glavno mesto.' },
     findCountry: { name: 'Poišči državo', description: 'Izberi obris iskane države.' },
     guessCountry: { name: 'Prepoznaj državo', description: 'Vpiši ime označene države.' },
+    findPolarTerm: { name: 'Poišči pojem', description: 'Na globusu izberi imenovano polarno območje.' },
+    guessPolarTerm: { name: 'Ugani pojem', description: 'Vpiši ime označenega polarnega območja.' },
     landforms: { name: 'Relief', description: 'Poišči gorstvo, nižino ali vrh.' },
     seas: { name: 'Morja', description: 'Poišči morje, zaliv ali ožino.' },
     lakes: { name: 'Jezera', description: 'Poišči jezero.' },
@@ -47,6 +49,10 @@ export const gameText = {
   },
   question: {
     label: (n: number, total: number) => `Vprašanje ${n} od ${total}`, skippedAnswer: 'Brez odgovora',
+  },
+  polarGuess: {
+    inputLabel: 'Ime pojma',
+    wrongAnswer: 'To ni pravi pojem. Poskusi znova ali izberi Preskoči.',
   },
   countryGuess: {
     inputLabel: 'Ime države',

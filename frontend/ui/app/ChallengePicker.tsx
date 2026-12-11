@@ -6,7 +6,7 @@ import { gameText } from './gameText';
 import styles from './page.module.css';
 
 function availableModes(region: MapRegion) {
-  return region === 'antarctica' ? [] : GAME_MODES;
+  return GAME_MODES.filter(mode => ('polarOnly' in mode) === (region === 'polar_areas'));
 }
 
 type PickerProps = {
@@ -22,16 +22,14 @@ type PickerProps = {
 export default function ChallengePicker({ pickingRegion, region, guessMode, busy, selectRegion, selectMode, selectGuessType }: PickerProps) {
   if (pickingRegion) {
     const regions = Object.keys(gameText.regions) as MapRegion[];
-    const unavailable = regions.filter(id => !availableModes(id).length);
     return <>
-      {regions.filter(id => availableModes(id).length).map(id => (
+      {regions.map(id => (
         <Card key={id} onClick={() => selectRegion(id)}>
           <Image src={`/regions/${id}.svg`} alt="" width={132} height={112} />
-          <span><strong>{gameText.regions[id]}</strong><small>{availableModes(id).length} iger</small></span>
+          <span><strong>{gameText.regions[id]}</strong><small>{id === 'polar_areas' ? '2 igri' : `${availableModes(id).length} iger`}</small></span>
           <span className={styles.arrow} aria-hidden="true">→</span>
         </Card>
       ))}
-      <p className={styles.unavailable}>Še brez vprašanj: {unavailable.map(id => gameText.regions[id]).join(', ')}.</p>
     </>;
   }
   return <div className={styles.modeGrid} aria-busy={busy}>
@@ -42,7 +40,7 @@ export default function ChallengePicker({ pickingRegion, region, guessMode, busy
       </Card>
     ) : availableModes(region).map(mode =>
       <Card key={mode.id} disabled={busy} onClick={() => mode.kind === 'countryGuess' ? selectGuessType(mode) : selectMode(mode)}>
-        <ModeSymbol type={mode.kind === 'countryGuess' ? mode.kind : mode.type} />
+        <ModeSymbol type={mode.kind === 'countryGuess' ? ('polarOnly' in mode ? 'polarGuess' : mode.kind) : mode.type} />
         <span><strong>{mode.name}</strong><small>{mode.description}</small></span><span className={styles.arrow} aria-hidden="true">→</span>
       </Card>
     )}

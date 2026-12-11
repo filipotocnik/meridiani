@@ -3,6 +3,13 @@ import type { QuestionType } from '@/api/types';
 import styles from './page.module.css';
 
 const plates = {
+  polar_terms: <>
+    <circle cx="34" cy="28" r="22" fill="#afe2e3" /><path d="m14 21 9 2 5-6 10 5 7-5 9 4m-37 18 9-4 9 3 10-5 7 3" fill="none" />
+    <path d="M26 13a8 8 0 0 1 16 0c0 6-8 15-8 15s-8-9-8-15z" fill="#cefc66" /><circle cx="34" cy="13" r="2" />
+  </>,
+  polarGuess: <>
+    <path fill="#b3abff" d="M7 9h54v32H33L21 51V41H7z" /><path fill="#bce5ef" d="m14 34 9-13 8 8 9-14 14 19z" /><path d="m35 23 5-8 6 9-6-2z" fill="#fff4de" />
+  </>,
   capitals: <>
     <path d="M6 48h60" /><path fill="#ffc6a5" d="M11 46V30h12v16m23 0V25h13v21" />
     <path fill="#afabff" d="M22 46V26h24v20z" /><path fill="#ffb57d" d="M19 26l15-12 15 12z" />
@@ -39,7 +46,7 @@ const plates = {
     <path d="M29 12c-8 12 26 9 18 20-5 7-22 5-24 17m-11-24c9-1 14 10 26 10" stroke="#31345c" strokeWidth="6" />
     <path d="M29 12c-8 12 26 9 18 20-5 7-22 5-24 17m-11-24c9-1 14 10 26 10" stroke="#83ced9" strokeWidth="3" /><path d="m52 18 4-2m-43 27 4-2" />
   </>,
-} satisfies Record<QuestionType | 'countryGuess', ReactNode>;
+} satisfies Record<QuestionType | 'countryGuess' | 'polarGuess', ReactNode>;
 
 export default function ModeSymbol({ type }: { type: keyof typeof plates }) {
   return <svg className={styles.modeSymbol} viewBox="0 0 70 56" aria-hidden="true" focusable="false" fill="none" stroke="#30294f" strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round">{plates[type]}</svg>;

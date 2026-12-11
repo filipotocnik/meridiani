@@ -2,12 +2,14 @@ import { and, asc, eq, ne, sql } from "drizzle-orm";
 import { Router } from "express";
 import { readUserId } from "../auth.js";
 import { db } from "../db/index.js";
+import { polarTerms } from "../db/seedQuestions/polar_areas/terms.js";
 import { countryGuessGames, countryGuessRounds, features, gameResults, guessCountries, isQuestionRegion, questionRegion } from "../db/schema.js";
 import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
 // Id načina Prepoznaj državo v GAME_MODES na frontendu
 const COUNTRY_GUESS_MODE_ID = 3;
+const POLAR_GUESS_MODE_ID = 9;
 const MAX_ANSWER_LENGTH = 100;
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -57,7 +59,7 @@ type Game = Awaited<ReturnType<typeof lockGame>>;
 const requireCurrentRound = (pending: PendingRound[], questionId: unknown) => {
   const [round] = pending;
   if (!round || round.countryId !== questionId) {
-    throw httpError(409, `Država ${questionId} ni trenutno vprašanje te igre`);
+    throw httpError(409, `Vprašanje ${questionId} trenutno ni na vrsti`);
   }
   return round;
 };
@@ -98,7 +100,7 @@ const endRound = async (
         .where(eq(countryGuessRounds.gameId, game.id));
       await tx.insert(gameResults).values({
         userId: game.userId,
-        gameModeId: COUNTRY_GUESS_MODE_ID,
+        gameModeId: game.region === "polar_areas" ? POLAR_GUESS_MODE_ID : COUNTRY_GUESS_MODE_ID,
         region: game.region,
         points: rounds.reduce((sum, { points }) => sum + points, 0),
         correctAnswers: rounds.filter(({ status }) => status === "correct").length,
@@ -127,6 +129,8 @@ countryGuessRouter.post("/games", async (req, res) => {
   }
   // Brez veljavnega žetona igra gost
   const userId = readUserId(req.headers.authorization);
+  const polar = region === "polar_areas";
+  const roundCount = polar ? polarTerms.length : QUESTIONS_PER_GAME;
 
   const result = await db.transaction(async (tx) => {
     const countries = await tx
@@ -135,9 +139,9 @@ countryGuessRouter.post("/games", async (req, res) => {
       .innerJoin(features, eq(guessCountries.featureId, features.id))
       .where(sql`(${features.properties}->'regions') ? ${region}`)
       .orderBy(sql`random()`)
-      .limit(QUESTIONS_PER_GAME);
-    if (countries.length < QUESTIONS_PER_GAME) {
-      throw httpError(503, `Za regijo ${region} ni dovolj držav. Poženi npm run db:seed.`);
+      .limit(roundCount);
+    if (countries.length < roundCount) {
+      throw httpError(503, `Za regijo ${region} ni dovolj ${polar ? "pojmov" : "držav"}. Poženi npm run db:seed.`);
     }
 
     const [game] = await tx
@@ -152,7 +156,7 @@ countryGuessRouter.post("/games", async (req, res) => {
       id: game.id,
       questions: countries.map(({ id, mapName }) => ({
         id,
-        prompt: "Vpiši ime označene države.",
+        prompt: polar ? "Vpiši ime označenega pojma." : "Vpiši ime označene države.",
         fact: "",
         mapName,
       })),

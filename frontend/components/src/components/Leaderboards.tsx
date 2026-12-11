@@ -5,8 +5,8 @@ import styles from './Leaderboards.module.css';
 export type { LeaderboardContent, LeaderboardEntry, LeaderboardScopes, LeaderboardNotice, LeaderboardTab, LeaderboardsProps } from './leaderboardTypes';
 
 export default function Leaderboards({ entries, currentPlayerName, content, tabs, activeTabId, onTabChange,
-  isLoading = false, loadingLabel, error, scopes, notice }: LeaderboardsProps) {
-  return <section className={styles.leaderboard}>
+  isLoading = false, loadingLabel, error, scopes, notice, className }: LeaderboardsProps) {
+  return <section className={[styles.leaderboard, className].filter(Boolean).join(' ')}>
     <header><h2>{content.title}</h2><p>{content.subtitle}</p></header>
     {scopes && <div className={styles.scopes} role="group" aria-label={scopes.label}>
       {scopes.options.map(option => <button key={option.id} type="button" aria-pressed={option.id === scopes.activeId}

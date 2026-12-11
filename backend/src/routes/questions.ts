@@ -1,7 +1,8 @@
 import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
-import { isQuestionRegion, questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
+import { features, guessCountries, isQuestionRegion, questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
+import { polarTerms } from "../db/seedQuestions/polar_areas/terms.js";
 import { getQuestionSolution, scoreAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
@@ -40,18 +41,31 @@ questionsRouter.get("/", async (req, res) => {
     return;
   }
 
-  // Pravilen odgovor razkrijemo šele po oddaji ali preskoku.
-  const rows = await db
+  const polar = region === "polar_areas" && type === "polar_terms";
+  const roundCount = polar ? polarTerms.length : QUESTIONS_PER_GAME;
+  const query = db
     .select({
       id: questions.id,
       prompt: questions.prompt,
       fact: questions.fact,
+      ...(polar && {
+        locationName: guessCountries.name,
+        mapName: features.name,
+      }),
     })
-    .from(questions)
+    .from(questions);
+  const regionQuestions = polar ? query
+    .innerJoin(features, eq(questions.featureId, features.id))
+    .innerJoin(guessCountries, eq(guessCountries.featureId, features.id)) : query;
+  const rows = await regionQuestions
     .where(and(eq(questions.category, type), eq(questions.region, region)))
     .orderBy(sql`random()`)
-    .limit(QUESTIONS_PER_GAME);
+    .limit(roundCount);
 
+  if (polar && rows.length < roundCount) {
+    res.status(503).json({ error: `Za regijo ${region} ni dovolj pojmov. Poženi npm run db:seed.` });
+    return;
+  }
   res.json(rows);
 });
 

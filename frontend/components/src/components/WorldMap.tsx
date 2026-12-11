@@ -17,6 +17,7 @@ import {
 } from 'maplibre-gl';
 import { answerConnector, EMPTY_ANSWER } from './answerConnector';
 import { createMapCamera } from './mapCamera';
+import { attachPolarOverlay } from './polarOverlay';
 import styles from './WorldMap.module.css';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
@@ -28,8 +29,9 @@ const REGION_BOUNDS = {
   north_america: [[-168, 7], [-12, 80]],
   south_america: [[-82, -56], [-34, 13]],
   oceania: [[110, -49], [205, 20]],
-  antarctica: [[-135, -84], [135, -62]],
-} satisfies Record<string, LngLatBoundsLike>;
+  // Tečaja nimata skupnega izreza. Pogled izbere način igre.
+  polar_areas: undefined,
+} satisfies Record<string, LngLatBoundsLike | undefined>;
 
 export type MapRegion = keyof typeof REGION_BOUNDS;
 
@@ -38,9 +40,7 @@ const NOTHING_FILTER: FilterSpecification = ['==', ['get', 'country'], ''];
 const DEFAULT_REGION = 'europe';
 // Države izbrane regije; MapLibre seznam v lastnostih lahko shrani kot niz, zato ga primerjamo kot JSON
 const regionFilter = (region: MapRegion): FilterSpecification =>
-  region === 'antarctica'
-    ? ['==', ['get', 'country'], 'Antarctica']
-    : ['in', `"${region}"`, ['to-string', ['get', 'regions']]];
+  ['in', `"${region}"`, ['to-string', ['get', 'regions']]];
 
 const COUNTRY_FILL_COLOR: ExpressionSpecification = [
   'match', ['get', 'colorIndex'],
@@ -56,6 +56,43 @@ const COUNTRY_FILL_COLOR: ExpressionSpecification = [
 const COUNTRY_OUTLINE_COLOR = '#fff9ef';
 
 const ANSWER_COLOR = '#5a278e';
+
+type PolarView = 'africa' | 'north' | 'south' | Geometry;
+
+const focusPolarView = (map: MapGL, view: PolarView) => {
+  if (typeof view !== 'string') {
+    const positions = positionsOf(view);
+    if (!positions.length) return;
+    const bounds = boundsForPositions(positions);
+    const padding = 48;
+    if (bounds.getEast() - bounds.getWest() < 180) {
+      map.fitBounds(bounds, { padding, maxZoom: 9, animate: false });
+      return;
+    }
+
+    // Območje okoli tečaja uokvirimo po razdalji do njegovega najbolj oddaljenega roba.
+    const north = bounds.getCenter().lat > 0;
+    const pole = new LngLat(0, north ? 90 : -90);
+    const radius = pole.distanceTo(north ? bounds.getSouthWest() : bounds.getNorthEast());
+    const { clientWidth, clientHeight } = map.getCanvas();
+    const insets = map.getPadding();
+    const diameter = Math.max(1, Math.min(clientWidth, clientHeight - (insets.top ?? 0) - (insets.bottom ?? 0)) - 2 * padding);
+    const halfFov = map.getVerticalFieldOfView() * Math.PI / 360;
+    const altitude = radius * clientHeight / (diameter * Math.tan(halfFov));
+    map.jumpTo(map.calculateCameraOptionsFromTo(pole, altitude, pole));
+    return;
+  }
+  if (view === 'africa') {
+    map.fitBounds(REGION_BOUNDS.africa, { padding: 20, duration: 600 });
+    return;
+  }
+  const { clientWidth, clientHeight } = map.getCanvas();
+  map.easeTo({
+    center: view === 'north' ? [-40, 78] : [160, -78],
+    zoom: Math.max(0, Math.log2(Math.min(clientWidth, clientHeight) / 480)),
+    duration: 600,
+  });
+};
 
 // Vatikan je tudi pri največji povečavi manjši od piksla, zato ga za prikaz zamenja krog
 const VATICAN_CENTER: Position = [12.4534, 41.9033];
@@ -142,6 +179,9 @@ type MapProps = {
   geojson: FeatureCollection<Geometry, GeoJsonProperties>;
   // Obarvane so samo države te regije (properties.regions), ostale imajo le obris. Privzeto europe.
   region?: MapRegion;
+  // Prikazani pojem je namig v Ugani pojem ali rešitev v Poišči pojem.
+  polarOverlay?: FeatureCollection | Feature;
+  polarView?: PolarView;
   // Barve podlage zemljevida, privzeto light
   theme?: MapTheme;
   viewportRef?: React.RefObject<HTMLElement | null>;
@@ -443,7 +483,7 @@ const createMap = (
 };
 
 const WorldMap = ({ ref, ...props }: WorldMapProps) => {
-  const { display, geojson, region = DEFAULT_REGION, theme = 'light', viewportRef, attributionHostRef, onClick, onLoaded, onLoadError, ...rest } = props;
+  const { display, geojson, region = DEFAULT_REGION, polarOverlay, polarView, theme = 'light', viewportRef, attributionHostRef, onClick, onLoaded, onLoadError, ...rest } = props;
   const displayGeojson = useMemo(() => withVisibleVatican(geojson), [geojson]);
 
   const mapContainer = useRef<HTMLDivElement>(null);
@@ -488,6 +528,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
       });
       const choosePoint = (event: { point: Point; lngLat: LngLat }) => {
         if (!loaded) return;
+        if (mapData.current.region === 'polar_areas' && instance.project(event.lngLat).dist(event.point) > 1) return;
         const relevantFeatures = instance.queryRenderedFeatures(event.point, { layers: ['data-layer'] });
         const clickedFeature =
           relevantFeatures.find((feature) => 'city' in feature.properties && 'country' in feature.properties) ??
@@ -525,14 +566,44 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
   useEffect(() => {
     const map = mapInstance.current;
     if (!map) return;
+    const polar = region === 'polar_areas';
+    const bounds = REGION_BOUNDS[region];
+    const maxPitch = map.getMaxPitch();
     const applyRegion = () => {
+      if (polar) {
+        // Tudi pri povečavi ostanemo na globusu in ga gledamo pravokotno.
+        map.setProjection({ type: 'vertical-perspective' });
+        map.setMaxPitch(0);
+      }
       map.setFilter('data-layer', regionFilter(region));
-      camera.current?.fit(REGION_BOUNDS[region], { padding: 20, duration: 500 });
+      if (bounds) camera.current?.fit(bounds, { padding: 20, duration: 500 });
     };
     if (map.getLayer('data-layer')) applyRegion();
     else map.once('load', applyRegion);
-    return () => { map.off('load', applyRegion); };
+    return () => {
+      map.off('load', applyRegion);
+      if (polar && mapInstance.current === map) {
+        map.setProjection({ type: 'globe' });
+        map.setMaxPitch(maxPitch);
+      }
+    };
   }, [region, viewportRef, attributionHostRef]);
+
+  useEffect(() => {
+    const map = mapInstance.current;
+    if (!map || (!polarView && !polarOverlay)) return;
+    let remove: (() => void) | undefined;
+    const apply = () => {
+      if (polarView) focusPolarView(map, polarView);
+      if (polarOverlay) remove = attachPolarOverlay(map, polarOverlay, ANSWER_COLOR, styles.polarOverlay);
+    };
+    if (map.getLayer('answer-fill')) apply();
+    else map.once('load', apply);
+    return () => {
+      map.off('load', apply);
+      remove?.();
+    };
+  }, [polarView, polarOverlay]);
 
   useEffect(() => {
     const map = mapInstance.current;
@@ -575,7 +646,8 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
         if (map) {
           setCountryOverlay(map, 'selected', null);
           setCountryOverlay(map, 'answer', null);
-          camera.current?.afterLayout(fit => fit(REGION_BOUNDS[region], { padding: 20, duration: 650 }));
+          const bounds = REGION_BOUNDS[region];
+          if (bounds) camera.current?.afterLayout(fit => fit(bounds, { padding: 20, duration: 650 }));
         }
       },
       setSelectedCountries: (countries) => {
@@ -646,7 +718,7 @@ const WorldMap = ({ ref, ...props }: WorldMapProps) => {
           .setLngLat(lngLat)
           .setText(content)
           .addTo(mapInstance.current);
-          
+
         const popupElement = popup.getElement();
         popupElement.addEventListener('mouseenter', () => {
           popupElement.style.zIndex = '10';
