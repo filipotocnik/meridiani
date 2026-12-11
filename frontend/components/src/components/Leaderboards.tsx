@@ -15,6 +15,7 @@ export type {
 } from './leaderboardTypes';
 
 const Leaderboards = ({
+  className = '',
   entries,
   currentPlayerName,
   content,
@@ -30,7 +31,7 @@ const Leaderboards = ({
 
   return (
     <FloatingPanel position="top-right" mobilePosition="bottom-right" size="wide">
-      <section className={styles.leaderboard}>
+      <section className={`${styles.leaderboard} ${className}`}>
         <LeaderboardHeader
           eyebrow={content.eyebrow}
           title={content.title}

@@ -13,7 +13,7 @@ export const gameText = {
     north_america: 'Severna Amerika',
     south_america: 'Južna Amerika',
     oceania: 'Oceanija',
-    antarctica: 'Antarktika',
+    polar_areas: 'Polarna območja',
   } satisfies Record<MapRegion, string>,
   modes: {
     capitalCities: {
@@ -29,6 +29,16 @@ export const gameText = {
     guessCountry: {
       name: 'Ugotovi državo',
       description: 'Na zemljevidu je označena država. Čim hitreje vpiši njeno ime.',
+      icon: '⏱️',
+    },
+    findPolarTerm: {
+      name: 'Poišči pojem',
+      description: 'Na globusu poišči imenovano polarno območje in klikni vanj.',
+      icon: '🗺️',
+    },
+    guessPolarTerm: {
+      name: 'Ugani pojem',
+      description: 'Na globusu je označeno območje. Vpiši njegovo ime.',
       icon: '⏱️',
     },
     landforms: {
@@ -105,9 +115,14 @@ export const gameText = {
     skipLabel: 'Preskoči',
     skippedAnswer: 'Brez odgovora',
   },
+  polarGuess: {
+    label: (questionNumber: number, totalQuestions: number) => `Pojem ${questionNumber} od ${totalQuestions}`,
+    inputLabel: 'Ime označenega pojma',
+    placeholder: 'Vpiši ime pojma',
+    wrongAnswer: 'To ni pravi pojem. Poskusi znova ali pojdi naprej.',
+  },
   countryGuess: {
     label: (questionNumber: number, totalQuestions: number) => `Država ${questionNumber} od ${totalQuestions}`,
-    prompt: 'Katera država je označena?',
     inputLabel: 'Ime označene države',
     placeholder: 'Vpiši ime države',
     skipLabel: 'Naprej',

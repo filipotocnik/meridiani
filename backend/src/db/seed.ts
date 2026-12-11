@@ -4,6 +4,9 @@ import { importFeatures } from "./importFeatures.js";
 import { features, guessCountries, questions } from "./schema.js";
 import { seedGuessCountries } from "./seedGuessCountries.js";
 import { seedQuestions } from "./seedQuestions/index.js";
+import { polarGuesses } from "./seedQuestions/polar_areas/terms.js";
+
+const guesses = [...seedGuessCountries, ...polarGuesses];
 
 // Ob ponovnem zagonu obstoječa vprašanja posodobi in odstrani tista, ki jih ni več v seznamu
 try {
@@ -11,7 +14,7 @@ try {
     const imported = await importFeatures(tx);
     const rows = await tx.select({ id: features.id, key: features.naturalKey }).from(features);
     const ids = new Map(rows.map(({ key, id }) => [key, id]));
-    const missing = [...seedQuestions, ...seedGuessCountries].filter(({ naturalKey }) => !imported.has(naturalKey));
+    const missing = [...seedQuestions, ...guesses].filter(({ naturalKey }) => !imported.has(naturalKey));
     if (missing.length) {
       throw new Error(`Neznani geografski ključi: ${missing.map(({ id, naturalKey }) => `${id}: ${naturalKey}`).join(", ")}`);
     }
@@ -40,12 +43,12 @@ try {
     await tx.delete(guessCountries).where(
       notInArray(
         guessCountries.id,
-        seedGuessCountries.map(({ id }) => id),
+        guesses.map(({ id }) => id),
       ),
     );
     await tx
       .insert(guessCountries)
-      .values(seedGuessCountries.map(link))
+      .values(guesses.map(link))
       .onConflictDoUpdate({
         target: guessCountries.id,
         set: {
@@ -61,9 +64,9 @@ try {
   });
 
   const count = await db.$count(questions);
-  const countryCount = await db.$count(guessCountries);
+  const guessCount = await db.$count(guessCountries);
   const featureCount = await db.$count(features);
-  console.log(`Seed uspešen, geografskih objektov: ${featureCount}, vprašanj: ${count}, držav za ugibanje: ${countryCount}`);
+  console.log(`Seed uspešen, geografskih objektov: ${featureCount}, vprašanj: ${count}, pojmov za ugibanje: ${guessCount}`);
 } catch (error) {
   console.error("Seed ni uspel:", error instanceof Error ? error.message : error);
   console.error("Ali baza teče (docker compose up -d db) in je shema usklajena (npm run db:push)?");

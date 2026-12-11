@@ -24,7 +24,8 @@ const isQuestion = (value: unknown): value is Question =>
   typeof value.id === 'number' &&
   Number.isFinite(value.id) &&
   typeof value.prompt === 'string' &&
-  typeof value.fact === 'string' && 
+  typeof value.fact === 'string' &&
+  (value.mapName === undefined || typeof value.mapName === 'string') &&
   (typeof value.locationName === 'undefined' ||
   typeof value.locationName === 'string');
 

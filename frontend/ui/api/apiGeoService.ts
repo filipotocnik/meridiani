@@ -72,3 +72,6 @@ export const getMapGeoData = async (signal?: AbortSignal): Promise<MapGeoData> =
   const data = await requestJson('/geojson?v=3', { signal });
   return parseMapGeoData(data);
 };
+
+export const getPolarAreas = async (): Promise<MapGeoData> =>
+  parseMapGeoData(await requestJson('/geojson?region=polar_areas'));

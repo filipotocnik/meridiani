@@ -25,10 +25,11 @@ export async function scoreAnswer(questionId: number, answer: LngLat, selectedCo
 
   const { kind, meters, inside, isArea, ...feedback } = feature;
   const distanceKm = meters / 1000;
-  if (kind === "country") {
-    const correct = selectedCountry === undefined
-      ? inside || (feature.name === "Vatican" && meters <= 1000)
-      : selectedCountry === feature.name;
+  if (kind === "country" || kind === "polar_area") {
+    // Polarna območja se prekrivajo; šteje lega klika v iskanem pojmu.
+    const correct = kind === "country" && selectedCountry !== undefined
+      ? selectedCountry === feature.name
+      : inside || (feature.name === "Vatican" && meters <= 1000);
     return { ...feedback, distanceKm: correct ? 0 : distanceKm, correctness: correct ? "yes" : "no", points: correct ? 1 : 0 };
   }
   if ((kind === "sea" || kind === "landform") && isArea) {

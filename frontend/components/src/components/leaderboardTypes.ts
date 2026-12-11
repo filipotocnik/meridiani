@@ -40,6 +40,7 @@ export type LeaderboardScopes = {
 };
 
 type LeaderboardsBaseProps = {
+  className?: string;
   entries: LeaderboardEntry[];
   currentPlayerName: string;
   content: LeaderboardContent;
