@@ -1,10 +1,11 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import styles from './GameButton.module.css';
 
 export type GameButtonType =
   'start' | 'pause' | 'stop' | 'new-game' | 'resume' | 'submit' | 'back' | 'next' | 'help' | 'light' | 'dark';
 
 export type GameButtonProps = {
+  ref?: Ref<HTMLButtonElement>;
   type: GameButtonType;
   onClick: () => void;
   disabled?: boolean;
@@ -12,7 +13,7 @@ export type GameButtonProps = {
   hover?: boolean;
 };
 
-const GameButton = ({ type, onClick, disabled = false, label, hover = false }: GameButtonProps) => {
+const GameButton = ({ ref, type, onClick, disabled = false, label, hover = false }: GameButtonProps) => {
   const hasLabel = label !== undefined;
 
   const icon = (
@@ -90,6 +91,7 @@ const GameButton = ({ type, onClick, disabled = false, label, hover = false }: G
   const variantClass = type === 'new-game' ? styles.newGame : styles[type];
   return (
     <button
+      ref={ref}
       className={[
         styles.button,
         variantClass,

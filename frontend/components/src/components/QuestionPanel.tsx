@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import GameButton from './GameButton';
 import styles from './QuestionPanel.module.css';
 
@@ -19,6 +19,7 @@ export type QuestionPanelProps = {
   questionLabel?: ReactNode;
   submitLabel?: ReactNode;
   nextLabel?: ReactNode;
+  nextButtonRef?: Ref<HTMLButtonElement>;
   // Brez onSkip ni gumba za preskok
   onSkip?: () => void;
   skipLabel?: ReactNode;
@@ -35,6 +36,7 @@ const QuestionPanel = ({
   questionLabel,
   submitLabel,
   nextLabel,
+  nextButtonRef,
   onSkip,
   skipLabel,
 }: QuestionPanelProps) => {
@@ -49,7 +51,7 @@ const QuestionPanel = ({
       <div className={styles.response}>
         {feedbackDetail}
         {isAnswerSubmitted ? (
-          onNext && <GameButton disabled={busy} type="next" onClick={onNext} label={nextLabel} />
+          onNext && <GameButton ref={nextButtonRef} disabled={busy} type="next" onClick={onNext} label={nextLabel} />
         ) : (
           <div className={styles.actions}>
             <GameButton

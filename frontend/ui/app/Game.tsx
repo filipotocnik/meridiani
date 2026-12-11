@@ -86,6 +86,8 @@ function Game() {
   const [confirmQuit, setConfirmQuit] = useState(false);
   const [busy, setBusy] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const guessInputRef = useRef<HTMLInputElement>(null);
+  const nextButtonRef = useRef<HTMLButtonElement>(null);
   const resultRef = useRef<HTMLElement>(null);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
   // Način Prepoznaj državo, za katerega igralec še izbira med vadbo in tekmovanjem
@@ -117,7 +119,8 @@ function Game() {
   const polarView = isPolarMap && playing
     ? (isAnswerSubmitted ? polarOverlay?.properties?.hemisphere : 'africa') : polarOverlay?.geometry;
   useEffect(() => {
-    (isQuizComplete ? resultRef.current : headingRef.current)?.focus({ preventScroll: true });
+    const target = isQuizComplete ? resultRef.current : nextButtonRef.current ?? guessInputRef.current ?? headingRef.current;
+    target?.focus({ preventScroll: true });
   }, [gameState, game.questionIndex, countryGuessMode, isAnswerSubmitted, isQuizComplete]);
 
   const clearMap = () => {
@@ -554,12 +557,12 @@ function Game() {
         <div className={styles.progress} aria-hidden="true"><i style={{width: `${100 * played / game.questions.length}%`}} /></div>
         <div className={styles.dockBody}>
           {isCountryGuess && !isAnswerSubmitted ? <CountryGuessPanel key={currentQuestion.id} prompt={currentQuestion.prompt}
-            inputLabel={guessText.inputLabel} questionLabel={questionLabel}
+            inputRef={guessInputRef} inputLabel={guessText.inputLabel} questionLabel={questionLabel}
             wrongAnswerMessage={guessText.wrongAnswer} submitLabel="Oddaj odgovor" skipLabel="Preskoči"
             onSubmit={answerCountryGuess} onSkip={() => void answerCountryGuess()} busy={busy} /> :
             <QuestionPanel question={currentQuestion} questionLabel={questionLabel} selectedAnswer={game.selectedAnswer ?? undefined}
               onSubmit={answerMapQuestion} feedback={feedback} feedbackDetail={feedbackDetail}
-              busy={busy} onNext={advance} onSkip={() => void answerMapQuestion()} skipLabel="Preskoči" submitLabel={busy ? 'Preverjanje …' : 'Oddaj odgovor'} nextLabel={nextLabel} />}
+              busy={busy} nextButtonRef={nextButtonRef} onNext={advance} onSkip={() => void answerMapQuestion()} skipLabel="Preskoči" submitLabel={busy ? 'Preverjanje …' : 'Oddaj odgovor'} nextLabel={nextLabel} />}
           {!confirmQuit && !isPaused && gameError}
         </div>
       </section>}
