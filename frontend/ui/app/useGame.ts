@@ -1,5 +1,4 @@
 import { useReducer } from "react";
-import type { QuestionFeedback } from "@meridiani/components";
 import { QuestionType, type CountryGuessQuestion, type LngLat, type Question } from "@/api/types";
 import type { WorldMapDisplay } from "@meridiani/components";
 import { gameText } from "./gameText";
@@ -15,7 +14,7 @@ export const GAME_MODES = [
   {
     id: 2,
     kind: "map",
-    ...gameText.modes.countriesAndRegions,
+    ...gameText.modes.findCountry,
     type: QuestionType.COUNTRIES,
     display: { city: true },
   },
@@ -72,7 +71,6 @@ export const GAME_MODES = [
   id: number;
   name: string;
   description: string;
-  icon: string;
   polarOnly?: true;
   display: WorldMapDisplay;
 } & ({ kind: "map"; type: QuestionType } | { kind: "countryGuess" }))[];
@@ -87,7 +85,8 @@ export type QuestionResult = {
   isCorrect: boolean;
   pointsEarned: number;
   quality: 'good' | 'medium' | 'bad';
-  distanceKm?: number;
+  distanceLabel?: string;
+  fact?: string;
   skipped?: boolean;
 };
 
@@ -98,7 +97,6 @@ export type GameData = {
   points: number;
   correctAnswers: number;
   questionResults: QuestionResult[];
-  answerFeedbacks: QuestionFeedback[];
   selectedAnswer: string | null;
   selectedCoordinates: LngLat | null;
   selectedCountry: string | null;
@@ -107,7 +105,7 @@ export type GameData = {
   error: string | null;
   elapsedMs: number;
   countryGuessGameId: string | null;
-  // Vadba v Ugotovi državo, brez časa in točk
+  // Vadba je brez časa in točk
   isPractice: boolean;
 };
 
@@ -127,10 +125,9 @@ export type GameAction =
   | {
       type: "submitAnswer";
       result: QuestionResult;
-      feedback: QuestionFeedback;
     }
-  | { type: "wrongGuess"; answer: string }
   | { type: "tick"; milliseconds: number }
+  | { type: "syncClock"; elapsedMs: number }
   | {
       type: "countryGuessFinished";
       hits: number;
@@ -147,7 +144,6 @@ export const initialGameData = (phase: GamePhase = "ready"): GameData => ({
   points: 0,
   correctAnswers: 0,
   questionResults: [],
-  answerFeedbacks: [],
   selectedAnswer: null,
   selectedCoordinates: null,
   selectedCountry: null,
@@ -189,13 +185,12 @@ export const gameReducer = (state: GameData, action: GameAction): GameData => {
       return {
         ...state,
         questionResults: [...state.questionResults, action.result],
-        answerFeedbacks: [...state.answerFeedbacks, action.feedback],
         points: state.points + action.result.pointsEarned,
         correctAnswers:
           state.correctAnswers + Number(action.result.isCorrect),
       };
-    case "wrongGuess":
-      return { ...state, selectedAnswer: action.answer };
+    case "syncClock":
+      return { ...state, elapsedMs: action.elapsedMs };
     case "tick":
       return { ...state, elapsedMs: state.elapsedMs + action.milliseconds };
     case "countryGuessFinished":

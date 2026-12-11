@@ -1,7 +1,6 @@
 /* Dvojni razred, ker se mora preglasiti s privzetimi slogi komponente Modal */
 .dialog.dialog {
-  position: relative;
-  width: min(100%, 25rem);
+  width: min(calc(100% - 2rem), 32rem);
   padding: 2.25rem 2rem 1.75rem;
   color: var(--color-text);
   text-align: left;
@@ -39,19 +38,11 @@
   stroke-width: 2;
 }
 
-.eyebrow {
-  margin: 0 0 0.5rem;
-  color: var(--color-accent-text);
-  font-size: 0.7rem;
-  font-weight: 850;
-  letter-spacing: 0.14em;
-}
-
 .title {
   margin: 0;
-  font-size: 1.85rem;
-  font-weight: 850;
-  letter-spacing: -0.045em;
+  padding-right: 1.75rem;
+  font: 800 2.15rem/1.1 var(--display-font);
+  letter-spacing: -.035em;
   line-height: 1.1;
 }
 
@@ -75,7 +66,7 @@
 /* Dve polji v isti vrstici, na ozkem zaslonu ena pod drugo */
 .row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
 }
 
@@ -116,8 +107,13 @@
 }
 
 select.input {
+  background: var(--dropdown-fill);
+  color: var(--dropdown-text);
+  border-color: var(--dropdown-border);
   cursor: pointer;
 }
+
+select.input:hover { background: var(--dropdown-hover); }
 
 .input::placeholder {
   color: var(--color-muted);
@@ -207,7 +203,7 @@ select.input {
   border: 0;
   border-radius: 0.75rem;
   background: var(--color-primary);
-  box-shadow: 0 0.5rem 1.25rem rgb(35 57 125 / 22%);
+  box-shadow: inset 0 -3px 0 rgb(0 0 0 / 15%);
   color: var(--color-on-primary);
   cursor: pointer;
   font-size: 0.95rem;
@@ -289,6 +285,6 @@ select.input {
   }
 
   .spinner {
-    animation-duration: 2s;
+    animation: none;
   }
 }

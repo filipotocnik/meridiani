@@ -51,8 +51,7 @@
 .sectionTitle {
   margin: 0 0 0.6rem;
   color: var(--color-text-strong);
-  font-size: 0.95rem;
-  font-weight: 800;
+  font: 800 1.15rem/1.25 var(--display-font);
 }
 
 .sectionHeader .sectionTitle {
@@ -80,8 +79,12 @@
 
 .pill {
   padding: 0.35rem 0.85rem;
-  border-radius: 999px;
-  font-size: 0.78rem;
+  min-height: 44px;
+  border: 0;
+  border-radius: .85rem;
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+  font-size: .9rem;
 }
 
 .pill:hover,
@@ -97,6 +100,8 @@
   border-top: 1px solid var(--color-divider);
 }
 
+.details { background: var(--color-card); border: 0; border-radius: var(--radius-card); padding: .3rem 1rem; }
+.details div:last-child { border-bottom: 0; }
 .details div {
   display: flex;
   justify-content: space-between;
@@ -152,6 +157,8 @@
 }
 
 .best strong {
+  color: var(--color-primary);
+  font: 800 1.25rem var(--display-font);
   font-variant-numeric: tabular-nums;
 }
 
@@ -228,7 +235,7 @@
   border: 0;
   border-radius: 0.75rem;
   background: var(--color-danger-button);
-  color: var(--color-on-primary);
+  color: white;
   cursor: pointer;
   font-size: 0.95rem;
   font-weight: 750;

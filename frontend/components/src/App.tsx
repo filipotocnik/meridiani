@@ -80,7 +80,8 @@ const LEADERBOARD_CONTENT: LeaderboardContent = {
   scoreNote: 'Earn points by exploring the map',
   tabsLabel: 'Game mode leaderboards',
   youLabel: 'YOU',
-  pointsLabel: 'pts',
+  playerLabel: 'Player',
+  pointsLabel: 'Points',
   emptyState: 'No scores yet. Be the first to play!',
   currentPlayerSummary: (rank) => (
     <>
@@ -111,16 +112,14 @@ const LEADERBOARD_ENTRIES: Record<string, LeaderboardEntry[]> = {
 
 const RESULT_SUMMARY_CONTENT: ResultSummaryContent = {
   heading: 'Your expedition',
-  pointsLabel: (maximumPoints) => `out of ${maximumPoints} possible points`,
-  resultMessage: (correct, total, percentage) => `${correct} of ${total} answers correct · ${percentage}%`,
+  playedLabel: (played, total) => `Played: ${played} of ${total}`,
+  scoreLabel: 'Points', selectionLabel: 'Selection', distanceLabel: 'Distance', factLabel: 'Did you know?',
   correctLabel: 'Correct',
   incorrectLabel: 'Incorrect',
   partiallyCorrectLabel: 'Close',
-  reviewLabel: 'Review',
   answersHeading: 'Answer review',
-  questionLabel: (number) => `Question ${number}`,
   correctAnswerLabel: (answer) => <>Correct answer: {answer}</>,
-  pointsUnit: 'pts',
+  correctCountLabel: 'Correct answers',
   replayLabel: 'Replay demo',
 };
 

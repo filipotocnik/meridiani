@@ -7,7 +7,7 @@ import { countryGuessGames, countryGuessRounds, features, gameResults, guessCoun
 import { isAcceptedCountryName, pointsForGuessTime } from "../countryGuess.js";
 
 const QUESTIONS_PER_GAME = 10;
-// Id načina Ugotovi državo v GAME_MODES na frontendu
+// Id načina Prepoznaj državo v GAME_MODES na frontendu
 const COUNTRY_GUESS_MODE_ID = 3;
 const POLAR_GUESS_MODE_ID = 9;
 const MAX_ANSWER_LENGTH = 100;
@@ -69,6 +69,7 @@ const endRound = async (
   game: Game,
   pending: PendingRound[],
   status: "correct" | "skipped",
+  pauseForReview: boolean,
   lastAnswer?: string,
 ) => {
   const [round, ...remaining] = pending;
@@ -107,7 +108,10 @@ const endRound = async (
       });
     }
   }
-  return { isCorrect: status === "correct", correctAnswer: round.name, finished, pointsEarned: points };
+  if (!finished && !game.isPractice && pauseForReview) {
+    await tx.update(countryGuessGames).set({ pausedAt: now }).where(eq(countryGuessGames.id, game.id));
+  }
+  return { isCorrect: status === "correct", correctAnswer: round.name, finished, pointsEarned: points, elapsedMs };
 };
 
 export const countryGuessRouter = Router();
@@ -152,7 +156,7 @@ countryGuessRouter.post("/games", async (req, res) => {
       id: game.id,
       questions: countries.map(({ id, mapName }) => ({
         id,
-        prompt: polar ? "Kateri pojem je označen?" : "Katera država je označena?",
+        prompt: polar ? "Vpiši ime označenega pojma." : "Vpiši ime označene države.",
         fact: "",
         mapName,
       })),
@@ -181,7 +185,7 @@ countryGuessRouter.post("/games/:gameId/guess", async (req, res) => {
     const round = requireCurrentRound(pending, questionId);
 
     if (isAcceptedCountryName(answer, [round.name, ...round.aliases])) {
-      return endRound(tx, game, pending, "correct", answer);
+      return endRound(tx, game, pending, "correct", req.body.pauseForReview === true, answer);
     }
 
     await tx
@@ -207,7 +211,7 @@ countryGuessRouter.post("/games/:gameId/skip", async (req, res) => {
     const game = await lockRunningGame(tx, gameId);
     const pending = await pendingRounds(tx, gameId);
     requireCurrentRound(pending, questionId);
-    return endRound(tx, game, pending, "skipped");
+    return endRound(tx, game, pending, "skipped", req.body.pauseForReview === true);
   });
 
   res.json(result);

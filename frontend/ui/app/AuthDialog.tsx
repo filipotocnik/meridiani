@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Modal } from '@meridiani/components';
 import { ApiError } from '@/api/api';
 import type { LoginData, RegistrationData } from '@/api/types';
@@ -107,7 +107,11 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
     const errors = validate(mode, values);
     setFieldErrors(errors);
     setFormError(null);
-    if (Object.keys(errors).length > 0) return;
+    const firstError = Object.keys(errors)[0];
+    if (firstError) {
+      document.getElementById(`${id}-${firstError}`)?.focus();
+      return;
+    }
 
     setIsSubmitting(true);
     try {
@@ -121,10 +125,6 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
       setFormError(error instanceof ApiError ? error.message : text.errors.unavailable);
       setIsSubmitting(false);
     }
-  };
-
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') onClose();
   };
 
   const fieldProps = (field: Field) => ({
@@ -147,15 +147,14 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
   const passwordType = isPasswordVisible ? 'text' : 'password';
 
   return (
-    <Modal isOpen className={styles.dialog}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={closeOnEscape}>
+    <Modal isOpen className={styles.dialog} labelledBy={titleId} onCancel={onClose}>
+      <div>
         <button type="button" className={styles.close} aria-label={text.closeLabel} onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
 
-        <p className={styles.eyebrow}>{text.eyebrow}</p>
         <h1 id={titleId} className={styles.title}>
           {content.title}
         </h1>
@@ -286,7 +285,7 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
 
         <p className={styles.switch}>
           {content.switchQuestion}{' '}
-          <button type="button" onClick={switchMode}>
+          <button type="button" disabled={isSubmitting} onClick={switchMode}>
             {content.switchAction}
           </button>
         </p>

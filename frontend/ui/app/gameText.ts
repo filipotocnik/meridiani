@@ -16,194 +16,58 @@ export const gameText = {
     polar_areas: 'Polarna območja',
   } satisfies Record<MapRegion, string>,
   modes: {
-    capitalCities: {
-      name: 'Glavna mesta',
-      description: 'Poišči glavna mesta na zemljevidu.',
-      icon: '🏙️',
-    },
-    countriesAndRegions: {
-      name: 'Države in regije',
-      description: 'Odkrij države in njihove regije.',
-      icon: '🗺️',
-    },
-    guessCountry: {
-      name: 'Ugotovi državo',
-      description: 'Na zemljevidu je označena država. Čim hitreje vpiši njeno ime.',
-      icon: '⏱️',
-    },
-    findPolarTerm: {
-      name: 'Poišči pojem',
-      description: 'Na globusu poišči imenovano polarno območje in klikni vanj.',
-      icon: '🗺️',
-    },
-    guessPolarTerm: {
-      name: 'Ugani pojem',
-      description: 'Na globusu je označeno območje. Vpiši njegovo ime.',
-      icon: '⏱️',
-    },
-    landforms: {
-      name: 'Relief',
-      description: 'Poišči gorstva, nižine, polotoke in vulkane.',
-      icon: '⛰️',
-    },
-    seas: {
-      name: 'Morja',
-      description: 'Poišči morja, zalive in ožine okoli Evrope.',
-      icon: '🌊',
-    },
-    lakes: {
-      name: 'Jezera',
-      description: 'Poišči največja in najbolj znana evropska jezera.',
-      icon: '💧',
-    },
-    rivers: {
-      name: 'Reke',
-      description: 'Poišči velike evropske reke.',
-      icon: '🏞️',
-    },
-    startAction: 'Začni igrati',
-    loadingAction: 'Nalaganje vprašanj…',
-    actionArrow: '→',
+    capitalCities: { name: 'Glavna mesta', description: 'Poišči glavno mesto.' },
+    findCountry: { name: 'Poišči državo', description: 'Izberi obris iskane države.' },
+    guessCountry: { name: 'Prepoznaj državo', description: 'Vpiši ime označene države.' },
+    findPolarTerm: { name: 'Poišči pojem', description: 'Izberi poimenovan pojem.' },
+    guessPolarTerm: { name: 'Ugani pojem', description: 'Vpiši ime označenega pojma.' },
+    landforms: { name: 'Relief', description: 'Poišči gorstvo, nižino ali vrh.' },
+    seas: { name: 'Morja', description: 'Poišči morje, zaliv ali ožino.' },
+    lakes: { name: 'Jezera', description: 'Poišči jezero.' },
+    rivers: { name: 'Reke', description: 'Poišči reko.' },
   },
   leaderboard: {
-    tabsLabel: 'Lestvice po načinu igre',
-    loadingState: 'Nalaganje lestvice…',
     scopesLabel: 'Katere igralce prikaže lestvica',
     classScope: 'Moj razred',
     allScope: 'Vsi',
     guestNotice: 'Vpiši šolo in razred ter se pomeri s sošolci.',
     guestAction: 'Prijava',
-    title: 'Vsi igralci',
-    subtitle: 'Najboljši rezultati tega tedna',
-    classTitle: (grade: number, classLetter: string) => `${grade}. ${classLetter}`,
-    periodLabel: 'TEDENSKO',
-    youLabel: 'TI',
-    pointsLabel: 'točk',
-    emptyState: 'Na lestvici še ni rezultatov. Bodi prvi, ki bo igral!',
-    currentPlayerSummary: (rank: number) => `Trenutno si na ${rank}. mestu.`,
-  },
-  map: {
-    loadingState: 'Nalaganje zemljevida…',
+    classTitle: (grade: number, letter: string) => `Lestvica razreda ${grade}. ${letter}`,
+    tabsLabel: 'Igra', loadingState: 'Nalaganje rezultatov …',
+    eyebrow: '', title: 'Tedenska lestvica', subtitle: 'Najboljši osebni rezultati zadnjih sedmih dni.',
+    periodLabel: '', scoreNote: '', youLabel: 'ti', pointsLabel: 'Točke', playerLabel: 'Igralec',
+    emptyState: 'Za to igro v zadnjih sedmih dneh še ni rezultatov.',
+    currentPlayerSummary: (rank: number) => `Tvoje mesto: ${rank}.`,
   },
   results: {
-    heading: 'Konec igre',
-    pointsLabel: (maximumPoints: number) => `od ${maximumPoints} točk`,
-    resultMessage: (correctAnswers: number, totalQuestions: number, percentage: number) =>
-      percentage === 100
-        ? 'Odlično — pravilno si odgovoril na vsa vprašanja.'
-        : `Pravilno si odgovoril na ${correctAnswers} od ${totalQuestions} vprašanj.`,
-    correctLabel: 'Pravilno',
-    partiallyCorrectLabel: 'Deloma',
-    incorrectLabel: 'Napačno',
-    skippedLabel: 'Preskočeno',
-    reviewLabel: 'Pregled',
-    answersHeading: 'Tvoji odgovori',
-    questionLabel: (questionNumber: number) => `Vprašanje ${questionNumber}`,
-    correctAnswerLabel: (answer: string) => `Odgovor: ${answer}`,
-    pointsUnit: 'točk',
-    replayLabel: 'Igraj znova',
+    heading: 'Igra zaključena!', earlyHeading: 'Povzetek igre',
+    playedLabel: (played: number, total: number) => `Odigrana vprašanja: ${played} od ${total}`,
+    scoreLabel: 'Točke', selectionLabel: 'Izbira', distanceLabel: 'Oddaljenost', factLabel: 'Ali veš?',
+    correctLabel: 'Pravilno', partiallyCorrectLabel: 'Delno pravilno', incorrectLabel: 'Napačno', skippedLabel: 'Preskočeno',
+    answersHeading: 'Pregled odgovorov',
+    correctAnswerLabel: (answer: string) => `Rešitev: ${answer}`, correctCountLabel: 'Pravilni odgovori', replayLabel: 'Nova igra',
   },
-  playerName: 'Raziskovalec',
-  playerPointsLabel: 'Točke',
   question: {
-    label: (questionNumber: number, totalQuestions: number) => `Vprašanje ${questionNumber} od ${totalQuestions}`,
-    selectedAnswerLabel: 'Izbrano:',
-    correctAreaLabel: 'Pravilno:',
-    checkingAnswerLabel: 'Preverjanje odgovora…',
-    submitLabel: 'Oddaj odgovor',
-    nextLabel: 'Naslednje vprašanje',
-    skipLabel: 'Preskoči',
-    skippedAnswer: 'Brez odgovora',
+    label: (n: number, total: number) => `Vprašanje ${n} od ${total}`, skippedAnswer: 'Brez odgovora',
   },
   polarGuess: {
-    label: (questionNumber: number, totalQuestions: number) => `Pojem ${questionNumber} od ${totalQuestions}`,
-    inputLabel: 'Ime označenega pojma',
-    placeholder: 'Vpiši ime pojma',
-    wrongAnswer: 'To ni pravi pojem. Poskusi znova ali pojdi naprej.',
+    inputLabel: 'Ime pojma',
+    wrongAnswer: 'To ni pravi pojem. Poskusi znova ali izberi Preskoči.',
   },
   countryGuess: {
-    label: (questionNumber: number, totalQuestions: number) => `Država ${questionNumber} od ${totalQuestions}`,
-    inputLabel: 'Ime označene države',
-    placeholder: 'Vpiši ime države',
-    skipLabel: 'Naprej',
-    wrongAnswer: 'To ni prava država. Poskusi znova ali pojdi naprej.',
-    previousCorrect: (country: string) => `Pravilno: ${country}`,
-    previousSkipped: (country: string) => `Prejšnji odgovor: ${country}`,
-    skippedAnswer: 'Brez odgovora',
-    submittedAnswer: (answer: string) => `Tvoj odgovor: ${answer}`,
-    timeLabel: 'Čas',
-    correctAnswersLabel: 'Pravilni odgovori',
-    chooseTypeTitle: 'Vadba ali tekmovanje?',
-    chooseTypeDescription: 'Izberi, ali želiš vaditi ali tekmovati za mesto na lestvici.',
-    practice: {
-      name: 'Vadba',
-      description: 'Igra brez merjenja časa in točk. Rezultat se ne shrani.',
-      icon: '🎯',
-    },
-    competition: {
-      name: 'Tekmovanje',
-      description: 'Igra s časom in točkami. Rezultat gre na lestvico.',
-      icon: '🏆',
-    },
-    results: {
-      resultMessage: (correctAnswers: number, totalQuestions: number, percentage: number) =>
-        percentage === 100
-          ? 'Odlično — prepoznal si vse države.'
-          : `Prepoznal si ${correctAnswers} od ${totalQuestions} držav.`,
-    },
+    inputLabel: 'Ime države',
+    wrongAnswer: 'To ni prava država. Poskusi znova ali izberi Preskoči.',
+    practice: { name: 'Vadba', description: 'Brez časa in točk. Rezultat ne šteje za lestvico.' },
+    competition: { name: 'Tekmovanje', description: 'Hitrejši pravilni odgovori prinesejo več točk. Za lestvico igraj s prijavo.' },
   },
   errors: {
-    unknown: 'Prišlo je do napake. Poskusi znova.',
-    loadMap: (error: string) =>
-      `Zemljevida ni bilo mogoče naložiti. Osveži stran in poskusi znova. ${error}`,
-    leaderboardUnavailable: (error: string) => `Lestvica trenutno ni na voljo. ${error}`,
-    noQuestions: 'Za ta način igre še ni na voljo vprašanj.',
-    loadQuestions: (error: string) => `Vprašanj ni bilo mogoče naložiti. ${error}`,
-    checkAnswer: (error: string) => `Odgovora ni bilo mogoče preveriti. ${error}`,
-    updateGame: (error: string) => `Igre ni bilo mogoče posodobiti. ${error}`,
-    saveResult: (error: string) => `Rezultata ni bilo mogoče shraniti. ${error}`,
-  },
-  feedback: {
-    correct: 'Pravilno!',
-    partiallyCorrect: 'Skoraj — odgovor je delno pravilen.',
-    correctLocation: (coordinates: string) => `Pravilna lokacija je ${coordinates}.`,
-  },
-  instructions: {
-    backLabel: 'Nazaj',
-    eyebrow: 'KAKO IGRATI',
-    title: 'Razišči svet, vprašanje za vprašanjem.',
-    description: 'Izberi izziv, poišči odgovor na zemljevidu in ga oddaj za točke.',
-    steps: [
-      {
-        title: 'Izberi izziv.',
-        description: 'Najprej izberi regijo, nato način igre.',
-      },
-      {
-        title: 'Poišči odgovor.',
-        description: 'Preberi vprašanje in na zemljevidu izberi kraj.',
-      },
-      {
-        title: 'Oddaj odgovor in zbiraj točke.',
-        description: 'Za pravilne odgovore na vprašanja v izbranem načinu igre osvoji točke.',
-      },
-    ],
-  },
-  controls: {
-    pause: 'Začasno ustavi igro',
-    stop: 'Končaj igro',
-    back: 'Nazaj',
-    pausedEyebrow: 'IGRA JE ZAČASNO USTAVLJENA',
-    chooseRegionTitle: 'Izberi regijo',
-    chooseRegionDescription: 'Kje želiš vaditi?',
-    pausedTitle: 'Igra je začasno ustavljena',
-    chooseModeTitle: 'Izberi način igre',
-    pausedDescription: 'Nadaljuj trenutno igro ali začni novo.',
-    chooseModeDescription: 'Izberi izziv za svoj krog.',
-    noModes: 'Za to regijo še ni načinov igre.',
-    resume: 'Nadaljuj igro',
-    newGame: 'Začni novo igro',
-    darkTheme: 'Temni način',
-    lightTheme: 'Svetli način',
+    unknown: 'Poskusi znova.', loadMap: () => 'Zemljevida ni bilo mogoče naložiti.',
+    leaderboardUnavailable: () => 'Lestvice ni bilo mogoče naložiti.',
+    noQuestions: 'Za to igro še ni vprašanj. Izberi drugo.',
+    loadQuestions: () => 'Vprašanj ni bilo mogoče naložiti. Poskusi znova.',
+    checkAnswer: () => 'Odgovora ni bilo mogoče preveriti. Poskusi znova.',
+    updateGame: () => 'Igre ni bilo mogoče posodobiti. Poskusi znova.',
+    saveResult: () => 'Rezultata ni bilo mogoče shraniti na lestvico.',
   },
   auth: {
     eyebrow: 'MERIDIANI',
@@ -213,8 +77,8 @@ export const gameText = {
     emailLabel: 'E-pošta',
     firstNameLabel: 'Ime',
     lastNameLabel: 'Priimek',
+    usernameHint: 'To ime je prikazano na lestvici.',
     usernameLabel: 'Uporabniško ime',
-    usernameHint: 'Prikazano je na lestvicah namesto imena in priimka.',
     passwordLabel: 'Geslo',
     passwordHint: 'Vsaj 8 znakov',
     passwordConfirmLabel: 'Ponovi geslo',
@@ -243,9 +107,9 @@ export const gameText = {
       switchAction: 'Prijavi se',
     },
     errors: {
-      email: 'Vpiši veljaven e-poštni naslov.',
       firstName: 'Vpiši ime.',
       lastName: 'Vpiši priimek.',
+      email: 'Vpiši veljaven e-poštni naslov.',
       username: 'Uporabniško ime ima od 3 do 50 znakov: črke, številke, pike, vezaje in podčrtaje.',
       passwordRequired: 'Vpiši geslo.',
       passwordLength: 'Geslo mora imeti od 8 do 128 znakov.',
@@ -298,10 +162,6 @@ export const gameText = {
     resultsError: 'Rezultatov trenutno ni mogoče naložiti.',
     logout: 'Odjava',
   },
-  footer: {
-    name: 'Meridiani',
-    description: 'Šolski projekt',
-  },
 } as const;
 
 export const formatTime = (milliseconds: number) => {
@@ -310,7 +170,9 @@ export const formatTime = (milliseconds: number) => {
   return `${Math.floor(totalSeconds / 60)}:${seconds}`;
 };
 
-export const formatCoordinates = ({ lng, lat }: LngLat) => `${lat.toFixed(2)}, ${lng.toFixed(2)}`;
+const degrees = new Intl.NumberFormat('sl-SI', { maximumFractionDigits: 2 });
+export const formatCoordinates = ({ lng, lat }: LngLat) =>
+  `${degrees.format(Math.abs(lat))}° ${lat < 0 ? 'J' : 'S'}, ${degrees.format(Math.abs(lng))}° ${lng < 0 ? 'Z' : 'V'}`;
 
-export const formatPlaceName = (city: string | undefined, country: string | undefined, coordinates: LngLat) =>
-  city && country ? `${city}, ${country}` : (country ?? formatCoordinates(coordinates));
+export const formatDistance = (km: number) => km < 0.001 ? 'manj kot 1 m'
+  : km < 1 ? `${Math.round(km * 1000)} m` : `${Math.round(km).toLocaleString('sl-SI')} km`;

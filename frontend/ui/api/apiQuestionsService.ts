@@ -70,6 +70,18 @@ export const checkQuestionAnswer = async (
   };
 };
 
+export const skipMapQuestion = async (questionId: number) => {
+  const data = await requestJson('/questions/skip', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ questionId }),
+  });
+  if (!isRecord(data) || typeof data.name !== 'string' || !isGeometry(data.correctAnswer)) {
+    throw new TypeError('Invalid question solution returned by the API');
+  }
+  return { name: data.name, correctAnswer: data.correctAnswer };
+};
+
 export const getQuestionsForType = async (type: QuestionType, region: MapRegion): Promise<Question[]> => {
   const query = new URLSearchParams({ type, region });
   const data = await requestJson(`/questions?${query}`);

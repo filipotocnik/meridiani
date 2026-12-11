@@ -63,7 +63,7 @@ export const checkCountryGuess = async ({
   questionId,
   answer,
 }: CheckCountryGuess): Promise<CountryGuessFeedback> => {
-  const data = await postJson(`${gamePath(gameId)}/guess`, { questionId, answer });
+  const data = await postJson(`${gamePath(gameId)}/guess`, { questionId, answer, pauseForReview: true });
 
   if (!isFeedback(data)) {
     throw new TypeError('Invalid country guess feedback returned by the API');
@@ -73,7 +73,7 @@ export const checkCountryGuess = async ({
 };
 
 export const skipCountry = async ({ gameId, questionId }: CountryGuessRound): Promise<CountryGuessFeedback> => {
-  const data = await postJson(`${gamePath(gameId)}/skip`, { questionId });
+  const data = await postJson(`${gamePath(gameId)}/skip`, { questionId, pauseForReview: true });
 
   if (!isFeedback(data)) {
     throw new TypeError('Invalid country guess feedback returned by the API');

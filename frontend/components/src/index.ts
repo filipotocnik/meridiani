@@ -47,5 +47,7 @@ export type {
   QuestionPanelProps,
   QuestionPanelQuestion,
 } from './components/QuestionPanel';
+export { default as AnswerOutcome } from './components/AnswerOutcome';
+export { resultLabelKey } from './components/answerFeedback';
 export { default as ResultSummary } from './components/ResultSummary';
 export type { ResultSummaryContent, ResultSummaryProps } from './components/ResultSummary';

@@ -132,6 +132,7 @@ export interface CountryGuessFeedback {
   correctAnswer: string | null;
   finished: boolean;
   pointsEarned: number;
+  elapsedMs?: number;
 }
 
 export interface CountryGuessResult {

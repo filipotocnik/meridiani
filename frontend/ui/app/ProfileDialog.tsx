@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Modal } from '@meridiani/components';
 import { ApiError } from '@/api/api';
 import { getMyGameResults, getMyLatestResults, getMyResults } from '@/api/apiQuestionsService';
@@ -26,7 +26,7 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 type Screen = 'profile' | 'settings' | 'details' | 'password' | 'delete' | 'results';
-type PlayedMode = MyResult & { key: string; name: string; icon: string };
+type PlayedMode = MyResult & { key: string; name: string };
 
 const resultKey = ({ gameModeId, region }: MyResult) => `${gameModeId}-${region}`;
 
@@ -74,7 +74,7 @@ function ProfileDialog({ user, onClose, onSave, onChangePassword, onDelete, onLo
   const playedModes: PlayedMode[] = GAME_MODES.flatMap((mode) =>
     (results ?? [])
       .filter((result) => result.gameModeId === mode.id)
-      .map((result) => ({ ...result, key: resultKey(result), name: mode.name, icon: mode.icon })),
+      .map((result) => ({ ...result, key: resultKey(result), name: mode.name })),
   );
 
   const openScreen = (next: Screen, message: string | null = null) => {
@@ -84,10 +84,6 @@ function ProfileDialog({ user, onClose, onSave, onChangePassword, onDelete, onLo
 
   // Podzasloni urejanja se vrnejo v meni, meni in rezultati na profil
   const parentScreen: Screen = ['details', 'password', 'delete'].includes(screen) ? 'settings' : 'profile';
-
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') onClose();
-  };
 
   const title = {
     profile: text.title,
@@ -99,15 +95,14 @@ function ProfileDialog({ user, onClose, onSave, onChangePassword, onDelete, onLo
   }[screen];
 
   return (
-    <Modal isOpen className={authStyles.dialog}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={closeOnEscape}>
+    <Modal isOpen className={authStyles.dialog} labelledBy={titleId} onCancel={onClose}>
+      <div>
         <button type="button" className={authStyles.close} aria-label={authText.closeLabel} onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
 
-        <p className={authStyles.eyebrow}>{authText.eyebrow}</p>
         <div className={styles.titleRow}>
           {screen !== 'profile' && (
             <button
@@ -192,7 +187,7 @@ function ProfileDialog({ user, onClose, onSave, onChangePassword, onDelete, onLo
                     {playedModes.map((mode) => (
                       <li key={mode.key}>
                         <span>
-                          <span aria-hidden="true">{mode.icon}</span> {mode.name}
+                          {mode.name}
                           <small>{gameText.regions[mode.region]}</small>
                         </span>
                         <strong>{mode.bestPoints.toLocaleString('sl-SI')}</strong>

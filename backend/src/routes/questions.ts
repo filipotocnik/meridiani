@@ -3,7 +3,7 @@ import { Router } from "express";
 import { db } from "../db/index.js";
 import { features, guessCountries, isQuestionRegion, questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
 import { polarTerms } from "../db/seedQuestions/polar_areas/terms.js";
-import { scoreAnswer, type LngLat } from "../scoring.js";
+import { getQuestionSolution, scoreAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
 
@@ -14,6 +14,9 @@ const isPlayableCategory = (value: unknown): value is PlayableCategory =>
 
 // Brez parametra region igra uporablja Evropo, da obstoječi frontend deluje nespremenjen
 const DEFAULT_REGION: QuestionRegion = "europe";
+
+const isQuestionId = (id: unknown): id is number =>
+  typeof id === "number" && Number.isInteger(id) && id >= -2147483648 && id <= 2147483647;
 
 const isLngLat = (value: unknown): value is LngLat => {
   const { lng, lat } = (value ?? {}) as Record<string, unknown>;
@@ -66,15 +69,29 @@ questionsRouter.get("/", async (req, res) => {
   res.json(rows);
 });
 
+questionsRouter.post("/skip", async (req, res) => {
+  const questionId = req.body?.questionId;
+  if (!isQuestionId(questionId)) {
+    res.status(400).json({ error: "Manjka ID vprašanja" });
+    return;
+  }
+  const solution = await getQuestionSolution(questionId);
+  if (!solution) {
+    res.status(404).json({ error: `Vprašanje ${questionId} ne obstaja` });
+    return;
+  }
+  res.json(solution);
+});
+
 questionsRouter.post("/check", async (req, res) => {
   const { questionId, answer, selectedCountry } = (req.body ?? {}) as Record<string, unknown>;
-  if (!Number.isInteger(questionId) || !isLngLat(answer) ||
-    (selectedCountry !== undefined && typeof selectedCountry !== "string")) {
+  if (!isQuestionId(questionId) || !isLngLat(answer) ||
+      (selectedCountry !== undefined && typeof selectedCountry !== "string")) {
     res.status(400).json({ error: "Telo zahteve mora vsebovati questionId in answer z lng in lat" });
     return;
   }
 
-  const feedback = await scoreAnswer(questionId as number, answer, selectedCountry);
+  const feedback = await scoreAnswer(questionId, answer, selectedCountry);
   if (!feedback) {
     res.status(404).json({ error: `Vprašanje ${questionId} ne obstaja` });
     return;

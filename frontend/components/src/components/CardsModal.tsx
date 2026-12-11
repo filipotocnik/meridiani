@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useId, type ReactNode } from 'react';
 import styles from './CardsModal.module.css';
 import GameButton from './GameButton';
 import Modal from './Modal';
@@ -27,15 +27,16 @@ const CardsModal = ({
   footer,
   backButton,
 }: CardsModalProps) => {
+  const titleId = useId();
   return (
-    <Modal isOpen={isOpen} className={`${styles.modal} ${backButton ? styles.withBack : ''}`}>
+    <Modal labelledBy={titleId} onCancel={backButton?.onClick} isOpen={isOpen} className={`${styles.modal} ${backButton ? styles.withBack : ''}`}>
       {backButton && (
         <div className={styles.backRow}>
           <GameButton type="back" onClick={backButton.onClick} label={backButton.label} />
         </div>
       )}
       {eyebrow && <p className={styles.eyebrow}>{eyebrow}</p>}
-      <h1 className={styles.title}>{title}</h1>
+      <h1 id={titleId} className={styles.title}>{title}</h1>
       {description && <p className={styles.description}>{description}</p>}
       {children !== undefined && children !== null && children !== false && (
         <div className={styles.cards}>{children}</div>
