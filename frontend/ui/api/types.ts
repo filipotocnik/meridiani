@@ -82,6 +82,7 @@ export interface Question {
   prompt: string;
   fact: string;
   locationName?: string;
+  mapName?: string;
 }
 
 export interface CheckQuestionAnswer {
@@ -154,6 +155,7 @@ export enum QuestionType {
   SEAS = 'seas',
   LAKES = 'lakes',
   RIVERS = 'rivers',
+  POLAR_TERMS = 'polar_terms',
 }
 
 export type GeoJsonPosition = Position;

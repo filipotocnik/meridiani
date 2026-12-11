@@ -26,14 +26,14 @@
   pointer-events: none;
 }
 
-.startSpinner.startSpinner > span {
+.startSpinner.startSpinner>span {
   display: block;
   width: 100%;
   height: 100%;
   border-width: 0.2rem;
 }
 
-.startButton > button {
+.startButton>button {
   z-index: 1;
 }
 
@@ -238,6 +238,16 @@ button.account:focus-visible,
   background: #ffd740;
 }
 
+.polarFeedback .guessKey::before {
+  border-radius: 50%;
+  background: #3fb1ce;
+}
+
+.polarFeedback .answerKey::before {
+  border-color: #901457;
+  background: #901457;
+}
+
 .notices {
   position: absolute;
   z-index: 4;
@@ -259,7 +269,7 @@ button.account:focus-visible,
   padding: 0.75rem 1rem;
 }
 
-.notices p + p {
+.notices p+p {
   border-top: 1px solid var(--color-warning-border);
 }
 
@@ -283,6 +293,24 @@ button.account:focus-visible,
 }
 
 @media (max-width: 600px) {
+  .shell .polarLeaderboard {
+    max-height: calc(50dvh - 3rem);
+    overflow-y: auto;
+  }
+
+  .shell .polarPanel {
+    bottom: 2.75rem;
+  }
+
+  .shell:has(.polarPanel) :global(.maplibregl-ctrl-attrib-inner) {
+    max-height: 4.5rem;
+    overflow-y: auto;
+  }
+
+  .shell:has(:global(.maplibregl-compact-show)) .polarPanel {
+    bottom: 6rem;
+  }
+
   .cardIcon {
     margin-bottom: 0.7rem;
   }
@@ -313,6 +341,7 @@ button.account:focus-visible,
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .mapBlurOverlay,
   button.account {
     transition: none;

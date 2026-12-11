@@ -29,7 +29,7 @@ import type {
   LeaderboardEntry as ComponentLeaderboardEntry,
   ResultSummaryContent,
 } from '@meridiani/components';
-import { getMapGeoData } from '@/api/apiGeoService';
+import { getMapGeoData, getPolarAreas } from '@/api/apiGeoService';
 import { QuestionType, type LeaderboardScope, type MapGeoData } from '@/api/types';
 import {
   checkCountryGuess,
@@ -85,7 +85,7 @@ const COUNTRY_GUESS_TYPES = [
 const REGIONS = Object.keys(gameText.regions) as MapRegion[];
 
 function availableModes(region: MapRegion) {
-  return region === 'antarctica' ? [] : GAME_MODES;
+  return GAME_MODES.filter((mode) => ('polarOnly' in mode) === (region === 'polar_areas'));
 }
 
 const maxPointsPerQuestion = 1000;
@@ -109,6 +109,7 @@ function Game() {
   const modeRequestId = useRef(0);
   const answerRequestId = useRef(0);
   const [geojson, setGeojson] = useState<MapGeoData | null>(null);
+  const [polarAreas, setPolarAreas] = useState<MapGeoData | null>(null);
   const [isMapLoaded, setIsMapLoaded] = useState(false);
   const [isHelpOpen, setIsHelpOpen] = useState(false);
   const [isAuthOpen, setIsAuthOpen] = useState(false);
@@ -149,11 +150,20 @@ function Game() {
   const modes = isSelectingMode ? availableModes(region) : [];
   const isCountryGuess = game.activeMode?.kind === 'countryGuess';
   const isCountriesMode = game.activeMode?.kind === 'map' && game.activeMode.type === QuestionType.COUNTRIES;
+  const isPolar = region === 'polar_areas';
+  const isPolarMap = game.activeMode?.kind === 'map' && game.activeMode.type === QuestionType.POLAR_TERMS;
+  const isAreaQuiz = isCountriesMode || isPolarMap;
+  const guessText = isPolar ? gameText.polarGuess : gameText.countryGuess;
   const isCountryGuessRunning = isCountryGuess && game.phase === 'started';
-  const highlightedCountry =
-    (isCountryGuessRunning || (isCountryGuess && isPaused)) && currentQuestion && 'mapName' in currentQuestion
-      ? currentQuestion.mapName
-      : null;
+  const highlightedCountry = isCountryGuess && (game.phase === 'started' || isPaused) ? currentQuestion?.mapName ?? null : null;
+  const isPolarGame = isPolar && (game.phase === 'started' || isPaused);
+  const revealPolarAnswer = isPolarMap && isAnswerSubmitted;
+  const polarOverlay = isPolarGame && (isCountryGuess || revealPolarAnswer)
+    ? polarAreas?.features.find(({ properties }) => properties?.mapName === currentQuestion?.mapName)
+    : undefined;
+  const polarView = isPolarGame && isPolarMap
+    ? (revealPolarAnswer ? polarOverlay?.properties?.hemisphere : 'africa')
+    : polarOverlay?.geometry;
   const lastResult = game.questionResults[game.questionResults.length - 1];
   const notices = [mapError, activeLeaderboardError, game.error].filter(
     (notice): notice is string => notice !== null,
@@ -224,6 +234,11 @@ function Game() {
     const requestId = ++modeRequestId.current;
     dispatch({ type: 'loading', modeId: mode.id });
     try {
+      if (isPolar && !polarAreas) {
+        const areas = await getPolarAreas();
+        if (requestId !== modeRequestId.current) return;
+        setPolarAreas(areas);
+      }
       const countryGuessGame = mode.kind === 'countryGuess' ? await createCountryGuessGame(isPractice, region) : null;
       const questions = mode.kind === 'countryGuess' ? (countryGuessGame?.questions ?? []) : await getQuestionsForType(mode.type, region);
       if (requestId !== modeRequestId.current) return;
@@ -299,7 +314,7 @@ function Game() {
           [result.name],
           result.correctness === 'no' ? { guess: game.selectedCoordinates, target: correctLocation } : undefined,
         );
-      } else {
+      } else if (!isPolarMap) {
         mapRef.current?.showAnswerGeometry(result.correctAnswer, game.selectedCoordinates, correctLocation);
         const distance = result.distanceKm;
         const distanceLabel = distance < 1 ? `${Math.round(distance * 1000)} m` : `${Math.round(distance)} km`;
@@ -321,7 +336,7 @@ function Game() {
             : result.correctness === 'partially'
               ? 'medium'
               : 'bad',
-        distanceKm: isCountriesMode ? undefined : result.distanceKm,
+        distanceKm: isAreaQuiz ? undefined : result.distanceKm,
       };
       dispatch({
         type: 'submitAnswer',
@@ -412,8 +427,8 @@ function Game() {
       hits: result.hits,
       points: result.points,
       elapsedMs: result.elapsedMs,
-      questionResults: result.rounds.map((round) => ({
-        prompt: gameText.countryGuess.prompt,
+      questionResults: result.rounds.map((round, index) => ({
+        prompt: game.questions[index].prompt,
         submittedAnswer: round.submittedAnswer
           ? gameText.countryGuess.submittedAnswer(round.submittedAnswer)
           : gameText.countryGuess.skippedAnswer,
@@ -519,8 +534,8 @@ function Game() {
   }, [isCountryGuessRunning, dispatch]);
 
   useEffect(() => {
-    mapRef.current?.highlightCountry(highlightedCountry);
-  }, [highlightedCountry]);
+    mapRef.current?.highlightCountry(isPolar ? null : highlightedCountry);
+  }, [isPolar, highlightedCountry]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -585,6 +600,8 @@ function Game() {
             ref={mapRef}
             geojson={geojson}
             region={region}
+            polarOverlay={polarOverlay}
+            polarView={polarView}
             theme={theme}
             display={display}
             style={{ width: '100vw', height: '100vh' }}
@@ -620,11 +637,11 @@ function Game() {
               correctAnswers={game.correctAnswers}
               totalQuestions={game.questions.length}
               maxPointsPerQuestion={
-                isCountryGuess ? maxPointsPerCountryGuess : isCountriesMode ? pointsPerCountryHit : maxPointsPerQuestion
+                isCountryGuess ? maxPointsPerCountryGuess : isAreaQuiz ? pointsPerCountryHit : maxPointsPerQuestion
               }
               questionResults={game.questionResults}
               onReplay={openRegionPicker}
-              content={isCountryGuess ? COUNTRY_GUESS_SUMMARY_CONTENT : RESULT_SUMMARY_CONTENT}
+              content={isCountryGuess && !isPolar ? COUNTRY_GUESS_SUMMARY_CONTENT : RESULT_SUMMARY_CONTENT}
               showPoints={!game.isPractice}
               stat={
                 isCountryGuess && !game.isPractice
@@ -706,16 +723,16 @@ function Game() {
             <PointsAward key={game.questionResults.length} points={lastResult.pointsEarned} />
           )}
           {isCountryGuessRunning && currentQuestion && (
-            <FloatingPanel position="left-center" mobilePosition="bottom-center">
+            <FloatingPanel position="left-center" mobilePosition="bottom-center" className={isPolar ? styles.polarPanel : undefined}>
               <CountryGuessPanel
                 key={currentQuestion.id}
                 prompt={currentQuestion.prompt}
-                questionLabel={gameText.countryGuess.label(game.questionIndex + 1, game.questions.length)}
-                inputLabel={gameText.countryGuess.inputLabel}
-                placeholder={gameText.countryGuess.placeholder}
+                questionLabel={guessText.label(game.questionIndex + 1, game.questions.length)}
+                inputLabel={guessText.inputLabel}
+                placeholder={guessText.placeholder}
                 skipLabel={gameText.countryGuess.skipLabel}
                 wrongAnswer={game.selectedAnswer}
-                wrongAnswerMessage={gameText.countryGuess.wrongAnswer}
+                wrongAnswerMessage={guessText.wrongAnswer}
                 previousResult={
                   lastResult && {
                     isCorrect: lastResult.isCorrect,
@@ -730,14 +747,14 @@ function Game() {
             </FloatingPanel>
           )}
           {gameState === 'started' && !isCountryGuess && (
-            <FloatingPanel position="left-center" mobilePosition="bottom-center">
+            <FloatingPanel position="left-center" mobilePosition="bottom-center" className={isPolar ? styles.polarPanel : undefined}>
               <QuestionPanel
                 question={currentQuestion}
                 selectedAnswer={game.selectedAnswer ?? undefined}
                 onSubmit={submitAnswer}
                 feedback={feedback}
-                feedbackDetail={isCountriesMode && feedback && lastResult ? (
-                  <span role="status">
+                feedbackDetail={isAreaQuiz && feedback && lastResult ? (
+                  <span role="status" className={isPolarMap ? styles.polarFeedback : undefined}>
                     {!lastResult.isCorrect && (
                       <span className={styles.guessKey}>{gameText.question.selectedAnswerLabel} <strong>{lastResult.submittedAnswer}</strong></span>
                     )}
@@ -756,6 +773,7 @@ function Game() {
       )}
       {(!game.activeMode || (isQuizComplete && !isCountryGuess)) && (
         <Leaderboards
+          className={isPolar ? styles.polarLeaderboard : undefined}
           entries={leaderboards}
           currentPlayerName={currentPlayer}
           content={

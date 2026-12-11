@@ -53,11 +53,27 @@ export const GAME_MODES = [
     type: QuestionType.RIVERS,
     display: {},
   },
+  {
+    id: 8,
+    kind: "map",
+    polarOnly: true,
+    ...gameText.modes.findPolarTerm,
+    type: QuestionType.POLAR_TERMS,
+    display: {},
+  },
+  {
+    id: 9,
+    kind: "countryGuess",
+    polarOnly: true,
+    ...gameText.modes.guessPolarTerm,
+    display: {},
+  },
 ] satisfies ({
   id: number;
   name: string;
   description: string;
   icon: string;
+  polarOnly?: true;
   display: WorldMapDisplay;
 } & ({ kind: "map"; type: QuestionType } | { kind: "countryGuess" }))[];
 
