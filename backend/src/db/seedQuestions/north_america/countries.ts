@@ -1,0 +1,27 @@
+import type { SeedQuestion } from "../types.js";
+
+export const countries: SeedQuestion[] = [
+  { id: 302001, category: "countries", prompt: "Poišči Kanado", fact: "Njene obale oblivajo Atlantski, Tihi in Arktični ocean.", naturalKey: "country:Canada" },
+  { id: 302002, category: "countries", prompt: "Poišči Združene države Amerike", fact: "Med petdesetimi zveznimi državami sta tudi Aljaska in Havaji.", naturalKey: "country:United States of America" },
+  { id: 302003, category: "countries", prompt: "Poišči Mehiko", fact: "Na vzhodu države sega v morje polotok Jukatan, na zahodu pa Kalifornijski polotok.", naturalKey: "country:Mexico" },
+  { id: 302004, category: "countries", prompt: "Poišči Belize", fact: "Pred njegovo karibsko obalo se razteza dolg koralni greben.", naturalKey: "country:Belize" },
+  { id: 302005, category: "countries", prompt: "Poišči Gvatemalo", fact: "V nižavju na severu države so ostanki majevskega mesta Tikal.", naturalKey: "country:Guatemala" },
+  { id: 302006, category: "countries", prompt: "Poišči Salvador", fact: "Je najmanjša država na srednjeameriški kopenski ožini in ima obalo le ob Tihem oceanu.", naturalKey: "country:El Salvador" },
+  { id: 302007, category: "countries", prompt: "Poišči Honduras", fact: "Na severu ima dolgo karibsko obalo, na jugu pa kratek izhod do Tihega oceana.", naturalKey: "country:Honduras" },
+  { id: 302008, category: "countries", prompt: "Poišči Nikaragvo", fact: "Sredi Nikaragovskega jezera leži otok Ometepe z dvema vulkanoma.", naturalKey: "country:Nicaragua" },
+  { id: 302009, category: "countries", prompt: "Poišči Kostariko", fact: "Na ozkem pasu med Karibskim morjem in Tihim oceanom se dvigajo številni vulkani.", naturalKey: "country:Costa Rica" },
+  { id: 302010, category: "countries", prompt: "Poišči Panamo", fact: "Panamski prekop ladjam skrajša pot med Atlantskim in Tihim oceanom.", naturalKey: "country:Panama" },
+  { id: 302011, category: "countries", prompt: "Poišči Bahame", fact: "Otočje se razprostira v Atlantiku med Florido in Hispaniolo.", naturalKey: "country:The Bahamas" },
+  { id: 302012, category: "countries", prompt: "Poišči Kubo", fact: "Njen glavni otok je največji otok v Karibih.", naturalKey: "country:Cuba" },
+  { id: 302013, category: "countries", prompt: "Poišči Jamajko", fact: "Na vzhodu tega otoka južno od Kube se dviga Modro gorovje.", naturalKey: "country:Jamaica" },
+  { id: 302014, category: "countries", prompt: "Poišči Haiti", fact: "Zavzema zahodni del otoka Hispaniola v Velikih Antilih.", naturalKey: "country:Haiti" },
+  { id: 302015, category: "countries", prompt: "Poišči Dominikansko republiko", fact: "Leži na vzhodnem delu Hispaniole. V njej je Pico Duarte, najvišji vrh Karibov.", naturalKey: "country:Dominican Republic" },
+  { id: 302016, category: "countries", prompt: "Poišči Saint Kitts in Nevis", fact: "Glavna otoka te države v Malih Antilih ločuje plitva morska ožina.", naturalKey: "country:Saint Kitts and Nevis" },
+  { id: 302017, category: "countries", prompt: "Poišči Antigvo in Barbudo", fact: "Barbuda leži severno od večjega in gosteje poseljenega otoka Antigva.", naturalKey: "country:Antigua and Barbuda" },
+  { id: 302018, category: "countries", prompt: "Poišči Dominiko", fact: "Na tem vulkanskem otoku leži jezero, ki ga segrevajo vroči plini iz podzemlja.", naturalKey: "country:Dominica" },
+  { id: 302019, category: "countries", prompt: "Poišči Sveto Lucijo", fact: "Nad zahodno obalo otoka se dvigata strma vulkanska vrhova Pitons.", naturalKey: "country:Saint Lucia" },
+  { id: 302020, category: "countries", prompt: "Poišči Saint Vincent in Grenadine", fact: "Poleg otoka Saint Vincent država obsega severni del otoške verige Grenadini.", naturalKey: "country:Saint Vincent and the Grenadines" },
+  { id: 302021, category: "countries", prompt: "Poišči Barbados", fact: "Ta nizki koralni otok leži vzhodno od glavnega loka Malih Antilov.", naturalKey: "country:Barbados" },
+  { id: 302022, category: "countries", prompt: "Poišči Grenado", fact: "Otok je znan po pridelavi muškatnega oreščka, ki je upodobljen tudi na državni zastavi.", naturalKey: "country:Grenada" },
+  { id: 302023, category: "countries", prompt: "Poišči Trinidad in Tobago", fact: "Južnejši od obeh glavnih otokov, Trinidad, leži tik ob venezuelski obali.", naturalKey: "country:Trinidad and Tobago" },
+];

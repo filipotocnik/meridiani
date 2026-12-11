@@ -1,5 +1,4 @@
-import type { Feature, FeatureCollection, GeoJsonProperties, Geometry, Position } from 'geojson';
-import europeGeoData from './europe.geo.json';
+import type { Feature, GeoJsonProperties, Geometry, Position } from 'geojson';
 import { requestJson } from './api';
 import type { MapGeoData } from './types';
 
@@ -20,7 +19,7 @@ const isRingArray = (value: unknown): value is Position[][] =>
 const isMultiPolygonCoordinates = (value: unknown): value is Position[][][] =>
   Array.isArray(value) && value.every(isRingArray);
 
-const isGeometry = (value: unknown): value is Geometry => {
+export const isGeometry = (value: unknown): value is Geometry => {
   if (!isRecord(value) || typeof value.type !== 'string') {
     return false;
   }
@@ -69,9 +68,10 @@ const parseMapGeoData = (value: unknown): MapGeoData => {
   return value;
 };
 
-export const getBundledMapGeoData = (): MapGeoData => europeGeoData as FeatureCollection;
-
 export const getMapGeoData = async (signal?: AbortSignal): Promise<MapGeoData> => {
-  const data = await requestJson('/geojson', { signal });
+  const data = await requestJson('/geojson?v=3', { signal });
   return parseMapGeoData(data);
 };
+
+export const getPolarAreas = async (): Promise<MapGeoData> =>
+  parseMapGeoData(await requestJson('/geojson?region=polar_areas'));

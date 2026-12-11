@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { Modal } from '@meridiani/components';
 import { ApiError } from '@/api/api';
 import type { LoginData, RegistrationData } from '@/api/types';
 import { gameText } from './gameText';
+import { CLASS_LETTERS, GRADES, toProfileData, validateProfile } from './profileForm';
 import styles from './AuthDialog.module.css';
 
 const text = gameText.auth;
@@ -16,26 +17,58 @@ const MIN_PASSWORD_LENGTH = 8;
 const MAX_PASSWORD_LENGTH = 128;
 
 type Mode = 'login' | 'register';
-type Field = 'email' | 'username' | 'password';
+type Field =
+  | 'firstName'
+  | 'lastName'
+  | 'email'
+  | 'username'
+  | 'password'
+  | 'passwordConfirm'
+  | 'school'
+  | 'grade'
+  | 'classLetter';
+type Values = Record<Field, string>;
 type FieldErrors = Partial<Record<Field, string>>;
 
-const validate = (mode: Mode, email: string, username: string, password: string) => {
+const EMPTY_VALUES: Values = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  username: '',
+  password: '',
+  passwordConfirm: '',
+  school: '',
+  grade: '',
+  classLetter: '',
+};
+
+const validate = (mode: Mode, values: Values) => {
   const errors: FieldErrors = {};
-  if (!EMAIL_PATTERN.test(email.trim())) {
+  if (!EMAIL_PATTERN.test(values.email.trim())) {
     errors.email = text.errors.email;
   }
   if (mode === 'login') {
-    if (!password) errors.password = text.errors.passwordRequired;
+    if (!values.password) errors.password = text.errors.passwordRequired;
     return errors;
   }
-  if (!USERNAME_PATTERN.test(username.trim())) {
+  if (!USERNAME_PATTERN.test(values.username.trim())) {
     errors.username = text.errors.username;
   }
-  if (password.length < MIN_PASSWORD_LENGTH || password.length > MAX_PASSWORD_LENGTH) {
+  if (values.password.length < MIN_PASSWORD_LENGTH || values.password.length > MAX_PASSWORD_LENGTH) {
     errors.password = text.errors.passwordLength;
   }
-  return errors;
+  if (values.passwordConfirm !== values.password) {
+    errors.passwordConfirm = text.errors.passwordConfirm;
+  }
+  return { ...errors, ...validateProfile(values) };
 };
+
+const toRegistration = (values: Values): RegistrationData => ({
+  email: values.email,
+  username: values.username,
+  password: values.password,
+  ...toProfileData(values),
+});
 
 type AuthDialogProps = {
   onClose: () => void;
@@ -45,24 +78,24 @@ type AuthDialogProps = {
 
 function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
   const [mode, setMode] = useState<Mode>('login');
-  const [email, setEmail] = useState('');
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
+  const [values, setValues] = useState<Values>(EMPTY_VALUES);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const emailRef = useRef<HTMLInputElement>(null);
+  const firstFieldRef = useRef<HTMLInputElement>(null);
   const id = useId();
   const content = text[mode];
   const titleId = `${id}-title`;
 
   useEffect(() => {
-    emailRef.current?.focus();
+    firstFieldRef.current?.focus();
   }, [mode]);
 
   const switchMode = () => {
     setMode(mode === 'login' ? 'register' : 'login');
+    setValues(EMPTY_VALUES);
+    setIsPasswordVisible(false);
     setFieldErrors({});
     setFormError(null);
   };
@@ -71,17 +104,21 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
     event.preventDefault();
     if (isSubmitting) return;
 
-    const errors = validate(mode, email, username, password);
+    const errors = validate(mode, values);
     setFieldErrors(errors);
     setFormError(null);
-    if (Object.keys(errors).length > 0) return;
+    const firstError = Object.keys(errors)[0];
+    if (firstError) {
+      document.getElementById(`${id}-${firstError}`)?.focus();
+      return;
+    }
 
     setIsSubmitting(true);
     try {
       if (mode === 'login') {
-        await onLogin({ email, password });
+        await onLogin({ email: values.email, password: values.password });
       } else {
-        await onRegister({ email, username, password });
+        await onRegister(toRegistration(values));
       }
       onClose();
     } catch (error) {
@@ -90,13 +127,12 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
     }
   };
 
-  const closeOnEscape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') onClose();
-  };
-
   const fieldProps = (field: Field) => ({
     id: `${id}-${field}`,
     className: styles.input,
+    value: values[field],
+    onChange: (event: { target: { value: string } }) =>
+      setValues((current) => ({ ...current, [field]: event.target.value })),
     'aria-invalid': fieldErrors[field] !== undefined,
     'aria-describedby': fieldErrors[field] ? `${id}-${field}-error` : undefined,
   });
@@ -108,31 +144,45 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
       </p>
     );
 
+  const passwordType = isPasswordVisible ? 'text' : 'password';
+
   return (
-    <Modal isOpen className={styles.dialog}>
-      <div role="dialog" aria-modal="true" aria-labelledby={titleId} onKeyDown={closeOnEscape}>
+    <Modal isOpen className={styles.dialog} labelledBy={titleId} onCancel={onClose}>
+      <div>
         <button type="button" className={styles.close} aria-label={text.closeLabel} onClick={onClose}>
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M6 6l12 12M18 6 6 18" />
           </svg>
         </button>
 
-        <p className={styles.eyebrow}>{text.eyebrow}</p>
         <h1 id={titleId} className={styles.title}>
           {content.title}
         </h1>
         <p className={styles.description}>{content.description}</p>
 
         <form className={styles.form} noValidate onSubmit={(event) => void submit(event)}>
+          {mode === 'register' && (
+            <div className={styles.row}>
+              <div className={styles.field}>
+                <label htmlFor={`${id}-firstName`}>{text.firstNameLabel}</label>
+                <input {...fieldProps('firstName')} ref={firstFieldRef} type="text" autoComplete="given-name" />
+                {fieldError('firstName')}
+              </div>
+              <div className={styles.field}>
+                <label htmlFor={`${id}-lastName`}>{text.lastNameLabel}</label>
+                <input {...fieldProps('lastName')} type="text" autoComplete="family-name" />
+                {fieldError('lastName')}
+              </div>
+            </div>
+          )}
+
           <div className={styles.field}>
             <label htmlFor={`${id}-email`}>{text.emailLabel}</label>
             <input
               {...fieldProps('email')}
-              ref={emailRef}
+              ref={mode === 'login' ? firstFieldRef : undefined}
               type="email"
               autoComplete="email"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
             />
             {fieldError('email')}
           </div>
@@ -140,14 +190,8 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
           {mode === 'register' && (
             <div className={styles.field}>
               <label htmlFor={`${id}-username`}>{text.usernameLabel}</label>
-              <input
-                {...fieldProps('username')}
-                type="text"
-                autoComplete="username"
-                value={username}
-                onChange={(event) => setUsername(event.target.value)}
-              />
-              {fieldError('username')}
+              <input {...fieldProps('username')} type="text" autoComplete="username" />
+              {fieldError('username') ?? <p className={styles.hint}>{text.usernameHint}</p>}
             </div>
           )}
 
@@ -156,10 +200,8 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
             <div className={styles.passwordInput}>
               <input
                 {...fieldProps('password')}
-                type={isPasswordVisible ? 'text' : 'password'}
+                type={passwordType}
                 autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
               />
               <button
                 type="button"
@@ -175,9 +217,59 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
                 </svg>
               </button>
             </div>
-            {fieldError('password') ??
-              (mode === 'register' && <p className={styles.hint}>{text.passwordHint}</p>)}
+            {fieldError('password') ?? (mode === 'register' && <p className={styles.hint}>{text.passwordHint}</p>)}
           </div>
+
+          {mode === 'register' && (
+            <>
+              <div className={styles.field}>
+                <label htmlFor={`${id}-passwordConfirm`}>{text.passwordConfirmLabel}</label>
+                <input {...fieldProps('passwordConfirm')} type={passwordType} autoComplete="new-password" />
+                {fieldError('passwordConfirm')}
+              </div>
+
+              <fieldset className={styles.fieldset}>
+                <legend>{text.schoolClassLegend}</legend>
+                <p className={styles.hint}>{text.schoolClassHint}</p>
+                <div className={styles.field}>
+                  <label htmlFor={`${id}-school`}>{text.schoolLabel}</label>
+                  <input
+                    {...fieldProps('school')}
+                    type="text"
+                    autoComplete="organization"
+                    placeholder={text.schoolPlaceholder}
+                  />
+                  {fieldError('school')}
+                </div>
+                <div className={styles.row}>
+                  <div className={styles.field}>
+                    <label htmlFor={`${id}-grade`}>{text.gradeLabel}</label>
+                    <select {...fieldProps('grade')}>
+                      <option value="">{text.emptyOption}</option>
+                      {GRADES.map((grade) => (
+                        <option key={grade} value={grade}>
+                          {text.gradeOption(grade)}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldError('grade')}
+                  </div>
+                  <div className={styles.field}>
+                    <label htmlFor={`${id}-classLetter`}>{text.classLetterLabel}</label>
+                    <select {...fieldProps('classLetter')}>
+                      <option value="">{text.emptyOption}</option>
+                      {CLASS_LETTERS.map((letter) => (
+                        <option key={letter} value={letter}>
+                          {letter}
+                        </option>
+                      ))}
+                    </select>
+                    {fieldError('classLetter')}
+                  </div>
+                </div>
+              </fieldset>
+            </>
+          )}
 
           {formError && (
             <p className={styles.formError} role="alert">
@@ -193,7 +285,7 @@ function AuthDialog({ onClose, onLogin, onRegister }: AuthDialogProps) {
 
         <p className={styles.switch}>
           {content.switchQuestion}{' '}
-          <button type="button" onClick={switchMode}>
+          <button type="button" disabled={isSubmitting} onClick={switchMode}>
             {content.switchAction}
           </button>
         </p>

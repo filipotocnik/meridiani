@@ -1,3 +1,4 @@
+import type { MapRegion } from '@meridiani/components';
 import { requestJson } from './api';
 import type {
   CheckCountryGuess,
@@ -15,23 +16,23 @@ const isQuestion = (value: unknown): value is CountryGuessQuestion =>
   isRecord(value) &&
   typeof value.id === 'number' &&
   typeof value.prompt === 'string' &&
-  typeof value.hint === 'string' &&
   typeof value.fact === 'string' &&
-  Array.isArray(value.mapCountries) &&
-  value.mapCountries.every((country) => typeof country === 'string');
+  typeof value.mapName === 'string';
 
 const isFeedback = (value: unknown): value is CountryGuessFeedback =>
   isRecord(value) &&
   typeof value.isCorrect === 'boolean' &&
   (typeof value.correctAnswer === 'string' || value.correctAnswer === null) &&
-  typeof value.finished === 'boolean';
+  typeof value.finished === 'boolean' &&
+  typeof value.pointsEarned === 'number';
 
 const isRoundResult = (value: unknown): value is CountryGuessResult['rounds'][number] =>
   isRecord(value) &&
   typeof value.questionId === 'number' &&
   typeof value.correctAnswer === 'string' &&
   (typeof value.submittedAnswer === 'string' || value.submittedAnswer === null) &&
-  typeof value.isCorrect === 'boolean';
+  typeof value.isCorrect === 'boolean' &&
+  typeof value.points === 'number';
 
 const gamePath = (gameId: string) => `/country-guess/games/${encodeURIComponent(gameId)}`;
 
@@ -42,8 +43,8 @@ const postJson = (path: string, body?: unknown) =>
     body: JSON.stringify(body ?? {}),
   });
 
-export const createCountryGuessGame = async (): Promise<CountryGuessGame> => {
-  const data = await postJson('/country-guess/games');
+export const createCountryGuessGame = async (isPractice: boolean, region: MapRegion = 'europe'): Promise<CountryGuessGame> => {
+  const data = await postJson('/country-guess/games', { isPractice, region });
 
   if (
     !isRecord(data) ||
@@ -62,7 +63,7 @@ export const checkCountryGuess = async ({
   questionId,
   answer,
 }: CheckCountryGuess): Promise<CountryGuessFeedback> => {
-  const data = await postJson(`${gamePath(gameId)}/guess`, { questionId, answer });
+  const data = await postJson(`${gamePath(gameId)}/guess`, { questionId, answer, pauseForReview: true });
 
   if (!isFeedback(data)) {
     throw new TypeError('Invalid country guess feedback returned by the API');
@@ -72,7 +73,7 @@ export const checkCountryGuess = async ({
 };
 
 export const skipCountry = async ({ gameId, questionId }: CountryGuessRound): Promise<CountryGuessFeedback> => {
-  const data = await postJson(`${gamePath(gameId)}/skip`, { questionId });
+  const data = await postJson(`${gamePath(gameId)}/skip`, { questionId, pauseForReview: true });
 
   if (!isFeedback(data)) {
     throw new TypeError('Invalid country guess feedback returned by the API');
@@ -95,6 +96,7 @@ export const finishCountryGuessGame = async (gameId: string): Promise<CountryGue
   if (
     !isRecord(data) ||
     typeof data.hits !== 'number' ||
+    typeof data.points !== 'number' ||
     typeof data.totalQuestions !== 'number' ||
     typeof data.elapsedMs !== 'number' ||
     !Array.isArray(data.rounds) ||
@@ -105,6 +107,7 @@ export const finishCountryGuessGame = async (gameId: string): Promise<CountryGue
 
   return {
     hits: data.hits,
+    points: data.points,
     totalQuestions: data.totalQuestions,
     elapsedMs: data.elapsedMs,
     rounds: data.rounds,

@@ -1,0 +1,18 @@
+.feedback {
+  display: grid; gap: .3rem; justify-items: center;
+  width: 100%; max-width: 60ch; max-height: 100%; overflow-y: auto; scrollbar-width: thin;
+  text-align: center; overflow-wrap: anywhere;
+}
+.headline { font: 700 clamp(1.08rem,1.4vw,1.32rem)/1.3 system-ui,sans-serif; text-wrap: balance; }
+.headline strong { display: inline; font: inherit; white-space: nowrap; }
+.headline svg { width: 1.08em; height: 1.08em; margin-inline-end: .35em; vertical-align: -.16em; }
+.detail { color: var(--color-muted); font-size: .88rem; font-variant-numeric: tabular-nums; }
+.fact { max-width: 60ch; font-size: .96rem; line-height: 1.4; text-wrap: pretty; }
+.fact b { color: var(--color-accent-text); }
+@media (prefers-reduced-motion: no-preference) {
+  .feedback { animation: reveal .18s ease-out; }
+  @keyframes reveal { from { opacity: .6; transform: translateY(3px); } }
+}
+@media (max-width: 640px) {
+  .feedback { padding-inline: .35rem; }
+}

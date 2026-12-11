@@ -1,18 +1,17 @@
 @baseUrl = http://localhost:8080/api
 @accessToken = replace-with-access-token
 
-### Get city questions
-GET {{baseUrl}}/questions?type=cities
+### Get capital questions
+GET {{baseUrl}}/questions?type=capitals
 Accept: application/json
 # Authorization: Bearer {{accessToken}}
 
 # Expected response:
 # [
 #   {
-#     "id": 101,
-#     "prompt": "Which city is the capital of France?",
-#     "hint": "Look in northern France, near the Seine.",
-#     "fact": "Paris is home to the Eiffel Tower and the Louvre."
+#     "id": 1002,
+#     "prompt": "Poišči Pariz",
+#     "fact": "Glavno mesto Francije; leži ob reki Seni."
 #   }
 # ]
 
@@ -23,21 +22,21 @@ Accept: application/json
 # Authorization: Bearer {{accessToken}}
 
 {
-  "questionId": 101,
+  "questionId": 1002,
   "answer": {
-    "lng": 2.3522,
-    "lat": 48.8566
+    "lng": 2.352992,
+    "lat": 48.858092
   }
 }
 
 # Expected response:
 # {
-#   "correctAnswer": {
-#     "lng": 2.3522,
-#     "lat": 48.8566
-#   },
+#   "correctAnswer": { "type": "Point", "coordinates": [2.352992, 48.858092] },
+#   "labelPoint": { "type": "Point", "coordinates": [2.352992, 48.858092] },
+#   "name": "Paris",
 #   "correctness": "yes",
-#   "points": 10
+#   "points": 1000,
+#   "distanceKm": 0
 # }
 
 ### Get a leaderboard
@@ -52,12 +51,73 @@ Accept: application/json
 #   { "name": "Globetrotter", "score": 40, "rank": 3 }
 # ]
 
+### Get the class leaderboard of the logged-in user
+GET {{baseUrl}}/leaderboard?gameModeId=1&scope=class
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+### Save a game result
+POST {{baseUrl}}/results
+Content-Type: application/json
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "gameModeId": 1,
+  "region": "europe",
+  "points": 7340,
+  "correctAnswers": 7,
+  "totalQuestions": 10
+}
+
+# Expected response (201; without a token 401, invalid data 400):
+# {
+#   "id": "25886cc4-7178-4c8f-a542-f0e4f160a417"
+# }
+
+### Get my best results by game mode
+GET {{baseUrl}}/results/me
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+# Expected response (200; without a token 401):
+# [
+#   { "gameModeId": 1, "region": "europe", "bestPoints": 7340, "games": 3 },
+#   { "gameModeId": 2, "region": "africa", "bestPoints": 8, "games": 1 }
+# ]
+
+### Get my last 10 games in all game modes
+GET {{baseUrl}}/results/me/latest
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+# Expected response (200; without a token 401):
+# [
+#   { "gameModeId": 1, "region": "europe", "points": 5945, "correctAnswers": 4, "totalQuestions": 10, "createdAt": "2026-12-08T18:40:00.000Z" }
+# ]
+
+### Get my top 10 games in one game mode
+GET {{baseUrl}}/results/me/1
+Accept: application/json
+Authorization: Bearer {{accessToken}}
+
+# Expected response (200; without a token 401):
+# [
+#   { "region": "europe", "points": 7340, "correctAnswers": 7, "totalQuestions": 10, "createdAt": "2026-12-08T15:37:29.091Z" }
+# ]
+
 ### Create a country guess game
+# Without a token the game is played as a guest and is not saved to the leaderboard
+# Set region to any playable continent; omitting it keeps the European pool.
 POST {{baseUrl}}/country-guess/games
 Content-Type: application/json
 Accept: application/json
+Authorization: Bearer {{accessToken}}
 
-{}
+{
+  "isPractice": false,
+  "region": "europe"
+}
 
 # Expected response:
 # {
@@ -65,10 +125,9 @@ Accept: application/json
 #   "questions": [
 #     {
 #       "id": 36,
-#       "prompt": "Katera država je označena?",
-#       "hint": "",
+#       "prompt": "Vpiši ime označene države.",
 #       "fact": "",
-#       "mapCountries": ["Slovenia"]
+#       "mapName": "Slovenia"
 #     }
 #   ]
 # }
@@ -85,10 +144,12 @@ Accept: application/json
 }
 
 # Expected response (a wrong guess returns isCorrect false and correctAnswer null):
+# pointsEarned is 100 up to 10 s, 75 up to 20 s, 50 up to 40 s and 25 after that; 0 in practice
 # {
 #   "isCorrect": true,
 #   "correctAnswer": "Slovenija",
-#   "finished": false
+#   "finished": false,
+#   "pointsEarned": 100
 # }
 
 ### Skip the current country
@@ -104,7 +165,8 @@ Accept: application/json
 # {
 #   "isCorrect": false,
 #   "correctAnswer": "Slovenija",
-#   "finished": false
+#   "finished": false,
+#   "pointsEarned": 0
 # }
 
 ### Pause and resume the game clock
@@ -118,8 +180,10 @@ POST {{baseUrl}}/country-guess/games/{{gameId}}/finish
 Accept: application/json
 
 # Expected response:
+# The last round of a logged-in, non-practice game also saves the result for gameModeId 3
 # {
 #   "hits": 1,
+#   "points": 100,
 #   "totalQuestions": 10,
 #   "elapsedMs": 16419,
 #   "rounds": [
@@ -127,6 +191,7 @@ Accept: application/json
 #       "questionId": 36,
 #       "correctAnswer": "Slovenija",
 #       "submittedAnswer": "slovenija",
+#       "points": 100,
 #       "isCorrect": true
 #     }
 #   ]
@@ -144,7 +209,10 @@ Accept: application/json
 #     {
 #       "type": "Feature",
 #       "properties": {
-#         "country": "Example country"
+#         "country": "Slovenia",
+#         "ISO3166-1-Alpha-3": "SVN",
+#         "ISO3166-1-Alpha-2": "SI",
+#         "regions": ["europe"]
 #       },
 #       "geometry": {
 #         "type": "Polygon",
@@ -168,7 +236,12 @@ Content-Type: application/json
 {
   "email": "ucenec@primer.si",
   "username": "ucenec",
-  "password": "dolgogeslo"
+  "password": "dolgogeslo",
+  "firstName": "Ana",
+  "lastName": "Novak",
+  "school": "Gimnazija Ljubljana",
+  "grade": 3,
+  "classLetter": "B"
 }
 
 ### Log in
@@ -187,6 +260,11 @@ Content-Type: application/json
 #     "id": "6f1c1f0e-...",
 #     "email": "ucenec@primer.si",
 #     "username": "ucenec",
+#     "firstName": "Ana",
+#     "lastName": "Novak",
+#     "school": "Gimnazija Ljubljana",
+#     "grade": 3,
+#     "classLetter": "B",
 #     "createdAt": "2026-11-05T10:00:00.000Z"
 #   }
 # }
@@ -194,3 +272,43 @@ Content-Type: application/json
 ### Get the current user
 GET {{baseUrl}}/auth/me
 Authorization: Bearer {{accessToken}}
+
+### Update the current user's profile
+# School, grade and class letter are optional, but all three or none
+PATCH {{baseUrl}}/auth/me
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "firstName": "Ana",
+  "lastName": "Novak",
+  "school": "Gimnazija Ljubljana",
+  "grade": 3,
+  "classLetter": "B"
+}
+
+# Expected response (200; without a token 401, invalid data 400):
+# { "user": { ... } }
+
+### Change the password
+PUT {{baseUrl}}/auth/me/password
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "currentPassword": "geslo1234",
+  "newPassword": "novogeslo1"
+}
+
+# Expected response: 204 (wrong current password 403, invalid new password 400)
+
+### Delete the account with all results
+DELETE {{baseUrl}}/auth/me
+Content-Type: application/json
+Authorization: Bearer {{accessToken}}
+
+{
+  "password": "geslo1234"
+}
+
+# Expected response: 204 (wrong password 403)

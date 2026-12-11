@@ -1,0 +1,1 @@
+Picker silhouettes are simplified projections of [Natural Earth's geographic regions](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_geography_regions_polys.geojson), supplemented with island outlines from the game's Natural Earth map. [Natural Earth data is public domain](https://www.naturalearthdata.com/about/terms-of-use/).

@@ -1,9 +1,11 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import styles from './GameButton.module.css';
 
-export type GameButtonType = 'start' | 'pause' | 'stop' | 'new-game' | 'resume' | 'submit' | 'back' | 'next' | 'help';
+export type GameButtonType =
+  'start' | 'pause' | 'stop' | 'new-game' | 'resume' | 'submit' | 'back' | 'next' | 'help' | 'light' | 'dark';
 
 export type GameButtonProps = {
+  ref?: Ref<HTMLButtonElement>;
   type: GameButtonType;
   onClick: () => void;
   disabled?: boolean;
@@ -11,7 +13,7 @@ export type GameButtonProps = {
   hover?: boolean;
 };
 
-const GameButton = ({ type, onClick, disabled = false, label, hover = false }: GameButtonProps) => {
+const GameButton = ({ ref, type, onClick, disabled = false, label, hover = false }: GameButtonProps) => {
   const hasLabel = label !== undefined;
 
   const icon = (
@@ -23,7 +25,7 @@ const GameButton = ({ type, onClick, disabled = false, label, hover = false }: G
       )}
       {type === 'pause' && (
         <svg viewBox="0 0 24 24">
-          <path d="M7 5h4v14H7zM15 5h4v14h-4z" fill="currentColor" />
+          <path d="M6 5h4v14H6zM14 5h4v14h-4z" fill="currentColor" />
         </svg>
       )}
       {type === 'stop' && (
@@ -54,6 +56,29 @@ const GameButton = ({ type, onClick, disabled = false, label, hover = false }: G
           <path d="m9 18 6-6-6-6" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" />
         </svg>
       )}
+      {type === 'light' && (
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2" />
+          <path
+            d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"
+            fill="none"
+            stroke="currentColor"
+            strokeLinecap="round"
+            strokeWidth="2"
+          />
+        </svg>
+      )}
+      {type === 'dark' && (
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5Z"
+            fill="none"
+            stroke="currentColor"
+            strokeLinejoin="round"
+            strokeWidth="2"
+          />
+        </svg>
+      )}
       {type === 'help' && (
         <svg viewBox="0 0 24 24">
           <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -66,6 +91,7 @@ const GameButton = ({ type, onClick, disabled = false, label, hover = false }: G
   const variantClass = type === 'new-game' ? styles.newGame : styles[type];
   return (
     <button
+      ref={ref}
       className={[
         styles.button,
         variantClass,

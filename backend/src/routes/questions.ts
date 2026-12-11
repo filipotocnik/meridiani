@@ -1,19 +1,22 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db } from "../db/index.js";
-import { questions } from "../db/schema.js";
-import { scoreAnswer, scoreCountryAnswer, type LngLat } from "../scoring.js";
+import { features, guessCountries, isQuestionRegion, questionCategory, questionRegion, questions, type QuestionRegion } from "../db/schema.js";
+import { polarTerms } from "../db/seedQuestions/polar_areas/terms.js";
+import { getQuestionSolution, scoreAnswer, type LngLat } from "../scoring.js";
 
 const QUESTIONS_PER_GAME = 10;
 
-// Način igre na frontendu in kategorija vprašanj, ki jo uporablja
-const gameModeCategories = {
-  cities: "capitals",
-  countries: "countries",
-} as const;
+type PlayableCategory = (typeof questionCategory.enumValues)[number];
 
-const isGameMode = (value: unknown): value is keyof typeof gameModeCategories =>
-  typeof value === "string" && Object.hasOwn(gameModeCategories, value);
+const isPlayableCategory = (value: unknown): value is PlayableCategory =>
+  typeof value === "string" && (questionCategory.enumValues as readonly string[]).includes(value);
+
+// Brez parametra region igra uporablja Evropo, da obstoječi frontend deluje nespremenjen
+const DEFAULT_REGION: QuestionRegion = "europe";
+
+const isQuestionId = (id: unknown): id is number =>
+  typeof id === "number" && Number.isInteger(id) && id >= -2147483648 && id <= 2147483647;
 
 const isLngLat = (value: unknown): value is LngLat => {
   const { lng, lat } = (value ?? {}) as Record<string, unknown>;
@@ -28,49 +31,71 @@ const isLngLat = (value: unknown): value is LngLat => {
 export const questionsRouter = Router();
 
 questionsRouter.get("/", async (req, res) => {
-  const { type } = req.query;
-  if (!isGameMode(type)) {
-    res.status(400).json({ error: `Parameter type mora biti eden od: ${Object.keys(gameModeCategories).join(", ")}` });
+  const { type, region = DEFAULT_REGION } = req.query;
+  if (!isPlayableCategory(type)) {
+    res.status(400).json({ error: `Parameter type mora biti eden od: ${questionCategory.enumValues.join(", ")}` });
+    return;
+  }
+  if (!isQuestionRegion(region)) {
+    res.status(400).json({ error: `Parameter region mora biti eden od: ${questionRegion.enumValues.join(", ")}` });
     return;
   }
 
-  // Brez lng in lat, da pravilni odgovor ni viden pred oddajo
-  const rows = await db
+  const polar = region === "polar_areas" && type === "polar_terms";
+  const roundCount = polar ? polarTerms.length : QUESTIONS_PER_GAME;
+  const query = db
     .select({
       id: questions.id,
       prompt: questions.prompt,
-      hint: questions.hint,
       fact: questions.fact,
+      ...(polar && {
+        locationName: guessCountries.name,
+        mapName: features.name,
+      }),
     })
-    .from(questions)
-    .where(eq(questions.category, gameModeCategories[type]))
+    .from(questions);
+  const regionQuestions = polar ? query
+    .innerJoin(features, eq(questions.featureId, features.id))
+    .innerJoin(guessCountries, eq(guessCountries.featureId, features.id)) : query;
+  const rows = await regionQuestions
+    .where(and(eq(questions.category, type), eq(questions.region, region)))
     .orderBy(sql`random()`)
-    .limit(QUESTIONS_PER_GAME);
+    .limit(roundCount);
 
+  if (polar && rows.length < roundCount) {
+    res.status(503).json({ error: `Za regijo ${region} ni dovolj pojmov. Poženi npm run db:seed.` });
+    return;
+  }
   res.json(rows);
 });
 
+questionsRouter.post("/skip", async (req, res) => {
+  const questionId = req.body?.questionId;
+  if (!isQuestionId(questionId)) {
+    res.status(400).json({ error: "Manjka ID vprašanja" });
+    return;
+  }
+  const solution = await getQuestionSolution(questionId);
+  if (!solution) {
+    res.status(404).json({ error: `Vprašanje ${questionId} ne obstaja` });
+    return;
+  }
+  res.json(solution);
+});
+
 questionsRouter.post("/check", async (req, res) => {
-  const { questionId, answer } = (req.body ?? {}) as Record<string, unknown>;
-  if (!Number.isInteger(questionId) || !isLngLat(answer)) {
+  const { questionId, answer, selectedCountry } = (req.body ?? {}) as Record<string, unknown>;
+  if (!isQuestionId(questionId) || !isLngLat(answer) ||
+      (selectedCountry !== undefined && typeof selectedCountry !== "string")) {
     res.status(400).json({ error: "Telo zahteve mora vsebovati questionId in answer z lng in lat" });
     return;
   }
 
-  const [question] = await db
-    .select({ lng: questions.lng, lat: questions.lat, country: questions.country })
-    .from(questions)
-    .where(eq(questions.id, questionId as number));
-
-  if (!question) {
+  const feedback = await scoreAnswer(questionId, answer, selectedCountry);
+  if (!feedback) {
     res.status(404).json({ error: `Vprašanje ${questionId} ne obstaja` });
     return;
   }
 
-  const { country, ...correctAnswer } = question;
-  const score = country
-    ? scoreCountryAnswer(answer, correctAnswer, country)
-    : scoreAnswer(answer, correctAnswer);
-
-  res.json({ correctAnswer, ...score });
+  res.json(feedback);
 });

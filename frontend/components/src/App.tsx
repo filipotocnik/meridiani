@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FeatureCollection, GeoJsonProperties, Geometry } from 'geojson';
+import type { FeatureCollection } from 'geojson';
 import './App.css';
 import './theme.css';
 import Card from './components/Card';
 import CardsModal from './components/CardsModal';
-import EuropeMap, {
-  type EuropeMapClickEvent,
-  type EuropeMapDisplay,
-  type EuropeMapRefHandle,
-} from './components/EuropeMap';
+import WorldMap, {
+  type WorldMapClickEvent,
+  type WorldMapDisplay,
+  type WorldMapRefHandle,
+} from './components/WorldMap';
 import FloatingPanel, { type FloatingPanelPosition } from './components/FloatingPanel';
 import GameButton, { type GameButtonType } from './components/GameButton';
 import GameplayInstructions from './components/GameplayInstructions';
@@ -23,9 +23,8 @@ import Overlay from './components/Overlay';
 import PlayerScore from './components/PlayerScore';
 import QuestionPanel, { type QuestionFeedback } from './components/QuestionPanel';
 import ResultSummary, { type ResultSummaryContent } from './components/ResultSummary';
-import europeGeoJson from '../../ui/api/europe.geo.json';
 import styles from './App.module.css';
-import {setWorkerUrl} from 'maplibre-gl';
+import { setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 setWorkerUrl(workerUrl);
 
@@ -46,13 +45,11 @@ const FLOATING_POSITIONS: FloatingPanelPosition[] = ['top-left', 'top-right', 'b
 const QUESTION_DEMOS = [
   {
     prompt: 'Which country is home to Paris?',
-    hint: 'Choose a country, then submit your answer.',
     options: ['France', 'Italy', 'Spain'],
     answer: 'France',
   },
   {
     prompt: 'Which country is home to Rome?',
-    hint: 'Choose a country, then submit your answer.',
     options: ['Greece', 'Italy', 'Portugal'],
     answer: 'Italy',
   },
@@ -83,7 +80,8 @@ const LEADERBOARD_CONTENT: LeaderboardContent = {
   scoreNote: 'Earn points by exploring the map',
   tabsLabel: 'Game mode leaderboards',
   youLabel: 'YOU',
-  pointsLabel: 'pts',
+  playerLabel: 'Player',
+  pointsLabel: 'Points',
   emptyState: 'No scores yet. Be the first to play!',
   currentPlayerSummary: (rank) => (
     <>
@@ -114,16 +112,14 @@ const LEADERBOARD_ENTRIES: Record<string, LeaderboardEntry[]> = {
 
 const RESULT_SUMMARY_CONTENT: ResultSummaryContent = {
   heading: 'Your expedition',
-  pointsLabel: (maximumPoints) => `out of ${maximumPoints} possible points`,
-  resultMessage: (correct, total, percentage) => `${correct} of ${total} answers correct · ${percentage}%`,
+  playedLabel: (played, total) => `Played: ${played} of ${total}`,
+  scoreLabel: 'Points', selectionLabel: 'Selection', distanceLabel: 'Distance', factLabel: 'Did you know?',
   correctLabel: 'Correct',
   incorrectLabel: 'Incorrect',
   partiallyCorrectLabel: 'Close',
-  reviewLabel: 'Review',
   answersHeading: 'Answer review',
-  questionLabel: (number) => `Question ${number}`,
   correctAnswerLabel: (answer) => <>Correct answer: {answer}</>,
-  pointsUnit: 'pts',
+  correctCountLabel: 'Correct answers',
   replayLabel: 'Replay demo',
 };
 
@@ -137,16 +133,36 @@ const App = () => {
   const [isCardsModalOpen, setIsCardsModalOpen] = useState(false);
   const [isInstructionsOpen, setIsInstructionsOpen] = useState(false);
   const [floatingPosition, setFloatingPosition] = useState<FloatingPanelPosition>('top-right');
-  const [mapDisplay, setMapDisplay] = useState<EuropeMapDisplay>({ country: true, city: true });
-  const [mapMessage, setMapMessage] = useState('Click a country to place a marker and inspect the map event.');
+  const [mapDisplay, setMapDisplay] = useState<WorldMapDisplay>({ country: true, city: true });
+  const [geojson, setGeojson] = useState<FeatureCollection | null>(null);
+  const [mapMessage, setMapMessage] = useState('Loading the map…');
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selectedAnswer, setSelectedAnswer] = useState<string>();
   const [feedback, setFeedback] = useState<QuestionFeedback>();
   const [questionMessage, setQuestionMessage] = useState('Choose an answer to try the question flow.');
   const [summaryMessage, setSummaryMessage] = useState('The result summary is rendered with sample answers.');
-  const mapRef = useRef<EuropeMapRefHandle>(null);
+  const mapRef = useRef<WorldMapRefHandle>(null);
 
   const currentQuestion = QUESTION_DEMOS[questionIndex];
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetch('/api/geojson', { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        return response.json() as Promise<FeatureCollection>;
+      })
+      .then((data) => {
+        if (!controller.signal.aborted) {
+          setGeojson(data);
+          setMapMessage('Click a country to place a marker and inspect the map event.');
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setMapMessage('Could not load the map. Check that the backend is running.');
+      });
+    return () => controller.abort();
+  }, []);
 
   useEffect(() => {
     if (!isSpinnerOpen) {
@@ -157,7 +173,7 @@ const App = () => {
     return () => window.clearTimeout(timeout);
   }, [isSpinnerOpen]);
 
-  const handleMapClick = ({ country, city, lngLat }: EuropeMapClickEvent) => {
+  const handleMapClick = ({ country, city, lngLat }: WorldMapClickEvent) => {
     const place = city ? `${city}, ${country ?? 'Europe'}` : (country ?? 'Map location');
     mapRef.current?.clear();
     setMapMessage(`${place} · ${lngLat.lat.toFixed(2)}, ${lngLat.lng.toFixed(2)}`);
@@ -359,9 +375,9 @@ const App = () => {
               <div className={styles.sampleHeader}>
                 <div>
                   <p className={styles.sampleEyebrow}>MAPLIBRE · CLICK ANY COUNTRY</p>
-                  <h3>EuropeMap</h3>
+                  <h3>WorldMap</h3>
                 </div>
-                <span className={styles.componentTag}>EuropeMap</span>
+                <span className={styles.componentTag}>WorldMap</span>
               </div>
               <div className={styles.mapToolbar}>
                 <label>
@@ -396,13 +412,15 @@ const App = () => {
                 </label>
               </div>
               <div className={styles.mapFrame}>
-                <EuropeMap
-                  ref={mapRef}
-                  geojson={europeGeoJson as FeatureCollection<Geometry, GeoJsonProperties>}
-                  display={mapDisplay}
-                  style={{ width: '100%', height: '100%' }}
-                  onClick={handleMapClick}
-                />
+                {geojson && (
+                  <WorldMap
+                    ref={mapRef}
+                    geojson={geojson}
+                    display={mapDisplay}
+                    style={{ width: '100%', height: '100%' }}
+                    onClick={handleMapClick}
+                  />
+                )}
                 <PlayerScore name="Explorer" points={120} pointsLabel="POINTS" />
                 <FloatingPanel position="bottom-center" className={styles.mapCaption}>
                   <span className={styles.mapCaptionDot} />
@@ -691,7 +709,7 @@ const App = () => {
           onClick={() => setIsModalOpen(false)}
           aria-label="Close dialog"
         >
-          ×
+          x
         </button>
         <span className={styles.modalIcon}>✦</span>
         <p className={styles.eyebrow}>A REUSABLE DIALOG</p>
@@ -738,7 +756,7 @@ const App = () => {
         description="A quick guide keeps the rules close and the adventure moving."
         steps={[
           { title: 'Choose a challenge.', description: 'Pick a mode that matches your curiosity.' },
-          { title: 'Find the answer.', description: 'Use the map and hints to explore each question.' },
+          { title: 'Find the answer.', description: 'Use the map to explore each question.' },
           { title: 'Collect your points.', description: 'Submit your answer and see how you did.' },
         ]}
       />

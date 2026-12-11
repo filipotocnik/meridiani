@@ -17,24 +17,24 @@ npm install map-component react react-dom maplibre-gl
 Import the components you need and include the library stylesheet once in your app:
 
 ```tsx
-import europeGeoJson from './europe.geo.json';
 import type { FeatureCollection } from 'geojson';
-import { EuropeMap, type EuropeMapProps } from 'map-component';
+import { WorldMap, type WorldMapProps } from 'map-component';
 import 'map-component/style.css';
 
-const mapProps: EuropeMapProps = {
-  display: { country: true, city: true },
-  geojson: europeGeoJson as FeatureCollection,
-  style: { width: '100%', height: '500px' },
-  onClick: ({ country, city }) => console.log({ country, city }),
-};
-
-export function MapView() {
-  return <EuropeMap {...mapProps} />;
+export function MapView({ geojson }: { geojson: FeatureCollection }) {
+  const mapProps: WorldMapProps = {
+    display: { country: true, city: true },
+    geojson,
+    // Only countries whose `properties.regions` include this region are filled; defaults to 'europe'
+    region: 'europe',
+    style: { width: '100%', height: '500px' },
+    onClick: ({ country, city }) => console.log({ country, city }),
+  };
+  return <WorldMap {...mapProps} />;
 }
 ```
 
-Available exports: `Card`, `CardsModal`, `EuropeMap`, `FloatingPanel`, `GameButton`,
+Available exports: `Card`, `CardsModal`, `WorldMap`, `FloatingPanel`, `GameButton`,
 `GameplayInstructions`, `Leaderboards`, `LoadingSpinner`, `Modal`, `Overlay`,
 `PlayerScore`, `QuestionPanel`, and `ResultSummary`.
 
@@ -53,8 +53,7 @@ Positions are `top-left`, `top-right`, `bottom-center`, and `bottom-right`. Use
 `mobilePosition` to change position on small screens and `size="wide"` for wider
 content.
 
-`PlayerScore` and `Leaderboards` position themselves and should not be wrapped in an
-additional `FloatingPanel`.
+`PlayerScore` positions itself. `Leaderboards` renders in normal document flow; its parent controls placement.
 
 Text displayed by `GameplayInstructions`, `QuestionPanel`, and `ResultSummary` is
 provided by the consuming application. Supply `GameplayInstructions` with its heading,
@@ -123,7 +122,8 @@ npm run typecheck
 npm run lint
 ```
 
-`npm run demo` starts the component gallery. It demonstrates every exported
+`npm run demo` starts the component gallery. Its map loads `/api/geojson`
+through the Vite proxy to the local backend on port 8080. It demonstrates every exported
 component, including interactive examples for the map, dialogs, question flow,
 and results. `npm run build` generates an ESM bundle and TypeScript declarations
 in `dist/`.

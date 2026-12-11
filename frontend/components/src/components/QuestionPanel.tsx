@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from 'react';
+import { type ReactNode, type Ref } from 'react';
 import GameButton from './GameButton';
 import styles from './QuestionPanel.module.css';
 
@@ -6,7 +6,6 @@ export type QuestionFeedback = 'correct' | 'incorrect' | 'close';
 
 export type QuestionPanelQuestion = {
   prompt: ReactNode;
-  hint?: ReactNode;
 };
 
 export type QuestionPanelProps = {
@@ -14,76 +13,61 @@ export type QuestionPanelProps = {
   selectedAnswer?: string;
   onSubmit: (answer: string) => void;
   feedback?: QuestionFeedback;
+  feedbackDetail?: ReactNode;
+  busy?: boolean;
   onNext?: () => void;
   questionLabel?: ReactNode;
   submitLabel?: ReactNode;
   nextLabel?: ReactNode;
+  nextButtonRef?: Ref<HTMLButtonElement>;
+  // Brez onSkip ni gumba za preskok
+  onSkip?: () => void;
+  skipLabel?: ReactNode;
 };
-
-type QuestionContentProps = Pick<QuestionPanelProps, 'question' | 'questionLabel'> & {
-  footer?: ReactNode;
-};
-
-const QuestionContent = ({ question, questionLabel, footer }: QuestionContentProps) => (
-  <div className={styles.content}>
-    {questionLabel && <span className={styles.eyebrow}>{questionLabel}</span>}
-    <h2 className={styles.question}>{question?.prompt}</h2>
-    {question?.hint && <p className={styles.hint}>{question.hint}</p>}
-    {footer}
-  </div>
-);
 
 const QuestionPanel = ({
   question,
   selectedAnswer,
   onSubmit,
   feedback,
+  feedbackDetail,
+  busy,
   onNext,
   questionLabel,
   submitLabel,
   nextLabel,
+  nextButtonRef,
+  onSkip,
+  skipLabel,
 }: QuestionPanelProps) => {
   const isAnswerSubmitted = feedback !== undefined;
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Enter' || event.repeat) return;
-
-      const target = event.target;
-      if (
-        target instanceof HTMLElement &&
-        (target.isContentEditable ||
-          target.closest('input, textarea, select, button, a, [role="button"]'))
-      ) {
-        return;
-      }
-
-      event.preventDefault();
-
-      if (isAnswerSubmitted) {
-        onNext?.();
-      } else if (question && selectedAnswer) {
-        onSubmit(selectedAnswer);
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isAnswerSubmitted, onNext, onSubmit, question, selectedAnswer]);
-
   return (
-    <section className={`${styles.panel} ${feedback ? styles[feedback] : ''}`}>
-      <QuestionContent question={question} questionLabel={questionLabel} />
-      {isAnswerSubmitted ? (
-        onNext && <GameButton type="next" onClick={onNext} label={nextLabel} />
-      ) : (
-        <GameButton
-          type="submit"
-          disabled={!selectedAnswer || !question}
-          onClick={() => question && selectedAnswer && onSubmit(selectedAnswer)}
-          label={submitLabel}
-        />
-      )}
+    <section className={styles.panel}>
+      <div className={styles.prompt}>
+        {questionLabel && <span className={styles.eyebrow}>{questionLabel}</span>}
+        <h2 className={styles.question}>{question?.prompt}</h2>
+      </div>
+      <div className={styles.response}>
+        {feedbackDetail}
+        {isAnswerSubmitted ? (
+          onNext && <GameButton ref={nextButtonRef} disabled={busy} type="next" onClick={onNext} label={nextLabel} />
+        ) : (
+          <div className={styles.actions}>
+            <GameButton
+              type="submit"
+              disabled={busy || !selectedAnswer || !question}
+              onClick={() => question && selectedAnswer && onSubmit(selectedAnswer)}
+              label={submitLabel}
+            />
+            {onSkip && (
+              <button className={styles.skipButton} type="button" disabled={busy} onClick={onSkip}>
+                {skipLabel}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
     </section>
   );
 };

@@ -1,74 +1,28 @@
-import { useId } from 'react';
-import FloatingPanel from './FloatingPanel';
 import LeaderboardEntries from './LeaderboardEntries';
-import LeaderboardHeader from './LeaderboardHeader';
-import LeaderboardTabs from './LeaderboardTabs';
 import type { LeaderboardsProps } from './leaderboardTypes';
 import styles from './Leaderboards.module.css';
 
-export type {
-  LeaderboardContent,
-  LeaderboardEntry,
-  LeaderboardTab,
-  LeaderboardsProps,
-} from './leaderboardTypes';
+export type { LeaderboardContent, LeaderboardEntry, LeaderboardScopes, LeaderboardNotice, LeaderboardTab, LeaderboardsProps } from './leaderboardTypes';
 
-const Leaderboards = ({
-  entries,
-  currentPlayerName,
-  content,
-  tabs,
-  activeTabId,
-  onTabChange,
-  isLoading = false,
-  loadingLabel = 'Loading leaderboard…',
-}: LeaderboardsProps) => {
-  const panelId = useId();
-  const hasTabs = tabs !== undefined && tabs.length > 0;
-  const activeTabIndex = hasTabs
-    ? tabs.findIndex((tab) => tab.id === activeTabId)
-    : -1;
-
-  return (
-    <FloatingPanel position="top-right" mobilePosition="bottom-right" size="wide">
-      <section className={styles.leaderboard}>
-        <LeaderboardHeader
-          eyebrow={content.eyebrow}
-          title={content.title}
-          subtitle={content.subtitle}
-          periodLabel={content.periodLabel}
-        />
-        {hasTabs && onTabChange && activeTabId !== undefined && (
-          <LeaderboardTabs
-            tabs={tabs}
-            activeTabId={activeTabId}
-            panelId={panelId}
-            label={content.tabsLabel ?? 'Leaderboard categories'}
-            onTabChange={onTabChange}
-          />
-        )}
-        <div
-          aria-labelledby={
-            activeTabIndex >= 0
-              ? `${panelId}-tab-${activeTabIndex}`
-              : undefined
-          }
-          aria-busy={isLoading}
-          className={styles.panel}
-          id={panelId}
-          role={hasTabs ? 'tabpanel' : undefined}
-        >
-          <LeaderboardEntries
-            entries={entries}
-            currentPlayerName={currentPlayerName}
-            content={content}
-            isLoading={isLoading}
-            loadingLabel={loadingLabel}
-          />
-        </div>
-      </section>
-    </FloatingPanel>
-  );
-};
-
-export default Leaderboards;
+export default function Leaderboards({ entries, currentPlayerName, content, tabs, activeTabId, onTabChange,
+  isLoading = false, loadingLabel, error, scopes, notice, className }: LeaderboardsProps) {
+  return <section className={[styles.leaderboard, className].filter(Boolean).join(' ')}>
+    <header><h2>{content.title}</h2><p>{content.subtitle}</p></header>
+    {scopes && <div className={styles.scopes} role="group" aria-label={scopes.label}>
+      {scopes.options.map(option => <button key={option.id} type="button" aria-pressed={option.id === scopes.activeId}
+        onClick={() => scopes.onChange(option.id)}>{option.label}</button>)}
+    </div>}
+    {tabs && <label>{content.tabsLabel}
+      <span className={styles.picker}>
+        <select value={activeTabId} onChange={event => onTabChange(event.target.value)}>
+          {tabs.map(tab => <option key={tab.id} value={tab.id}>{tab.label}</option>)}
+        </select>
+        <svg aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="m3 6 5 5 5-5" /></svg>
+      </span>
+    </label>}
+    {error ? <p role="alert">{error}</p> : <LeaderboardEntries entries={entries} currentPlayerName={currentPlayerName} content={content}
+      isLoading={isLoading} loadingLabel={loadingLabel} />}
+    {notice && <p className={styles.notice}>{notice.text}{' '}
+      {notice.onAction && <button type="button" onClick={notice.onAction}>{notice.actionLabel}</button>}</p>}
+  </section>;
+}

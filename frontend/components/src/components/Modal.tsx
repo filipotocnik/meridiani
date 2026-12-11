@@ -1,20 +1,29 @@
+import { useEffect, useRef, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import type { ReactNode } from 'react';
 import styles from './Modal.module.css';
-import Overlay from './Overlay';
 
 export type ModalProps = {
   isOpen: boolean;
   className?: string;
   children: ReactNode;
+  label?: string;
+  labelledBy?: string;
+  onCancel?: () => void;
 };
 
-const Modal = ({ isOpen, className, children }: ModalProps) =>
-  createPortal(
-    <Overlay isOpen={isOpen} blur className={styles.overlay}>
-      <div className={`${styles.modal} ${className ?? ''}`}>{children}</div>
-    </Overlay>,
-    document.body,
-  );
+const Modal = ({ isOpen, className = '', children, label, labelledBy, onCancel }: ModalProps) => {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (!isOpen || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [isOpen]);
+  return isOpen && createPortal(
+    <dialog ref={ref} aria-label={label} aria-labelledby={labelledBy} className={styles.modal + ' ' + className}
+      onCancel={event => { event.preventDefault(); onCancel?.(); }}>
+      {children}
+    </dialog>, document.body);
+};
 
 export default Modal;

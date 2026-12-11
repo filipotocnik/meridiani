@@ -11,5 +11,5 @@ COPY . .
 USER node
 EXPOSE 8080
 
-# Migracije in seed lahko tečejo večkrat, zato sta del vsakega zagona
-CMD ["sh", "-c", "npm run db:migrate && npm run db:seed && exec node --import tsx src/server.ts"]
+# Pred zagonom API-ja uskladi shemo in napolni bazo
+CMD ["sh", "-c", "npm run db:push && npm run db:seed && exec node --import tsx src/server.ts"]
